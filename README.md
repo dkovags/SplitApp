@@ -6,6 +6,10 @@ Divisão de despesas no estilo do Splitwise, publicada em `splitapp.kovags.com` 
   ou igual com ajustes; acertos (pagamentos); saldos por pessoa e por grupo, com opção de simplificar dívidas;
   várias moedas; despesas recorrentes; comentários; exclusão com restauração; histórico; busca; resumo por categoria;
   exportação em CSV.
+- **Converter na hora do lançamento:** na despesa em moeda diferente da do grupo, a caixa "Converter para … (moeda do grupo)"
+  busca o câmbio do Wise naquele momento (ExchangeRate-API se o Wise não responder) e soma a tarifa e os impostos do Wise
+  da moeda. A despesa passa a contar na moeda do grupo e guarda o valor original, a taxa, a origem e a hora da cotação;
+  ao editar, a cotação do lançamento é mantida.
 - **Ler comprovante:** na despesa, envie a foto ou o PDF do recibo, da nota ou da reserva. O app lê o texto
   (Tesseract.js para fotos e PDFs escaneados; pdf.js para PDFs com texto) e preenche descrição, valor, moeda, data e
   categoria, indicando o que não encontrou. O arquivo é gravado na tabela `splitapp_imagens` antes de a despesa ser

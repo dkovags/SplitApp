@@ -854,6 +854,36 @@ async function cotacao(de,para){
   const r=await fetch('https://open.er-api.com/v6/latest/'+de);const j=await r.json();if(j.rates&&j.rates[para])return{taxa:j.rates[para],fonte:'ExchangeRate-API'};throw new Error('sem cotação')}
 
 /* ------------------------------ despesa ------------------------------ */
+// cotação do momento para converter uma despesa: Wise (câmbio comercial em tempo real) + tarifa e impostos dos prints do Wise;
+// se o Wise não responder, ExchangeRate-API + a mesma tarifa
+async function cotacaoLancamento(de,para,valor){const pc=tarifaPct(de);
+  try{const[q]=await wiseCotar([{de:para,para:de,valor:Math.max(valor,100)/100,lado:'destino'}]);
+    if(q&&q.ok&&q.taxa){const com=1/q.taxa;return{com,pc,taxa:com/(1-pc),fonte:'Wise',hora:q.criado||new Date().toISOString()}}}catch(e){}
+  const q=await cotacaoER(de,para);return{com:q.taxa,pc,taxa:q.taxa/(1-pc),fonte:'ExchangeRate-API',hora:new Date().toISOString()}}
+function conversorDespesa(o){
+  const box=$('#cvBox'),on=$('#cvOn'),st=$('#cvSt'),tit=$('#cvTit');
+  let cot=null,chave='',pedido=0;            // cotação atual e para qual par ela vale
+  const guardada=o.ed&&o.r.conv?o.r.conv:null;
+  const alvo=()=>{const g=o.grupo()&&grupo(o.grupo());return g?g.moeda:null};
+  const hora=h=>new Date(h).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  const texto=(de,para,c,v)=>'1 '+de+' = '+fmtTaxa(+c.taxa.toFixed(6))+' '+para+' ('+c.fonte+' '+fmtTaxa(+c.com.toFixed(6))+' + '+fmtPct(c.pc)+' de tarifas e impostos), '+hora(c.hora)+(v>0?' · total '+fmt(Math.round(v*c.taxa),para):'');
+  async function cotar(){const de=o.moeda(),para=alvo(),v=o.valor();const k=de+'>'+para;if(cot&&chave===k)return mostrar();
+    const n=++pedido;st.textContent='Consultando o Wise…';
+    try{const c=await cotacaoLancamento(de,para,isFinite(v)&&v>0?v:10000);if(n!==pedido)return;cot=c;chave=k;mostrar()}
+    catch(e){if(n!==pedido)return;cot=null;chave='';st.innerHTML='<span class="neg">Não consegui a cotação agora. Tente de novo ou desmarque para lançar em '+esc(de)+'.</span>'}}
+  function mostrar(){const de=o.moeda(),para=alvo(),v=o.valor();if(!cot)return;
+    st.textContent=texto(de,para,cot,isFinite(v)?v:0)+(cot.guardada?' (cotação do lançamento)':'')}
+  function atual(){const de=o.moeda(),para=alvo();box.hidden=!para||de===para;if(box.hidden)return;
+    tit.textContent='Converter para '+para+' (moeda do grupo)';
+    if(!on.checked){st.textContent='Câmbio do Wise de agora, já com tarifas e impostos. A despesa passa a contar em '+para+' e o valor em '+de+' fica registrado.';return}
+    cotar()}
+  if(guardada){on.checked=true;cot={com:guardada.com||guardada.taxa,pc:guardada.pct!=null?guardada.pct:0,taxa:guardada.taxa,fonte:guardada.origem||'manual',hora:guardada.em||o.r.alterado||Date.now(),guardada:true};chave=o.r.moeda+'>'+guardada.para}
+  on.onchange=atual;
+  return{atual,arquivo:null,origem:'',
+    async ler(){const de=o.moeda(),para=alvo(),v=o.valor();if(box.hidden||!on.checked||!para||de===para)return{conv:null};
+      if(!cot||chave!==de+'>'+para){await cotar();if(!cot||chave!==de+'>'+para)return{erro:'Não consegui a cotação do Wise para converter. Tente de novo ou desmarque a conversão.'}}
+      return{conv:{para,taxa:+cot.taxa.toFixed(8),total:Math.round(v*cot.taxa),com:+cot.com.toFixed(8),pct:cot.pc,origem:cot.fonte,em:cot.hora,
+        detalhe:'Câmbio '+cot.fonte+' 1 '+de+' = '+fmtTaxa(+cot.com.toFixed(6))+' '+para+' + '+fmtPct(cot.pc)+' de tarifas e impostos (Wise), cotado em '+hora(cot.hora)}}}}}
 function formDespesa(r,gidIni,pidIni){
   const ed=!!r;
   const f={grupo:ed?r.grupo:(gidIni||null),
@@ -871,6 +901,7 @@ function formDespesa(r,gidIni,pidIni){
    '<div id="dPartWrap"><label>Com quem</label><div class="chips" id="dPart"></div><div class="l3" style="margin-top:8px"><input id="dNova" placeholder="Pessoa nova" autocomplete="off"><button class="btn alt" type="button" id="dAdd">Adicionar</button></div></div>'+
    '<label for="dDesc">Descrição</label><input id="dDesc" autocomplete="off" value="'+esc(ed?r.desc:'')+'" placeholder="Ex.: Jantar">'+
    '<div class="l3"><div><label for="dValor">Valor</label><input id="dValor" class="valor" inputmode="decimal" autocomplete="off" value="'+(ed?paraCampo(r.valor):'')+'" placeholder="0,00"></div><div><label for="dMoeda">Moeda</label><select id="dMoeda">'+opcoesMoeda(null,moedasUsadas())+'</select></div></div>'+
+   '<label class="opc conv" id="cvBox" hidden style="margin-top:10px"><input type="checkbox" id="cvOn"> <span><b id="cvTit">Converter para a moeda do grupo</b><br><span class="mute small" id="cvSt">Câmbio do Wise de agora, já com tarifas e impostos.</span></span></label>'+
    '<div class="l2"><div><label for="dData">Data</label><input type="date" id="dData" value="'+(ed?r.data:hoje())+'"></div><div><label for="dCat">Categoria</label><select id="dCat">'+CATS.map(c=>'<option value="'+c[0]+'"'+(ed&&r.cat===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'</select></div></div>'+
    '<h3>Quem pagou</h3><div class="seg" id="dPagModo"><button type="button" data-m="um">Uma pessoa</button><button type="button" data-m="varios">Várias pessoas</button></div><div id="dPag"></div>'+
    '<h3>Como dividir</h3><div class="seg" id="dModo">'+[['igual','Igualmente'],['exato','Valores'],['pct','Percentual'],['cotas','Cotas'],['ajuste','Com ajuste']].map(([k,t])=>'<button type="button" data-m="'+k+'">'+t+'</button>').join('')+'</div><div id="dDiv"></div><p class="small" id="dResumo"></p>'+
@@ -880,10 +911,10 @@ function formDespesa(r,gidIni,pidIni){
   const moeda=$('#dMoeda');moeda.value=ed?r.moeda:moedaPadrao(f.grupo);
   if(ed&&r.rep)$('#dRep').value=r.rep;
   const valor=()=>lerCentavos($('#dValor').value);
-  // sem conversão na despesa: cada lançamento fica na moeda em que foi pago; a conversão é feita no relatório e na consolidação
-  const W={atual(){},ler:()=>({conv:null}),carregar(){},arquivo:null,origem:''};
-  W.preencher=c=>{$('#dValor').value=paraCampo(c);desenhar()};
-  if(ed&&r.conv)W.carregar(r.conv);
+  // conversão opcional na hora do lançamento: câmbio do Wise de agora + tarifas e impostos, para a moeda do grupo.
+  // A despesa guarda o valor original e a conversão congelada (taxa, total, origem e hora); sem a caixa marcada, fica na moeda em que foi paga.
+  const W=conversorDespesa({ed,r,valor,moeda:()=>moeda.value,grupo:()=>f.grupo});
+  W.atual();
   function chips(){const todos=f.grupo?membros(f.grupo):[EU,...D.pessoas.map(p=>p.id)];
     $('#dPart').innerHTML=todos.map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+f.part.includes(id)+'">'+esc(nome(id))+'</button>').join('');
     $('#dNova').parentElement.hidden=!!f.grupo}
@@ -934,7 +965,7 @@ function formDespesa(r,gidIni,pidIni){
       res.innerHTML='<p class="small" style="margin:8px 0 0">'+(feito.length?'Preenchido: '+feito.join(', ')+'. ':'')+(faltou.length?'<span class="neg">Não encontrei: '+faltou.join(', ')+'.</span> ':'')+'Confira antes de salvar.</p>'+
         '<details><summary>Texto lido</summary><pre class="ocr">'+esc(texto.slice(0,4000))+'</pre></details>'}
     catch(err){st.textContent=fl.name+' · será guardado com a despesa';res.innerHTML='<p class="aviso">Não consegui ler o comprovante ('+esc(err.message||'erro')+'). Preencha os campos; o arquivo fica guardado mesmo assim.</p>'}};
-  $('#dGrupo').onchange=e=>{f.grupo=e.target.value||null;f.part=f.grupo?membros(f.grupo).slice():[EU];f.e={};moeda.value=moedaPadrao(f.grupo);chips();desenhar()};
+  $('#dGrupo').onchange=e=>{f.grupo=e.target.value||null;f.part=f.grupo?membros(f.grupo).slice():[EU];f.e={};moeda.value=moedaPadrao(f.grupo);chips();desenhar();W.atual()};
   $('#dPart').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.id;
     if(f.part.includes(id)){if(f.part.length<=1)return;f.part=f.part.filter(x=>x!==id)}else{f.part.push(id);if(f.e.ids&&!f.e.ids.includes(id))f.e.ids.push(id)}chips();desenhar()};
   const addP=()=>{const n=$('#dNova').value.trim();if(!n)return;let p=D.pessoas.find(x=>x.nome.toLowerCase()===n.toLowerCase());if(!p){p={id:uid(),nome:n,criadoPor:REM.uid};D.pessoas.push(p);log('Pessoa adicionada: '+n)}if(!f.part.includes(p.id))f.part.push(p.id);if(f.e.ids&&!f.e.ids.includes(p.id))f.e.ids.push(p.id);$('#dNova').value='';chips();desenhar()};
@@ -951,7 +982,7 @@ function formDespesa(r,gidIni,pidIni){
     const div={modo:f.modo,e:JSON.parse(JSON.stringify(f.e)),moeda:moeda.value};delete div.e._ini;
     const p=calcularPartes(t,div);if(p.erro){err.textContent=p.erro;return}
     let pag;if(f.pagModo==='um')pag={[f.pagUm]:t};else{pag=limpa(f.pagVals);const s=Object.values(pag).reduce((a,b)=>a+b,0);if(s!==t){err.textContent='A soma de quem pagou ('+fmt(s,moeda.value)+') não bate com o total.';return}}
-    const cv=W.ler();if(cv.erro){err.textContent=cv.erro;return}
+    const cv=await W.ler();if(cv.erro){err.textContent=cv.erro;return}
     const rep=$('#dRep').value,data=$('#dData').value||hoje();
     // o comprovante é gravado no banco antes de fechar; se falhar, a despesa não some e dá para tentar de novo
     if(anexoNovo&&!anexoSalvo){const bt=$('#dOk');bt.disabled=true;bt.textContent='Guardando o comprovante…';
