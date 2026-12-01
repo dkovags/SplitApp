@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.kovags.splitapp",
+        "sha256_cert_fingerprints": ["33:4C:1D:6D:4B:7F:B5:B5:8D:8F:59:DD:67:EB:9A:96:4B:39:95:70:85:36:9A:88:24:E1:DE:13:50:55:99:07"]
+      }
+    }]
