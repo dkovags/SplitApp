@@ -8,7 +8,7 @@ use SplitApp\Domain\RegrasLancamento;
 /**
  * Quem pode o quê. Mesmas regras que a tela já mostrava (objeto "pode" do app) e que o RLS aplicava:
  * o dono (administrador) pode tudo; convidados lançam, criam grupos e geram relatórios; configuram só os
- * grupos que criaram; o histórico é do dono.
+ * grupos que criaram; o histórico completo é do dono (convidados veem o dos grupos deles, ver AtividadeRepository).
  */
 final class Politica
 {
@@ -63,7 +63,8 @@ final class Politica
         return $this->c->admin;
     }
 
-    public function verHistorico(): bool
+    /** Histórico completo (de todos os grupos). Convidados veem só o deles: AtividadeRepository::visiveis. */
+    public function verHistoricoCompleto(): bool
     {
         return $this->c->admin;
     }

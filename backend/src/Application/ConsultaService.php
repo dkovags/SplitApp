@@ -34,7 +34,7 @@ final class ConsultaService
             'grupos' => $this->grupos->visiveis($c),
             'lancamentos' => $this->lancamentos->visiveis($c),
             'lotes' => (object)$this->lotes->visiveis($c),
-            'atividades' => (new Politica($c))->verHistorico() ? $this->atividades->recentes() : [],
+            'atividades' => $this->atividades->visiveis($c),
             'preferencias' => $this->preferencias->doUsuario($c->usuarioId),
         ];
     }

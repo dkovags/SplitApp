@@ -24,7 +24,7 @@ final class ContaService
     ) {
     }
 
-    /** @param list<object> $itens [{txt, ref, em}] */
+    /** @param list<object> $itens [{txt, ref, grupo, em}]; grupo só vale se o usuário participa dele */
     public function registrarAtividades(Contexto $c, array $itens): void
     {
         if (count($itens) > 100) throw new ErroValidacao('Atividades demais de uma vez.');
@@ -35,7 +35,8 @@ final class ContaService
             if ($txt === '') continue;
             $em = is_int($x->em ?? null) && abs($x->em - $agora) < 86_400_000 ? $x->em : $agora;   // hora do cliente, se plausível
             $ref = isset($x->ref) && is_string($x->ref) ? mb_substr($x->ref, 0, 80) : null;
-            $this->atividades->registrar($c->usuarioId, mb_substr($txt, 0, 500), $ref, $em);
+            $gid = isset($x->grupo) && is_string($x->grupo) && (new Politica($c))->verGrupo($this->grupos->porId($x->grupo)) ? $x->grupo : null;
+            $this->atividades->registrar($c->usuarioId, mb_substr($txt, 0, 500), $ref, $em, $gid);
         }
     }
 

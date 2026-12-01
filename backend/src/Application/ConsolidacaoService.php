@@ -59,7 +59,7 @@ final class ConsolidacaoService
         $this->db->transaction(function () use ($gid, $cons, $c, $g, $moeda, $taxas, $agora) {
             $this->grupos->criarConsolidacao($gid, $cons, $c->usuarioId);
             $this->atividades->registrar($c->usuarioId, 'Lançamentos de ' . $g['nome'] . ' consolidados em ' . $moeda
-                . ($taxas ? ' (câmbio congelado: ' . implode(', ', $taxas) . ')' : ''), null, $agora);
+                . ($taxas ? ' (câmbio congelado: ' . implode(', ', $taxas) . ')' : ''), null, $agora, $gid);
         });
         return $this->grupos->porId($gid);
     }
@@ -76,7 +76,7 @@ final class ConsolidacaoService
         $this->db->transaction(function () use ($gid, $agora, $c, $g, $cons) {
             $this->grupos->reabrirConsolidacao($gid, $agora);
             $this->atividades->registrar($c->usuarioId, 'Saldo calculado reaberto: ' . $g['nome'] . ' (consolidação de '
-                . date('d/m/Y H:i', intdiv($cons['em'], 1000)) . ' em ' . $cons['moeda'] . ')', null, $agora);
+                . date('d/m/Y H:i', intdiv($cons['em'], 1000)) . ' em ' . $cons['moeda'] . ')', null, $agora, $gid);
         });
         return $this->grupos->porId($gid);
     }

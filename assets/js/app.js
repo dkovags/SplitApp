@@ -7,8 +7,8 @@ const $=s=>document.querySelector(s);
 const main=$('#main'),dlg=$('#dlg');
 
 let ADMIN=true;
-// permissões na tela, só para mostrar ou esconder botões (a API aplica as mesmas regras, ver backend/src/Application/Politica.php): convidados lançam, criam grupos e geram relatórios; o histórico é do dono
-const pode={historico:()=>ADMIN,removerPessoa:()=>ADMIN,
+// permissões na tela, só para mostrar ou esconder botões (a API aplica as mesmas regras, ver backend/src/Application/Politica.php): convidados lançam, criam grupos e geram relatórios; o histórico vem filtrado pela API (convidados veem o dos grupos deles)
+const pode={historico:()=>true,removerPessoa:()=>ADMIN,
   editarPessoa:p=>ADMIN||p.id===EU||p.criadoPor===REM.uid,
   mudarEmail:p=>ADMIN||!p||(p.criadoPor===REM.uid&&p.id!==EU),
   configGrupo:g=>ADMIN||g.criadoPor===REM.uid};
@@ -16,7 +16,6 @@ function preparar(d){D=d;D.pessoas=D.pessoas||[];D.grupos=D.grupos||[];D.regs=D.
   D.meuPerfil=D.meuPerfil||{id:EU,nome:'Você',email:REM.email||'',pix:''}}
 function iniciar(rem){
   REM=rem;EU=rem.eu||'eu';ADMIN=rem.admin!==false;preparar(rem.dados||{});
-  document.querySelectorAll('[data-r=atividade]').forEach(a=>{if(!ADMIN)a.lastChild.textContent='Buscar'});
   window.SplitAppAtualizar=async()=>{if(dlg.open)return;try{preparar(await REM.recarregar());render()}catch(e){}};
   window.SplitAppRecarregado=d=>{if(dlg.open)fechar();preparar(d);render()};
   if(gerarRecorrentes())salvar();
@@ -24,7 +23,8 @@ function iniciar(rem){
   $('#fab').onclick=()=>{const r=rota();formDespesa(null,r.v==='grupo'?r.id:null,r.v==='amigo'?r.id:null)};
 }
 function salvar(){REM.salvar('dados',D)}
-function log(txt,ref){D.ativ.unshift({em:Date.now(),txt,ref:ref||null});if(D.ativ.length>400)D.ativ.length=400}
+// grupo: para os convidados verem a atividade do grupo (sem ele, a API usa o grupo do lançamento citado em ref)
+function log(txt,ref,grupo){D.ativ.unshift({em:Date.now(),txt,ref:ref||null,grupo:grupo||null});if(D.ativ.length>400)D.ativ.length=400}
 
 const pessoa=id=>id===EU?D.meuPerfil:D.pessoas.find(p=>p.id===id);
 const grupo=id=>D.grupos.find(g=>g.id===id);
@@ -235,7 +235,7 @@ function formPessoa(p,depois,preGrupo){
     let id;
     if(p){p.nome=n;if(podeEmail)p.email=em;p.pix=pix;delete p.obs;id=p.id;log((eu?'Cadastro próprio editado: ':'Pessoa editada: ')+n)}
     else{id=uid();D.pessoas.push({id,nome:n,email:em,pix,criadoPor:REM.uid});log('Pessoa adicionada: '+n+(em?' (com acesso)':''))}
-    if(!eu)for(const g of gsP){const tem=g.membros.includes(id);if(selG.has(g.id)&&!tem){g.membros.push(id);log(n+' incluído(a) no grupo '+g.nome)}else if(!selG.has(g.id)&&tem&&!lancNoGrupo(id,g.id)){g.membros=g.membros.filter(m=>m!==id);log(n+' saiu do grupo '+g.nome)}}
+    if(!eu)for(const g of gsP){const tem=g.membros.includes(id);if(selG.has(g.id)&&!tem){g.membros.push(id);log(n+' incluído(a) no grupo '+g.nome,null,g.id)}else if(!selG.has(g.id)&&tem&&!lancNoGrupo(id,g.id)){g.membros=g.membros.filter(m=>m!==id);log(n+' saiu do grupo '+g.nome,null,g.id)}}
     salvar();fechar();if(depois)depois(id);else render()};
   const del=$('#pDel');if(del)del.onclick=()=>{D.pessoas=D.pessoas.filter(x=>x.id!==p.id);D.grupos.forEach(g=>g.membros=g.membros.filter(m=>m!==p.id));log('Pessoa removida: '+p.nome);salvar();fechar();location.hash='#/amigos';render()};
   $('#pNome').onkeydown=e=>{if(e.key==='Enter')$('#pOk').click()}}
@@ -250,7 +250,7 @@ function formGrupo(){
   const add=()=>{const n=$('#gNova').value.trim();if(!n)return;let p=D.pessoas.find(x=>x.nome.toLowerCase()===n.toLowerCase());if(!p){p={id:uid(),nome:n,criadoPor:REM.uid};D.pessoas.push(p);log('Pessoa adicionada: '+n)}sel.add(p.id);$('#gNova').value='';$('#gChips').innerHTML=chips();$('#gNova').focus()};
   $('#gAdd').onclick=add;$('#gNova').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
   $('#gOk').onclick=()=>{const n=$('#gNome').value.trim();if(!n){$('#gErro').textContent='Dê um nome ao grupo.';return}if(sel.size<2){$('#gErro').textContent='Inclua pelo menos mais uma pessoa.';return}
-    const g={id:uid(),nome:n,tipo:$('#gTipo').value,moeda:$('#gMoeda').value,membros:[...sel],simplificar:true,criado:Date.now(),criadoPor:REM.uid};D.grupos.push(g);log('Grupo criado: '+n);salvar();fechar();location.hash='#/g/'+g.id}}
+    const g={id:uid(),nome:n,tipo:$('#gTipo').value,moeda:$('#gMoeda').value,membros:[...sel],simplificar:true,criado:Date.now(),criadoPor:REM.uid};D.grupos.push(g);log('Grupo criado: '+n,null,g.id);salvar();fechar();location.hash='#/g/'+g.id}}
 
 /* ------------------------------ conversão (print, manual, referência) ------------------------------ */
 // widget reutilizável; obter() devolve {de, para, valor}
@@ -635,14 +635,14 @@ function formImportarSw(gidIni){
     for(const n of S.nomes){if(n===S.eu)continue;let v=S.map[n];
       if(!v||v==='+'){const ex=D.pessoas.find(p=>normNome(p.nome)===normNome(n));if(ex)v=ex.id;else{v=uid();D.pessoas.push({id:v,nome:n,criadoPor:REM.uid});log('Pessoa adicionada: '+n)}}ids[n]=v}
     if(!gid){const g={id:uid(),nome:$('#iNome').value.trim(),tipo:'Viagem',moeda:$('#iMoeda').value,membros:[...new Set(Object.values(ids))],simplificar:false,criado:Date.now(),criadoPor:REM.uid};
-      if(!g.membros.includes(EU))g.membros.unshift(EU);D.grupos.push(g);gid=g.id;log('Grupo criado na importação: '+g.nome)}
+      if(!g.membros.includes(EU))g.membros.unshift(EU);D.grupos.push(g);gid=g.id;log('Grupo criado na importação: '+g.nome,null,g.id)}
     else{const g=grupo(gid);for(const id of Object.values(ids))if(!g.membros.includes(id))g.membros.push(id);
       if($('#iSubst')&&$('#iSubst').checked)D.regs.forEach(r=>{if(r.grupo===gid&&r.tipo==='saldo'&&!r.excluido)r.excluido=true})}
     const lote=uid(),agora=Date.now(),data=hoje();let n=0;
     J.itens.forEach((x,i)=>{if(!marc.has(i))return;const de=ids[x.de],para=ids[x.para];if(!de||!para||de===para)return;
       D.regs.push({id:uid(),tipo:'saldo',grupo:gid,de,para,valor:x.valor,moeda:x.moeda,data,origem:'Splitwise',lote,criado:agora+n,coments:[]});n++});
     D.lotes=D.lotes||{};D.lotes[lote]={origem:'Splitwise',grupo:gid,criado:agora,imgs:[]};
-    log(n+' saldos importados do Splitwise em '+grupo(gid).nome);salvar();
+    log(n+' saldos importados do Splitwise em '+grupo(gid).nome,null,gid);salvar();
     (async()=>{const st=$('#salvo');for(const f of S.files){try{st.textContent='guardando prints…';D.lotes[lote].imgs.push(await guardarImagem(f,'splitwise',gid))}catch(e){}}salvar()})();fechar();location.hash='#/g/'+gid+'/saldos';render()};
 }
 function verLote(lote){
@@ -658,10 +658,10 @@ function verLote(lote){
     $('#lArq').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
       D.lotes=D.lotes||{};const Lx=D.lotes[lote]=D.lotes[lote]||{origem:rs[0].origem||'Splitwise',grupo:rs[0].grupo||null,criado:rs[0].criado||Date.now(),imgs:[]};Lx.imgs=Lx.imgs||[];let ok=0;
       for(let i=0;i<fs.length;i++){$('#lSt').textContent='Guardando print '+(i+1)+' de '+fs.length+'…';try{Lx.imgs.push(await guardarImagem(fs[i],'splitwise',Lx.grupo));ok++}catch(err){}}
-      if(ok){log(ok+' print'+(ok>1?'s':'')+' anexado'+(ok>1?'s':'')+' à importação do Splitwise');salvar()}
+      if(ok){log(ok+' print'+(ok>1?'s':'')+' anexado'+(ok>1?'s':'')+' à importação do Splitwise',null,Lx.grupo);salvar()}
       if(ok<fs.length)$('#lSt').textContent='Não consegui guardar '+(fs.length-ok)+' print(s).';else verLote(lote)} }
-  if($('#lDel'))$('#lDel').onclick=()=>{if(!confirm('Excluir os '+rs.length+' saldos desta importação? Dá para restaurar depois.'))return;rs.forEach(r=>r.excluido=true);log('Importação do Splitwise excluída ('+rs.length+' saldos)');salvar();fechar();render()};
-  if($('#lRest'))$('#lRest').onclick=()=>{rs.forEach(r=>delete r.excluido);log('Importação do Splitwise restaurada ('+rs.length+' saldos)');salvar();fechar();render()}}
+  if($('#lDel'))$('#lDel').onclick=()=>{if(!confirm('Excluir os '+rs.length+' saldos desta importação? Dá para restaurar depois.'))return;rs.forEach(r=>r.excluido=true);log('Importação do Splitwise excluída ('+rs.length+' saldos)',null,rs[0]&&rs[0].grupo);salvar();fechar();render()};
+  if($('#lRest'))$('#lRest').onclick=()=>{rs.forEach(r=>delete r.excluido);log('Importação do Splitwise restaurada ('+rs.length+' saldos)',null,rs[0]&&rs[0].grupo);salvar();fechar();render()}}
 
 /* ------------------------------ relatório consolidado ------------------------------ */
 let REL={escopo:null,pessoa:'todos',moeda:null,proprias:[]};
@@ -943,12 +943,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   else if(a==='verReg')verReg(ds.id);
   else if(a==='aba')location.hash='#/g/'+ds.g+'/'+ds.aba;
   else if(a==='exportar')exportar(ds.g);
-  else if(a==='arquivar'){const g=grupo(ds.g);g.arquivado=!g.arquivado;log('Grupo '+(g.arquivado?'arquivado':'desarquivado')+': '+g.nome);salvar();render()}
+  else if(a==='arquivar'){const g=grupo(ds.g);g.arquivado=!g.arquivado;log('Grupo '+(g.arquivado?'arquivado':'desarquivado')+': '+g.nome,null,g.id);salvar();render()}
   else if(a==='salvarGrupo'){const g=grupo(ds.g),n=$('#cgNome').value.trim();if(!n){$('#cgErro').textContent='Informe o nome.';return}
     const novos=[...document.querySelectorAll('#cgMembros .chip')].filter(c=>c.getAttribute('aria-pressed')==='true').map(c=>c.dataset.id);
     const st=calc().ctx[g.id];const usados=new Set();D.regs.filter(r=>r.grupo===g.id&&!r.excluido).forEach(r=>{if(r.tipo==='desp'){Object.keys(r.pag).forEach(x=>usados.add(x));Object.keys(r.part).forEach(x=>usados.add(x))}else if(r.tipo==='pag'||r.tipo==='saldo'){usados.add(r.de);usados.add(r.para)}});
     const tirados=g.membros.filter(m=>!novos.includes(m)&&usados.has(m));if(tirados.length){$('#cgErro').textContent=tirados.map(nome).join(', ')+' tem lançamentos no grupo e não pode sair.';return}
-    Object.assign(g,{nome:n,moeda:$('#cgMoeda').value,tipo:$('#cgTipo').value,simplificar:$('#cgSimp').checked,membros:novos});log('Grupo atualizado: '+n);salvar();render()}
+    Object.assign(g,{nome:n,moeda:$('#cgMoeda').value,tipo:$('#cgTipo').value,simplificar:$('#cgSimp').checked,membros:novos});log('Grupo atualizado: '+n,null,g.id);salvar();render()}
 });
 document.addEventListener('click',e=>{const c=e.target.closest('#cgMembros .chip');if(!c||c.disabled)return;c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')});
 window.SplitAppIniciar=iniciar;

@@ -16,7 +16,8 @@ backend/
 │   ├── Domain/             Divisao, CalculadoraSaldos, Assinatura, RegrasLancamento
 │   ├── Repository/         acesso ao schema splitapp e Visibilidade
 │   └── Infra/              Db (PDO e HTTP do Neon), Google (OAuth)
-├── migrations/             001 schema, 002 cópia dos dados antigos, 003 papel da API, 004 token do registro de acessos
+├── migrations/             001 schema, 002 cópia dos dados antigos, 003 papel da API, 004 token do registro de acessos,
+│                           005 grupo das atividades
 ├── bin/migrar.php          aplica uma migração
 └── tests/                  rodar.php (unitários e paridade), api_ponta_a_ponta.sh
 ```

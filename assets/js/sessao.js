@@ -76,7 +76,7 @@ function motor(db, ini) {
     const prefs = c.preferencias || {};
     D = { v: 3, meuPerfil: meu ? Object.assign({}, meu) : null, pessoas: ps.filter(p => !meu || p.id !== meu.id).map(p => Object.assign({}, p)),
       grupos: c.grupos || [], regs: c.lancamentos || [], lotes: c.lotes || {},
-      ativ: (c.atividades || []).map(a => ({ em: a.em, txt: a.txt, ref: a.ref })).sort((a, b) => b.em - a.em),
+      ativ: (c.atividades || []).map(a => ({ em: a.em, txt: a.txt, ref: a.ref, grupo: a.grupo || null })).sort((a, b) => b.em - a.em),
       cfg: Object.assign({ moeda: 'BRL' }, prefs.cfg || {}), relatorios: prefs.relatorios || [] };
     marcarBase(); return D }
   async function tentar(fn, onde) {
@@ -103,7 +103,7 @@ function motor(db, ini) {
       }
     }
     const novos = D.ativ.filter(a => !enviados.has(a));
-    if (novos.length) { const r = await tentar(() => db.atividades(novos.slice().reverse().map(a => ({ txt: a.txt, ref: a.ref || null, em: a.em }))), 'Histórico');
+    if (novos.length) { const r = await tentar(() => db.atividades(novos.slice().reverse().map(a => ({ txt: a.txt, ref: a.ref || null, grupo: a.grupo || null, em: a.em }))), 'Histórico');
       if (r) novos.forEach(a => enviados.add(a)); else falhou = true }
     const pf = JSON.stringify({ cfg: D.cfg, relatorios: D.relatorios || [] });
     if (pf !== base.prefs) { const r = await tentar(() => db.prefs(JSON.parse(pf)), 'Preferências'); if (r) base.prefs = pf; else falhou = true }
