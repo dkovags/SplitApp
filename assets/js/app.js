@@ -198,7 +198,9 @@ function vAtividade(){
   let h='<h1>'+(pode.historico()?'Atividade':'Buscar')+'</h1><label for="busca">Buscar lançamentos</label><input type="search" id="busca" placeholder="Descrição, pessoa ou valor">';
   h+='<div id="resBusca"></div>';
   if(pode.historico())h+='<h2>Histórico</h2><div class="lista">'+(D.ativ.length?D.ativ.slice(0,150).map(a=>'<'+(a.ref?'button data-a="verReg" data-id="'+a.ref+'"':'div')+' class="item"><span class="t"><b style="font-weight:500">'+esc(a.txt)+'</b><small>'+new Date(a.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'</small></span></'+(a.ref?'button':'div')+'>').join(''):'<div class="vazio">Sem atividade.</div>')+'</div>';
+  if(window.SplitAppInstalado&&window.SplitAppInstalado()&&window.SplitAppEncerrar&&!REM.local)h+='<div class="encerrar"><button class="btn alt sm" id="encerrar" type="button">Encerrar sessão</button><p class="small mute">Para entrar com outra conta Google neste aparelho.</p></div>';
   main.innerHTML=h;
+  if($('#encerrar'))$('#encerrar').onclick=()=>{if(confirm('Encerrar a sessão neste aparelho? Para voltar, será preciso entrar de novo com a conta Google.'))window.SplitAppEncerrar()};
   if(!pode.historico())$('#busca').focus();
   $('#busca').oninput=e=>{const q=e.target.value.trim().toLowerCase();if(!q){$('#resBusca').innerHTML='';return}
     const rs=D.regs.filter(r=>{const s=[r.desc,r.nota,(r.tipo==='pag'||r.tipo==='saldo')?nome(r.de)+' '+nome(r.para):'',...Object.keys(r.pag||{}).map(nome),...Object.keys(r.part||{}).map(nome),paraCampo(r.valor),r.grupo&&grupo(r.grupo)?grupo(r.grupo).nome:''].join(' ').toLowerCase();return s.includes(q)});

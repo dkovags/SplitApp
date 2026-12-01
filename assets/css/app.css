@@ -159,3 +159,6 @@ header.top{padding-top:env(safe-area-inset-top)}#gate{padding-top:max(24px,env(s
 .instalar-botoes{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 @media(min-width:760px){#instalar{left:auto;right:max(24px,calc(50vw - 400px));top:calc(70px + env(safe-area-inset-top));max-width:420px}}
 @media print{#instalar{display:none!important}}
+/* app instalado: aviso ao fechar e Encerrar sessão (assets/js/sessao.js, vAtividade) */
+#aviso-app{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));max-width:min(420px,calc(100vw - 32px));padding:12px 16px;border-radius:14px;background:var(--tinta);color:var(--papel);font-size:14px;line-height:1.35;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center}
+.encerrar{margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--linha);text-align:center}.encerrar p{margin:6px 0 0}

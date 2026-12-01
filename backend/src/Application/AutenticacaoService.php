@@ -113,6 +113,12 @@ final class AutenticacaoService
         return new Contexto($u['id'], $email, $u['nome'], $admin, $pessoa);
     }
 
+    /** Renova a sessão (e o prazo do cookie) a cada uso; quem abre o app pelo menos uma vez no prazo não precisa entrar de novo. */
+    public function renovarSessao(?string $token): bool
+    {
+        return $token ? $this->sessoes->renovar(hash('sha256', $token), (int)$this->config->get('sessao.dias', 30)) : false;
+    }
+
     public function sair(?string $token): void
     {
         if ($token) $this->sessoes->apagar(hash('sha256', $token));
