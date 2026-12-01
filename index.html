@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d3e">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<title>SplitApp</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3d3e'/%3E%3Cpath d='M9 22 23 10M10 11h5M17 21h6' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* SplitApp: contas de viagem entre amigos, em várias moedas.
+   Ideia: o mundo das cédulas e do câmbio. O saldo aparece numa "cédula" verde-petróleo com guilhoché ao fundo;
+   cada moeda tem uma cor própria (etiqueta) usada no app inteiro. O resto é quieto: papel frio, divisórias finas.
+   Cores: tinta #0F3D3E, papel #F2F5F4, jade #0A7F56 (a receber), carmim #C23A4B (a pagar), latão #B8862B.
+   Tipos: Bricolage Grotesque (títulos e valores grandes), Instrument Sans (texto, algarismos tabulares). */
+:root{color-scheme:light dark;
+--papel:light-dark(#f2f5f4,#0d1615);--sup:light-dark(#ffffff,#152221);--sup2:light-dark(#f7f9f8,#1a2a28);
+--tinta:light-dark(#10282a,#e6eeec);--mute:light-dark(#5c6f6d,#93a6a3);--linha:light-dark(#dde5e3,#243634);
+--marca:#0f3d3e;--marca2:light-dark(#dbe9e6,#1d3634);--pos:light-dark(#0a7f56,#3ccf92);--neg:light-dark(#c23a4b,#ff7a8a);--latao:#b8862b;
+--r:14px;--fd:'Bricolage Grotesque',system-ui,sans-serif;--ft:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+--bg:var(--papel);--card:var(--sup);--ink:var(--tinta);--line:var(--linha);--brand:var(--marca);--brand2:var(--marca2)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.5 var(--ft);-webkit-text-size-adjust:100%;font-feature-settings:"tnum" 1}
+button,input,select,textarea{font:inherit;color:inherit}
+.n{font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mute{color:var(--mute)}.small{font-size:14px}
+h1,h2,h3{font-family:var(--fd);line-height:1.1;margin:0;letter-spacing:-.015em}
+h1{font-size:28px;font-weight:800}
+h2{font-size:19px;font-weight:700;margin:28px 0 10px}
+h3{font-size:16px;font-weight:700;margin:16px 0 6px}
+p{margin:0 0 10px}
+a{color:var(--pos)}
+/* entrada */
+#gate{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;
+  background:var(--marca) url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22640%22 height=%22400%22 viewBox=%220 0 640 400%22%3E%3Cg fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.10%22 stroke-width=%22.7%22%3E%3Cg transform=%22translate%28400 -40%29%22%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%280.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%287.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2815.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2822.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2830.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2837.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2845.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2852.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2860.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2867.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2875.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2882.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2890.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2897.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28105.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28112.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28120.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28127.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28135.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28142.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28150.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28157.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28165.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28172.5 160 160%29%22/%3E%3Ccircle cx=%22160%22 cy=%22160%22 r=%2220%22/%3E%3Ccircle cx=%22160%22 cy=%22160%22 r=%2234%22/%3E%3Ccircle cx=%22160%22 cy=%22160%22 r=%2248%22/%3E%3Ccircle cx=%22160%22 cy=%22160%22 r=%2262%22/%3E%3C/g%3E%3Cpolyline points=%220,300.0 8,304.3 16,307.8 24,309.7 32,309.8 40,308.0 48,304.6 56,300.3 64,296.0 72,292.4 80,290.4 88,290.2 96,291.9 104,295.2 112,299.4 120,303.7 128,307.4 136,309.6 144,309.9 152,308.3 160,305.1 168,300.9 176,296.5 184,292.8 192,290.5 200,290.1 208,291.5 216,294.6 224,298.8 232,303.2 240,306.9 248,309.4 256,310.0 264,308.6 272,305.6 280,301.5 288,297.1 296,293.3 304,290.8 312,290.0 320,291.2 328,294.1 336,298.2 344,302.6 352,306.5 360,309.1 368,310.0 376,308.9 384,306.1 392,302.1 400,297.7 408,293.7 416,291.0 424,290.0 432,290.9 440,293.6 448,297.6 456,302.0 464,306.0 472,308.9 480,310.0 488,309.2 496,306.6 504,302.7 512,298.3 520,294.2 528,291.3 536,290.0 544,290.7 552,293.2 560,297.0 568,301.4 576,305.5 584,308.6 592,310.0 600,309.4 608,307.0 616,303.3 624,298.9 632,294.7 640,291.6%22/%3E%3Cpolyline points=%220,315.4 8,318.1 16,319.0 24,317.9 32,315.2 40,311.2 48,306.8 56,302.8 64,300.0 72,299.0 80,299.9 88,302.6 96,306.5 104,310.9 112,315.0 120,317.8 128,319.0 136,318.2 144,315.6 152,311.8 160,307.4 168,303.3 176,300.3 184,299.0 192,299.7 200,302.1 208,305.9 216,310.3 224,314.5 232,317.5 240,318.9 248,318.4 256,316.1 264,312.3 272,308.0 280,303.8 288,300.6 296,299.1 304,299.5 312,301.7 320,305.4 328,309.7 336,313.9 344,317.2 352,318.9 360,318.6 368,316.5 376,312.9 384,308.6 392,304.3 400,301.0 408,299.2 416,299.3 424,301.3 432,304.8 440,309.1 448,313.4 456,316.8 464,318.7 472,318.8 480,316.9 488,313.5 496,309.2 504,304.9 512,301.4 520,299.3 528,299.2 536,300.9 544,304.3 552,308.5 560,312.8 568,316.4 576,318.6 584,318.9 592,317.2 600,314.0 608,309.8 616,305.4 624,301.8 632,299.5 640,299.1%22/%3E%3Cpolyline points=%220,327.9 8,327.6 16,325.5 24,322.0 32,317.6 40,313.4 48,310.0 56,308.2 64,308.3 72,310.3 80,313.8 88,318.1 96,322.4 104,325.8 112,327.7 120,327.8 128,325.9 136,322.5 144,318.2 152,313.9 160,310.4 168,308.3 176,308.2 184,309.9 192,313.2 200,317.4 208,321.8 216,325.4 224,327.6 232,327.9 240,326.3 248,323.1 256,318.9 264,314.5 272,310.8 280,308.5 288,308.1 296,309.6 304,312.7 312,316.8 320,321.2 328,325.0 336,327.4 344,328.0 352,326.6 360,323.6 368,319.5 376,315.1 384,311.2 392,308.7 400,308.0 408,309.2 416,312.2 424,316.2 432,320.6 440,324.5 448,327.2 456,328.0 464,326.9 472,324.1 480,320.1 488,315.7 496,311.7 504,309.0 512,308.0 520,309.0 528,311.7 536,315.6 544,320.0 552,324.1 560,326.9 568,328.0 576,327.2 584,324.5 592,320.7 600,316.3 608,312.2 616,309.3 624,308.0 632,308.7 640,311.2%22/%3E%3Cpolyline points=%220,335.6 8,332.6 16,328.5 24,324.1 32,320.3 40,317.8 48,317.0 56,318.2 64,321.1 72,325.2 80,329.6 88,333.5 96,336.1 104,337.0 112,335.9 120,333.1 128,329.1 136,324.7 144,320.7 152,318.0 160,317.0 168,317.9 176,320.6 184,324.6 192,329.0 200,333.0 208,335.9 216,337.0 224,336.2 232,333.6 240,329.7 248,325.3 256,321.2 264,318.3 272,317.0 280,317.7 288,320.2 296,324.0 304,328.4 312,332.5 320,335.6 328,337.0 336,336.4 344,334.0 352,330.3 360,325.9 368,321.7 376,318.6 384,317.1 392,317.5 400,319.8 408,323.4 416,327.8 424,332.0 432,335.2 440,336.9 448,336.6 456,334.5 464,330.9 472,326.5 480,322.3 488,318.9 496,317.2 504,317.3 512,319.3 520,322.9 528,327.2 536,331.5 544,334.9 552,336.8 560,336.7 568,334.8 576,331.4 584,327.1 592,322.8 600,319.3 608,317.3 616,317.2 624,319.0 632,322.3 640,326.6%22/%3E%3Cpolyline points=%220,339.3 8,335.0 16,330.8 24,327.6 32,326.1 40,326.5 48,328.7 56,332.4 64,336.7 72,340.9 80,344.2 88,345.9 96,345.6 104,343.5 112,339.9 120,335.6 128,331.3 136,328.0 144,326.2 152,326.3 160,328.3 168,331.8 176,336.1 184,340.4 192,343.8 200,345.7 208,345.8 216,343.9 224,340.5 232,336.2 240,331.9 248,328.4 256,326.3 264,326.2 272,327.9 280,331.3 288,335.5 296,339.8 304,343.4 312,345.6 320,345.9 328,344.2 336,341.0 344,336.8 352,332.4 360,328.8 368,326.5 376,326.1 384,327.6 392,330.7 400,334.9 408,339.3 416,343.0 424,345.4 432,346.0 440,344.6 448,341.5 456,337.4 464,333.0 472,329.2 480,326.7 488,326.0 496,327.3 504,330.2 512,334.3 520,338.7 528,342.6 536,345.2 544,346.0 552,344.9 560,342.0 568,338.0 576,333.6 584,329.7 592,327.0 600,326.0 608,327.0 616,329.7 624,333.7 632,338.1 640,342.1%22/%3E%3Cpolyline points=%220,341.5 8,337.8 16,335.5 24,335.1 32,336.6 40,339.7 48,343.8 56,348.2 64,352.0 72,354.4 80,355.0 88,353.6 96,350.6 104,346.5 112,342.1 120,338.2 128,335.7 136,335.0 144,336.2 152,339.2 160,343.2 168,347.6 176,351.5 184,354.2 192,355.0 200,353.9 208,351.1 216,347.1 224,342.7 232,338.7 240,336.0 248,335.0 256,336.0 264,338.7 272,342.6 280,347.0 288,351.1 296,353.9 304,355.0 312,354.2 320,351.5 328,347.7 336,343.3 344,339.2 352,336.3 360,335.0 368,335.7 376,338.2 384,342.1 392,346.4 400,350.6 408,353.6 416,355.0 424,354.4 432,352.0 440,348.2 448,343.9 456,339.7 464,336.6 472,335.1 480,335.5 488,337.8 496,341.5 504,345.8 512,350.0 520,353.3 528,354.9 536,354.6 544,352.4 552,348.8 560,344.5 568,340.2 576,336.9 584,335.2 592,335.3 600,337.4 608,340.9 616,345.2 624,349.5 632,352.9 640,354.8%22/%3E%3Cpolyline points=%220,345.3 8,344.0 16,344.7 24,347.2 32,351.0 40,355.4 48,359.5 56,362.6 64,364.0 72,363.4 80,361.0 88,357.3 96,352.9 104,348.7 112,345.6 120,344.1 128,344.5 136,346.8 144,350.4 152,354.8 160,359.0 168,362.2 176,363.9 184,363.6 192,361.5 200,357.9 208,353.5 216,349.3 224,345.9 232,344.2 240,344.3 248,346.3 256,349.9 264,354.2 272,358.5 280,361.9 288,363.8 296,363.7 304,361.8 312,358.4 320,354.1 328,349.8 336,346.3 344,344.3 352,344.2 360,346.0 368,349.3 376,353.6 384,357.9 392,361.5 400,363.6 408,363.9 416,362.2 424,359.0 432,354.7 440,350.4 448,346.7 456,344.5 464,344.1 472,345.6 480,348.8 488,353.0 496,357.3 504,361.1 512,363.4 520,363.9 528,362.5 536,359.5 544,355.3 552,351.0 560,347.2 568,344.7 576,344.0 584,345.3 592,348.3 600,352.3 608,356.8 616,360.6 624,363.2 632,364.0 640,362.8%22/%3E%3Cpolyline points=%220,353.2 8,354.9 16,358.3 24,362.5 32,366.8 40,370.4 48,372.6 56,372.9 64,371.2 72,368.0 80,363.8 88,359.4 96,355.8 104,353.5 112,353.1 120,354.6 128,357.7 136,361.9 144,366.3 152,370.0 160,372.4 168,373.0 176,371.6 184,368.5 192,364.4 200,360.0 208,356.2 216,353.7 224,353.0 232,354.3 240,357.2 248,361.3 256,365.7 264,369.6 272,372.2 280,373.0 288,371.9 296,369.0 304,365.0 312,360.6 320,356.7 328,354.0 336,353.0 344,354.0 352,356.7 360,360.7 368,365.1 376,369.1 384,371.9 392,373.0 400,372.1 408,369.5 416,365.6 424,361.2 432,357.1 440,354.2 448,353.0 456,353.7 464,356.3 472,360.1 480,364.5 488,368.6 496,371.6 504,373.0 512,372.4 520,370.0 528,366.2 536,361.8 544,357.6 552,354.5 560,353.1 568,353.5 576,355.8 584,359.5 592,363.9 600,368.1 608,371.3 616,372.9 624,372.6 632,370.4 640,366.8%22/%3E%3Cpolyline points=%220,365.7 8,369.6 16,374.0 24,378.1 32,380.9 40,382.0 48,381.2 56,378.5 64,374.7 72,370.3 80,366.2 88,363.3 96,362.0 104,362.7 112,365.2 120,369.0 128,373.4 136,377.6 144,380.6 152,382.0 160,381.4 168,379.0 176,375.2 184,370.9 192,366.7 200,363.6 208,362.1 216,362.5 224,364.8 232,368.5 240,372.8 248,377.0 256,380.3 264,381.9 272,381.6 280,379.4 288,375.8 296,371.5 304,367.2 312,363.9 320,362.2 328,362.3 336,364.4 344,367.9 352,372.2 360,376.5 368,379.9 376,381.8 384,381.7 392,379.8 400,376.4 408,372.1 416,367.8 424,364.3 432,362.3 440,362.2 448,364.0 456,367.4 464,371.6 472,376.0 480,379.5 488,381.6 496,381.9 504,380.2 512,376.9 520,372.7 528,368.3 536,364.7 544,362.5 552,362.1 560,363.7 568,366.8 576,371.0 584,375.4 592,379.1 600,381.4 608,381.9 616,380.5 624,377.4 632,373.3 640,368.9%22/%3E%3C/g%3E%3C/svg%3E") center/cover;color:#eaf3f1}
+#gate h1{font-size:40px;color:#fff}#gate .mute{color:#b9d3ce}
+#gate .logo{width:60px;height:60px}
+#gate .marca-portal{position:absolute;top:20px;left:20px;height:40px;padding:0 12px;gap:9px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}#gate .marca-portal span{display:inline;font-size:16px}#gate .marca-portal svg{width:50px;height:24px}
+#gate{position:relative}
+#gate .btn{background:#fff;color:var(--marca)}
+#app[hidden],#gate[hidden]{display:none}
+/* topo */
+header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--papel) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--linha)}
+.topin{max-width:840px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.marca{display:flex;align-items:center;gap:8px;font:800 20px/1 var(--fd);letter-spacing:-.02em;text-decoration:none;color:var(--tinta)}
+.marca svg{width:28px;height:28px}
+.marca-portal{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 9px 0 10px;border-radius:9px;background-color:#1f2a25;background-image:radial-gradient(rgba(255,255,255,.09) .8px,transparent .9px);background-size:8px 8px;text-decoration:none;flex:none}
+.marca-portal span{font:700 13px/1 system-ui,-apple-system,sans-serif;color:#7fc4b4;letter-spacing:.01em}.marca-portal b{color:#7fc4b4}
+.marca-portal svg{width:40px;height:19px}
+@media(max-width:480px){.marca-portal span{display:none}.marca-portal{padding:0 8px}.marca-portal svg{width:34px;height:16px}.marca svg{display:none}}
+#salvo{font-size:13px;color:var(--mute);margin-left:auto}
+.topnav{display:none;gap:2px}
+.topnav a,.tabbar a{color:var(--mute);text-decoration:none;font-weight:600}
+.topnav a{padding:8px 12px;border-radius:999px}
+.topnav a[aria-current=page]{color:var(--tinta);background:var(--marca2)}
+main{max-width:840px;margin:0 auto;padding:14px 16px 128px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--sup) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;padding:8px 0 10px;position:relative}
+.tabbar a svg{width:22px;height:22px}
+.tabbar a[aria-current=page]{color:var(--tinta)}
+.tabbar a[aria-current=page]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--latao)}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:11;border:0;border-radius:18px;background:var(--marca);color:#fff;font:700 16px/1 var(--ft);padding:15px 20px;box-shadow:0 10px 24px -8px rgba(15,61,62,.55);display:flex;gap:8px;align-items:center;cursor:pointer}
+@media(min-width:760px){.tabbar{display:none}.topnav{display:flex}.fab{bottom:24px;right:max(24px,calc(50vw - 400px))}#salvo{margin-left:0}.topin .sp{margin-left:auto}}
+.sp{flex:1}
+/* cédula: o saldo */
+.cedula{position:relative;overflow:hidden;border-radius:20px;padding:20px 20px 18px;margin:6px 0 14px;color:#eaf3f1;
+  background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22640%22 height=%22400%22 viewBox=%220 0 640 400%22%3E%3Cg fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.10%22 stroke-width=%22.7%22%3E%3Cg transform=%22translate%28400 -40%29%22%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%280.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%287.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2815.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2822.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2830.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2837.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2845.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2852.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2860.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2867.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2875.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2882.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2890.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%2897.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28105.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28112.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28120.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28127.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28135.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28142.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28150.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28157.5 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28165.0 160 160%29%22/%3E%3Cellipse cx=%22160%22 cy=%22160%22 rx=%22150%22 ry=%2246%22 transform=%22rotate%28172.5 160 160%29%22/%3E%3Ccircle cx=%22160%22 cy=%22160%22 r=%2220%22/%3E%3Ccircle cx=%22160%22 cy=%22160%22 r=%2234%22/%3E%3Ccircle cx=%22160%22 cy=%22160%22 r=%2248%22/%3E%3Ccircle cx=%22160%22 cy=%22160%22 r=%2262%22/%3E%3C/g%3E%3Cpolyline points=%220,300.0 8,304.3 16,307.8 24,309.7 32,309.8 40,308.0 48,304.6 56,300.3 64,296.0 72,292.4 80,290.4 88,290.2 96,291.9 104,295.2 112,299.4 120,303.7 128,307.4 136,309.6 144,309.9 152,308.3 160,305.1 168,300.9 176,296.5 184,292.8 192,290.5 200,290.1 208,291.5 216,294.6 224,298.8 232,303.2 240,306.9 248,309.4 256,310.0 264,308.6 272,305.6 280,301.5 288,297.1 296,293.3 304,290.8 312,290.0 320,291.2 328,294.1 336,298.2 344,302.6 352,306.5 360,309.1 368,310.0 376,308.9 384,306.1 392,302.1 400,297.7 408,293.7 416,291.0 424,290.0 432,290.9 440,293.6 448,297.6 456,302.0 464,306.0 472,308.9 480,310.0 488,309.2 496,306.6 504,302.7 512,298.3 520,294.2 528,291.3 536,290.0 544,290.7 552,293.2 560,297.0 568,301.4 576,305.5 584,308.6 592,310.0 600,309.4 608,307.0 616,303.3 624,298.9 632,294.7 640,291.6%22/%3E%3Cpolyline points=%220,315.4 8,318.1 16,319.0 24,317.9 32,315.2 40,311.2 48,306.8 56,302.8 64,300.0 72,299.0 80,299.9 88,302.6 96,306.5 104,310.9 112,315.0 120,317.8 128,319.0 136,318.2 144,315.6 152,311.8 160,307.4 168,303.3 176,300.3 184,299.0 192,299.7 200,302.1 208,305.9 216,310.3 224,314.5 232,317.5 240,318.9 248,318.4 256,316.1 264,312.3 272,308.0 280,303.8 288,300.6 296,299.1 304,299.5 312,301.7 320,305.4 328,309.7 336,313.9 344,317.2 352,318.9 360,318.6 368,316.5 376,312.9 384,308.6 392,304.3 400,301.0 408,299.2 416,299.3 424,301.3 432,304.8 440,309.1 448,313.4 456,316.8 464,318.7 472,318.8 480,316.9 488,313.5 496,309.2 504,304.9 512,301.4 520,299.3 528,299.2 536,300.9 544,304.3 552,308.5 560,312.8 568,316.4 576,318.6 584,318.9 592,317.2 600,314.0 608,309.8 616,305.4 624,301.8 632,299.5 640,299.1%22/%3E%3Cpolyline points=%220,327.9 8,327.6 16,325.5 24,322.0 32,317.6 40,313.4 48,310.0 56,308.2 64,308.3 72,310.3 80,313.8 88,318.1 96,322.4 104,325.8 112,327.7 120,327.8 128,325.9 136,322.5 144,318.2 152,313.9 160,310.4 168,308.3 176,308.2 184,309.9 192,313.2 200,317.4 208,321.8 216,325.4 224,327.6 232,327.9 240,326.3 248,323.1 256,318.9 264,314.5 272,310.8 280,308.5 288,308.1 296,309.6 304,312.7 312,316.8 320,321.2 328,325.0 336,327.4 344,328.0 352,326.6 360,323.6 368,319.5 376,315.1 384,311.2 392,308.7 400,308.0 408,309.2 416,312.2 424,316.2 432,320.6 440,324.5 448,327.2 456,328.0 464,326.9 472,324.1 480,320.1 488,315.7 496,311.7 504,309.0 512,308.0 520,309.0 528,311.7 536,315.6 544,320.0 552,324.1 560,326.9 568,328.0 576,327.2 584,324.5 592,320.7 600,316.3 608,312.2 616,309.3 624,308.0 632,308.7 640,311.2%22/%3E%3Cpolyline points=%220,335.6 8,332.6 16,328.5 24,324.1 32,320.3 40,317.8 48,317.0 56,318.2 64,321.1 72,325.2 80,329.6 88,333.5 96,336.1 104,337.0 112,335.9 120,333.1 128,329.1 136,324.7 144,320.7 152,318.0 160,317.0 168,317.9 176,320.6 184,324.6 192,329.0 200,333.0 208,335.9 216,337.0 224,336.2 232,333.6 240,329.7 248,325.3 256,321.2 264,318.3 272,317.0 280,317.7 288,320.2 296,324.0 304,328.4 312,332.5 320,335.6 328,337.0 336,336.4 344,334.0 352,330.3 360,325.9 368,321.7 376,318.6 384,317.1 392,317.5 400,319.8 408,323.4 416,327.8 424,332.0 432,335.2 440,336.9 448,336.6 456,334.5 464,330.9 472,326.5 480,322.3 488,318.9 496,317.2 504,317.3 512,319.3 520,322.9 528,327.2 536,331.5 544,334.9 552,336.8 560,336.7 568,334.8 576,331.4 584,327.1 592,322.8 600,319.3 608,317.3 616,317.2 624,319.0 632,322.3 640,326.6%22/%3E%3Cpolyline points=%220,339.3 8,335.0 16,330.8 24,327.6 32,326.1 40,326.5 48,328.7 56,332.4 64,336.7 72,340.9 80,344.2 88,345.9 96,345.6 104,343.5 112,339.9 120,335.6 128,331.3 136,328.0 144,326.2 152,326.3 160,328.3 168,331.8 176,336.1 184,340.4 192,343.8 200,345.7 208,345.8 216,343.9 224,340.5 232,336.2 240,331.9 248,328.4 256,326.3 264,326.2 272,327.9 280,331.3 288,335.5 296,339.8 304,343.4 312,345.6 320,345.9 328,344.2 336,341.0 344,336.8 352,332.4 360,328.8 368,326.5 376,326.1 384,327.6 392,330.7 400,334.9 408,339.3 416,343.0 424,345.4 432,346.0 440,344.6 448,341.5 456,337.4 464,333.0 472,329.2 480,326.7 488,326.0 496,327.3 504,330.2 512,334.3 520,338.7 528,342.6 536,345.2 544,346.0 552,344.9 560,342.0 568,338.0 576,333.6 584,329.7 592,327.0 600,326.0 608,327.0 616,329.7 624,333.7 632,338.1 640,342.1%22/%3E%3Cpolyline points=%220,341.5 8,337.8 16,335.5 24,335.1 32,336.6 40,339.7 48,343.8 56,348.2 64,352.0 72,354.4 80,355.0 88,353.6 96,350.6 104,346.5 112,342.1 120,338.2 128,335.7 136,335.0 144,336.2 152,339.2 160,343.2 168,347.6 176,351.5 184,354.2 192,355.0 200,353.9 208,351.1 216,347.1 224,342.7 232,338.7 240,336.0 248,335.0 256,336.0 264,338.7 272,342.6 280,347.0 288,351.1 296,353.9 304,355.0 312,354.2 320,351.5 328,347.7 336,343.3 344,339.2 352,336.3 360,335.0 368,335.7 376,338.2 384,342.1 392,346.4 400,350.6 408,353.6 416,355.0 424,354.4 432,352.0 440,348.2 448,343.9 456,339.7 464,336.6 472,335.1 480,335.5 488,337.8 496,341.5 504,345.8 512,350.0 520,353.3 528,354.9 536,354.6 544,352.4 552,348.8 560,344.5 568,340.2 576,336.9 584,335.2 592,335.3 600,337.4 608,340.9 616,345.2 624,349.5 632,352.9 640,354.8%22/%3E%3Cpolyline points=%220,345.3 8,344.0 16,344.7 24,347.2 32,351.0 40,355.4 48,359.5 56,362.6 64,364.0 72,363.4 80,361.0 88,357.3 96,352.9 104,348.7 112,345.6 120,344.1 128,344.5 136,346.8 144,350.4 152,354.8 160,359.0 168,362.2 176,363.9 184,363.6 192,361.5 200,357.9 208,353.5 216,349.3 224,345.9 232,344.2 240,344.3 248,346.3 256,349.9 264,354.2 272,358.5 280,361.9 288,363.8 296,363.7 304,361.8 312,358.4 320,354.1 328,349.8 336,346.3 344,344.3 352,344.2 360,346.0 368,349.3 376,353.6 384,357.9 392,361.5 400,363.6 408,363.9 416,362.2 424,359.0 432,354.7 440,350.4 448,346.7 456,344.5 464,344.1 472,345.6 480,348.8 488,353.0 496,357.3 504,361.1 512,363.4 520,363.9 528,362.5 536,359.5 544,355.3 552,351.0 560,347.2 568,344.7 576,344.0 584,345.3 592,348.3 600,352.3 608,356.8 616,360.6 624,363.2 632,364.0 640,362.8%22/%3E%3Cpolyline points=%220,353.2 8,354.9 16,358.3 24,362.5 32,366.8 40,370.4 48,372.6 56,372.9 64,371.2 72,368.0 80,363.8 88,359.4 96,355.8 104,353.5 112,353.1 120,354.6 128,357.7 136,361.9 144,366.3 152,370.0 160,372.4 168,373.0 176,371.6 184,368.5 192,364.4 200,360.0 208,356.2 216,353.7 224,353.0 232,354.3 240,357.2 248,361.3 256,365.7 264,369.6 272,372.2 280,373.0 288,371.9 296,369.0 304,365.0 312,360.6 320,356.7 328,354.0 336,353.0 344,354.0 352,356.7 360,360.7 368,365.1 376,369.1 384,371.9 392,373.0 400,372.1 408,369.5 416,365.6 424,361.2 432,357.1 440,354.2 448,353.0 456,353.7 464,356.3 472,360.1 480,364.5 488,368.6 496,371.6 504,373.0 512,372.4 520,370.0 528,366.2 536,361.8 544,357.6 552,354.5 560,353.1 568,353.5 576,355.8 584,359.5 592,363.9 600,368.1 608,371.3 616,372.9 624,372.6 632,370.4 640,366.8%22/%3E%3Cpolyline points=%220,365.7 8,369.6 16,374.0 24,378.1 32,380.9 40,382.0 48,381.2 56,378.5 64,374.7 72,370.3 80,366.2 88,363.3 96,362.0 104,362.7 112,365.2 120,369.0 128,373.4 136,377.6 144,380.6 152,382.0 160,381.4 168,379.0 176,375.2 184,370.9 192,366.7 200,363.6 208,362.1 216,362.5 224,364.8 232,368.5 240,372.8 248,377.0 256,380.3 264,381.9 272,381.6 280,379.4 288,375.8 296,371.5 304,367.2 312,363.9 320,362.2 328,362.3 336,364.4 344,367.9 352,372.2 360,376.5 368,379.9 376,381.8 384,381.7 392,379.8 400,376.4 408,372.1 416,367.8 424,364.3 432,362.3 440,362.2 448,364.0 456,367.4 464,371.6 472,376.0 480,379.5 488,381.6 496,381.9 504,380.2 512,376.9 520,372.7 528,368.3 536,364.7 544,362.5 552,362.1 560,363.7 568,366.8 576,371.0 584,375.4 592,379.1 600,381.4 608,381.9 616,380.5 624,377.4 632,373.3 640,368.9%22/%3E%3C/g%3E%3C/svg%3E") right -40px top -30px/640px auto no-repeat,linear-gradient(135deg,#0f3d3e 0%,#14504f 60%,#0f3d3e 100%)}
+.cedula::after{content:"";position:absolute;inset:7px;border:1px solid rgba(255,255,255,.14);border-radius:15px;pointer-events:none}
+.cedula .ct{font:700 13px/1.2 var(--ft);color:#b9d3ce}
+.cedula h1{color:#fff;font-size:30px;margin:2px 0 2px}
+.cedula .sub{font-size:14px;color:#b9d3ce;margin:0 0 12px}
+.cedula .linhas{display:grid;gap:6px;position:relative;z-index:1}
+.cedula .ln{display:flex;align-items:baseline;gap:10px}
+.cedula .ln .vv{font:800 26px/1.1 var(--fd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cedula .ln .rot{font-size:13.5px;color:#b9d3ce;margin-left:auto;text-align:right}
+.cedula .rec{color:#8ff0c3}.cedula .pag{color:#ffb3bd}
+.cedula .rodape{position:relative;z-index:1;margin-top:12px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.22);font-size:13.5px;color:#d5e6e2}
+.cedula .rodape a{color:#fff}
+.cedula .quite{font:700 20px/1.2 var(--fd);color:#fff}
+/* etiqueta de moeda */
+.mt{display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:2px 7px;border-radius:6px;font:700 12px/1.3 var(--ft);letter-spacing:.04em;color:#fff;background:var(--c,#567)}
+.cedula .mt{box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+/* blocos */
+.card{background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:14px 16px;margin:10px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi{background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px}
+.kpi span{display:block;font-size:13px;color:var(--mute)}.kpi b{display:block;font:800 23px/1.2 var(--fd);letter-spacing:-.02em}
+.lista{background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;margin:10px 0}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--linha);text-decoration:none;color:inherit;cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
+.item:first-child{border-top:0}
+.item:has(.v span+span),.item:has(.v br){align-items:flex-start}.item:has(.v span+span) .t,.item:has(.v br) .t{padding-top:8px}
+.item:hover{background:var(--sup2)}
+.item .t{flex:1}.item .t b{display:block;font-weight:600}.item .t small{display:block;color:var(--mute);font-size:13px}
+.item .v{text-align:right;font-size:14px;white-space:nowrap}.item .v b{display:block;font-size:15px}
+.av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 15px/1 var(--fd);color:#fff}
+.dt{flex:none;width:38px;text-align:center;line-height:1.05;color:var(--mute);font-size:11.5px}.dt b{display:block;font:700 18px/1.1 var(--fd);color:var(--tinta)}
+.cat{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+.cat svg{width:20px;height:20px}
+.mes{font:700 14px/1 var(--fd);color:var(--mute);padding:18px 4px 4px}
+.mes::first-letter{text-transform:uppercase}
+.vazio{padding:24px 16px;text-align:center;color:var(--mute)}
+/* botões */
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer;background:var(--marca);color:#fff;display:inline-flex;align-items:center;gap:6px;justify-content:center;text-decoration:none}
+.btn:hover{filter:brightness(1.12)}
+.btn.alt{background:var(--sup);color:var(--tinta);border:1px solid var(--linha)}
+.btn.alt:hover{filter:none;border-color:var(--mute)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}
+.btn.del{background:none;color:var(--neg);border:1px solid currentColor}
+.btn:disabled{opacity:.5;cursor:default}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.acoes.linha{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.acoes.linha::-webkit-scrollbar{display:none}.acoes.linha .btn{flex:none;white-space:nowrap}@media(min-width:481px){.acoes.linha .ct{display:none}}@media(max-width:480px){.acoes.linha .lg,.acoes.linha .sofab{display:none}.acoes.linha .btn{flex:1 1 0}}@media(max-width:720px){.acoes.linha{gap:6px}.acoes.linha .btn{padding:8px 11px;font-size:14px;min-height:40px}}
+.seg{display:flex;gap:4px;margin:14px 0 8px;padding:4px;background:var(--sup2);border:1px solid var(--linha);border-radius:12px;overflow-x:auto}
+.seg button{flex:1 0 auto;border:0;background:none;border-radius:9px;padding:7px 12px;min-height:36px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--sup);color:var(--tinta);box-shadow:0 1px 2px rgba(16,40,42,.12)}
+.voltar{display:inline-flex;align-items:center;gap:4px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;margin:2px 0 8px}
+/* formulários */
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
+input[type=text],input[type=date],input[type=search],input[type=email],input:not([type]),select,textarea{width:100%;background:var(--sup);border:1px solid var(--linha);border-radius:11px;padding:10px 12px;min-height:44px}
+textarea{min-height:72px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--latao) 70%,transparent);outline-offset:1px}
+.l2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.l3{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.valor{font:800 30px/1.1 var(--fd)!important;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+dialog{border:0;padding:0;background:var(--papel);color:var(--tinta);width:min(640px,100vw);max-width:100vw;max-height:100dvh;border-radius:20px}
+dialog::backdrop{background:rgba(8,24,24,.55)}
+@media(max-width:640px){dialog{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}}
+.dh{position:sticky;top:0;background:var(--papel);display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--linha);z-index:2}
+.dh h2{margin:0;font-size:20px;flex:1}
+.db{padding:4px 16px 24px}
+.df{position:sticky;bottom:0;background:var(--papel);border-top:1px solid var(--linha);padding:12px 16px;display:flex;gap:10px;justify-content:flex-end}
+.x{border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--mute);padding:4px 8px}
+.linha{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha)}
+.linha .nm{flex:1}
+.linha input[type=text],.linha input:not([type]){width:120px;min-height:38px;text-align:right}
+.linha input[type=checkbox]{width:22px;height:22px;accent-color:var(--marca)}
+.aviso{font-size:14px;padding:10px 12px;border-radius:11px;background:light-dark(#fbf3e2,#2c2414);border:1px solid light-dark(#efdcb4,#4a3b1d);margin:10px 0}
+.erro{font-size:14px;color:var(--neg);font-weight:600;margin:8px 0;min-height:1em}
+.conv{border:1px solid color-mix(in srgb,var(--latao) 55%,var(--linha));border-radius:14px;padding:12px 14px 14px;margin:14px 0;background:color-mix(in srgb,var(--latao) 7%,var(--sup))}
+.conv .print img{max-width:100%;max-height:220px;border-radius:9px;display:block;margin:8px 0;border:1px solid var(--linha)}
+.opc{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-weight:400;margin:0}
+.opc input{margin-top:4px;width:18px;height:18px;accent-color:var(--marca)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--linha);border-radius:999px;padding:6px 13px;font-size:14px;cursor:pointer;background:var(--sup)}
+.chip[aria-pressed=true]{background:var(--marca);border-color:var(--marca);color:#fff}
+.barra{height:8px;border-radius:4px;background:var(--linha);overflow:hidden}.barra b{display:block;height:100%;background:var(--marca)}
+.coment{border-left:3px solid var(--latao);padding:4px 10px;margin:6px 0;font-size:14px}
+.excl{opacity:.55}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--marca2);color:var(--tinta);margin-left:6px;vertical-align:1px}
+details summary{cursor:pointer;font-weight:600;color:var(--mute);font-size:14px;margin:12px 0}
+pre.ocr{white-space:pre-wrap;font-size:12px;max-height:160px;overflow:auto;background:var(--sup);border:1px solid var(--linha);border-radius:9px;padding:8px}
+/* relatório */
+.tab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tab th,.tab td{padding:8px 9px;border-bottom:1px solid var(--linha);text-align:right;vertical-align:top}
+.tab th:first-child,.tab td:first-child{text-align:left}
+.tab th{font-size:12.5px;color:var(--mute);font-weight:700}
+.tab tfoot td{font-weight:800;border-bottom:0}
+@media(max-width:480px){.tab{font-size:12.5px}.tab th,.tab td{padding:6px 4px}.tab th{font-size:11px}.tab .small{font-size:11px}}
+.rolar{overflow-x:auto;background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);margin:8px 0}
+.rel h2{margin-top:28px}
+@media print{html,body{background:#fff!important}.quebra{break-before:page}h2,h3{break-after:avoid}.item{break-inside:avoid}header.top,.tabbar,.fab,#relForm,.semimp{display:none!important}main{padding:0;max-width:none}body{background:#fff;color:#000}.rolar,.card,.kpi{border-color:#bbb;break-inside:avoid}}
+@media(prefers-reduced-motion:no-preference){.cedula{animation:surge .5s cubic-bezier(.2,.7,.2,1) both}@keyframes surge{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<div id="gate">
+  <a class="marca-portal" href="https://kovags.com/portal/" aria-label="kovags, página inicial do portal" title="Página inicial do portal"><span>kovags<b>.</b></span><svg viewBox="0 0 252 120" aria-hidden="true" fill="none" stroke-width="9" stroke-linecap="round"><path d="M80 24H18Q8 24 8 34V86Q8 96 18 96H80" stroke="#f0a35e"/><circle cx="110" cy="60" r="38" stroke="#7fc4b4"/><path d="M140 96 166 24 192 96 218 24 244 96" stroke="#c3a6e0" stroke-linejoin="round"/></svg></a>
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f3d3e"/><path d="M9 22 23 10M10 11h5M17 21h6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+  <h1>SplitApp</h1>
+  <p id="gateMsg" class="mute" role="status">Carregando…</p>
+  <button class="btn" id="entrar" hidden>Entrar com Google</button>
+</div>
+
+<div id="app" hidden>
+  <header class="top"><div class="topin">
+    <a class="marca-portal" href="https://kovags.com/portal/" aria-label="kovags, página inicial do portal" title="Página inicial do portal"><span>kovags<b>.</b></span><svg viewBox="0 0 252 120" aria-hidden="true" fill="none" stroke-width="9" stroke-linecap="round"><path d="M80 24H18Q8 24 8 34V86Q8 96 18 96H80" stroke="#f0a35e"/><circle cx="110" cy="60" r="38" stroke="#7fc4b4"/><path d="M140 96 166 24 192 96 218 24 244 96" stroke="#c3a6e0" stroke-linejoin="round"/></svg></a>
+    <a class="marca" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f3d3e"/><path d="M9 22 23 10M10 11h5M17 21h6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>SplitApp</a>
+    <nav class="topnav" aria-label="Seções"><a href="#/" data-r="inicio">Início</a><a href="#/grupos" data-r="grupos">Grupos</a><a href="#/relatorio" data-r="relatorio">Relatório</a><a href="#/amigos" data-r="amigos">Pessoas</a><a href="#/atividade" data-r="atividade">Atividade</a></nav>
+    <span class="sp"></span>
+    <span id="salvo" role="status"></span>
+    <button class="btn alt sm" id="sair" title="Sair">Sair</button>
+  </div></header>
+  <main id="main"></main>
+  <button class="fab" id="fab"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Despesa</button>
+  <nav class="tabbar" aria-label="Seções">
+    <a href="#/" data-r="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
+    <a href="#/grupos" data-r="grupos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/></svg>Grupos</a>
+    <a href="#/relatorio" data-r="relatorio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6M9 9h3"/></svg>Relatório</a>
+    <a href="#/amigos" data-r="amigos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Pessoas</a>
+    <a href="#/atividade" data-r="atividade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Atividade</a>
+  </nav>
+</div>
+<dialog id="dlg" aria-labelledby="dlgTit"></dialog>
+
+<script>
+'use strict';
+/* ============================== núcleo (cálculos) ============================== */
+// moedas: as mais usadas primeiro, depois todas as moedas ISO 4217 que o navegador conhece
+const MOEDAS_COMUNS=['BRL','USD','EUR','GBP','ARS','CLP','UYU','PYG','COP','PEN','MXN','CAD','AUD','JPY','CHF','CNY'];
+const MOEDAS_EXTRA='AED AFN ALL AMD ANG AOA AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BSD BTN BWP BYN BZD CDF CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB FJD FKP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PGK PHP PKR PLN QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX UZS VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWL'.split(' ');
+const MOEDAS=(()=>{let todas=MOEDAS_EXTRA;try{if(Intl.supportedValuesOf)todas=[...new Set([...Intl.supportedValuesOf('currency'),...MOEDAS_EXTRA])]}catch(e){}
+  return[...MOEDAS_COMUNS,...todas.filter(m=>!MOEDAS_COMUNS.includes(m)).sort()]})();
+const eMoeda=m=>MOEDAS.includes(m);
+let _dn=null;function nomeMoeda(m){try{_dn=_dn||new Intl.DisplayNames(['pt-BR'],{type:'currency'});const n=_dn.of(m);return n&&n!==m?n:''}catch(e){return''}}
+// <option>s: as moedas já usadas no app vêm primeiro, depois as comuns, depois todas
+function opcoesMoeda(sel,usadas){const prim=[...new Set([...(usadas||[]),...MOEDAS_COMUNS])].filter(eMoeda),resto=MOEDAS.filter(m=>!prim.includes(m));
+  const op=m=>'<option value="'+m+'"'+(m===sel?' selected':'')+'>'+m+(nomeMoeda(m)?' – '+nomeMoeda(m):'')+'</option>';
+  return'<optgroup label="Mais usadas">'+prim.map(op).join('')+'</optgroup><optgroup label="Todas">'+resto.map(op).join('')+'</optgroup>'}
+const SIMBOLOS=[['R$','BRL'],['US$','USD'],['U$','USD'],['€','EUR'],['£','GBP'],['¥','JPY'],['A$','AUD'],['C$','CAD'],['CA$','CAD'],['AU$','AUD']];
+const CATS=[['geral','Geral','#7a8580','M4 7h16M4 12h16M4 17h10'],['alimentacao','Alimentação','#d9611c','M7 3v8a2 2 0 0 0 4 0V3M9 11v10M16 3c-1.7 0-3 2-3 5s1.3 4 3 4v9'],['mercado','Mercado','#5a8f29','M3 4h2l2 11h11l2-8H6M9 20a1 1 0 1 0 0 .01M17 20a1 1 0 1 0 0 .01'],['transporte','Transporte','#2b6cb0','M5 16V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v8M5 16h14M5 16v3M19 16v3M5 11h14'],['hospedagem','Hospedagem','#7b4fb0','M3 18V7M3 13h18v5M21 18v-5a3 3 0 0 0-3-3h-7v3'],['passeios','Passeios','#c2378a','M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12a2 2 0 1 0 0-.01'],['casa','Casa','#0f6b5c','M3 11 12 4l9 7v9H3z'],['contas','Contas','#b98500','M13 3 5 14h6l-1 7 8-11h-6z'],['compras','Compras','#a14040','M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0'],['saude','Saúde','#c0392b','M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],['outros','Outros','#5c6670','M5 12h.01M12 12h.01M19 12h.01']];
+const CORES=['#0f6b5c','#c4561a','#2b6cb0','#7b4fb0','#b98500','#c2378a','#5a8f29','#a14040','#2c7a7b','#6b5b95'];
+let EU='eu';  // a pessoa de quem entrou (o dono é 'eu'); definida no início
+
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// lê número em formato brasileiro ou inglês; em "taxa", vírgula ou ponto único é sempre decimal
+function lerNumero(s,taxa){
+  if(s==null)return NaN;s=String(s).replace(/[\s ]/g,'').replace(/[^\d.,-]/g,'');
+  if(!s||!/\d/.test(s))return NaN;
+  const ip=s.lastIndexOf('.'),iv=s.lastIndexOf(',');
+  if(ip>=0&&iv>=0){const dec=ip>iv?'.':',',mil=dec==='.'?',':'.';s=s.split(mil).join('').replace(dec,'.')}
+  else if(iv>=0||ip>=0){const sep=iv>=0?',':'.',partes=s.split(sep);
+    if(partes.length>2)s=partes.join('');
+    else if(!taxa&&partes[1].length===3&&partes[0]!=='0'&&partes[0]!=='-0')s=partes.join('');
+    else s=partes.join('.')}
+  const n=Number(s);return isFinite(n)?n:NaN}
+const lerCentavos=s=>{const n=lerNumero(s);return isFinite(n)?Math.round(n*100):NaN};
+const _fmts={};
+// moedas sem centavos no padrão (HUF, JPY, CLP…) ainda mostram os centavos quando o valor tem centavos
+function fmt(c,m){m=m||'BRL';const k=m+((c||0)%100?'.':'');try{_fmts[k]=_fmts[k]||new Intl.NumberFormat('pt-BR',(c||0)%100?{style:'currency',currency:m,minimumFractionDigits:2,maximumFractionDigits:2}:{style:'currency',currency:m});return _fmts[k].format((c||0)/100)}catch(e){return m+' '+((c||0)/100).toFixed(2).replace('.',',')}}
+const fmtTaxa=t=>Number(t).toLocaleString('pt-BR',{maximumFractionDigits:6});
+const paraCampo=c=>((c||0)/100).toFixed(2).replace('.',',');
+const dataBR=d=>d?d.split('-').reverse().join('/'):'';
+
+// divide um total (centavos) por pesos, pelo método do maior resto: a soma sempre bate
+function proporcional(total,pesos){
+  const ids=Object.keys(pesos).filter(k=>pesos[k]>0),soma=ids.reduce((a,k)=>a+pesos[k],0),out={};
+  if(!soma)return out;let usado=0;const restos=[];
+  for(const k of ids){const exato=total*pesos[k]/soma,base=Math.floor(exato);out[k]=base;usado+=base;restos.push([k,exato-base])}
+  restos.sort((a,b)=>b[1]-a[1]);for(let i=0;i<total-usado;i++)out[restos[i%restos.length][0]]++;
+  return out}
+const igual=(total,ids)=>proporcional(total,Object.fromEntries(ids.map(i=>[i,1])));
+
+// partes de uma despesa conforme o modo de divisão
+function calcularPartes(total,div){
+  const e=div.e||{};
+  if(div.modo==='igual'){const ids=e.ids||[];if(!ids.length)return{erro:'Escolha quem participa.'};return{partes:igual(total,ids)}}
+  if(div.modo==='exato'){const v=e.vals||{},s=Object.values(v).reduce((a,b)=>a+(b||0),0);
+    if(s!==total)return{erro:(s<total?'Faltam ':'Sobram ')+fmt(Math.abs(total-s),div.moeda)+' na divisão.'};return{partes:limpa(v)}}
+  if(div.modo==='pct'){const p=e.pct||{},s=Object.values(p).reduce((a,b)=>a+(b||0),0);
+    if(Math.abs(s-100)>0.001)return{erro:'Os percentuais somam '+String(+s.toFixed(3)).replace('.',',')+'%, e não 100%.'};
+    return{partes:proporcional(total,Object.fromEntries(Object.entries(p).map(([k,x])=>[k,Math.round(x*10000)])))}}
+  if(div.modo==='cotas'){const c=e.cotas||{},s=Object.values(c).reduce((a,b)=>a+(b||0),0);
+    if(!(s>0))return{erro:'Informe as cotas.'};return{partes:proporcional(total,Object.fromEntries(Object.entries(c).map(([k,x])=>[k,Math.round(x*1000)])))}}
+  if(div.modo==='ajuste'){const ids=e.ids||[],aj=e.aj||{};if(!ids.length)return{erro:'Escolha quem participa.'};
+    const sa=ids.reduce((a,k)=>a+(aj[k]||0),0),resto=total-sa;if(resto<0)return{erro:'Os ajustes passam do total.'};
+    const base=igual(resto,ids);for(const k of ids)base[k]=(base[k]||0)+(aj[k]||0);return{partes:limpa(base)}}
+  return{erro:'Modo de divisão inválido.'}}
+const limpa=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v));
+
+// valores do lançamento na moeda em que ele entra nos saldos (convertida, se houver conversão)
+function efetivo(r){
+  if(r.tipo==='pag'){if(r.conv)return{moeda:r.conv.para,valor:r.conv.total!=null?r.conv.total:Math.round(r.valor*r.conv.taxa)};return{moeda:r.moeda,valor:r.valor}}
+  if(!r.conv)return{moeda:r.moeda,total:r.valor,pag:r.pag,part:r.part};
+  const t=r.conv.total!=null?r.conv.total:Math.round(r.valor*r.conv.taxa);
+  return{moeda:r.conv.para,total:t,pag:proporcional(t,r.pag),part:proporcional(t,r.part)}}
+
+// dívidas por par: chave "a|b" (a<b), valor positivo = a deve a b
+function somaPar(pares,dev,cred,moeda,v){if(!v||dev===cred)return;let a=dev,b=cred,s=v;if(a>b){a=cred;b=dev;s=-v}
+  const k=a+'|'+b;pares[k]=pares[k]||{};pares[k][moeda]=(pares[k][moeda]||0)+s;if(!pares[k][moeda])delete pares[k][moeda]}
+function aplicarDespesa(pares,r){
+  const e=efetivo(r),ids=new Set([...Object.keys(e.pag),...Object.keys(e.part)]),liq={};
+  for(const i of ids)liq[i]=(e.pag[i]||0)-(e.part[i]||0);
+  const cred=Object.fromEntries(Object.entries(liq).filter(([,v])=>v>0));
+  for(const[d,v]of Object.entries(liq))if(v<0){const dist=proporcional(-v,cred);for(const[c,x]of Object.entries(dist))somaPar(pares,d,c,e.moeda,x)}}
+function estadoContexto(regs,simplificar){
+  const pares={};
+  const ord=regs.filter(r=>!r.excluido).sort((a,b)=>(a.data||'').localeCompare(b.data||'')||(a.criado||0)-(b.criado||0));
+  for(const r of ord){
+    if(r.tipo==='desp')aplicarDespesa(pares,r);
+    else if(r.tipo==='pag'){const e=efetivo(r);somaPar(pares,r.para,r.de,e.moeda,e.valor)}
+    else if(r.tipo==='saldo')somaPar(pares,r.de,r.para,r.moeda,r.valor);
+    else if(r.tipo==='conv'){for(const k in pares){const v=pares[k][r.de];if(v){delete pares[k][r.de];pares[k][r.para]=(pares[k][r.para]||0)+Math.round(v*r.taxa);if(!pares[k][r.para])delete pares[k][r.para]}}}
+  }
+  const liq={};// pessoa -> moeda -> saldo (positivo = recebe)
+  for(const[k,ms]of Object.entries(pares)){const[a,b]=k.split('|');for(const[m,v]of Object.entries(ms)){
+    liq[a]=liq[a]||{};liq[b]=liq[b]||{};liq[a][m]=(liq[a][m]||0)-v;liq[b][m]=(liq[b][m]||0)+v}}
+  let rel=[];
+  if(simplificar){const moedas=new Set();for(const p in liq)for(const m in liq[p])moedas.add(m);
+    for(const m of moedas){const dev=[],cre=[];for(const p in liq){const v=liq[p][m]||0;if(v<0)dev.push([p,-v]);else if(v>0)cre.push([p,v])}
+      dev.sort((x,y)=>y[1]-x[1]);cre.sort((x,y)=>y[1]-x[1]);let i=0,j=0;
+      while(i<dev.length&&j<cre.length){const v=Math.min(dev[i][1],cre[j][1]);if(v>0)rel.push({de:dev[i][0],para:cre[j][0],valor:v,moeda:m});
+        dev[i][1]-=v;cre[j][1]-=v;if(!dev[i][1])i++;if(!cre[j][1])j++;if(i<dev.length&&j<cre.length){dev.sort((x,y)=>y[1]-x[1]);cre.sort((x,y)=>y[1]-x[1]);i=dev.findIndex(x=>x[1]>0);j=cre.findIndex(x=>x[1]>0);if(i<0||j<0)break}}}}
+  else for(const[k,ms]of Object.entries(pares)){const[a,b]=k.split('|');for(const[m,v]of Object.entries(ms)){if(v>0)rel.push({de:a,para:b,valor:v,moeda:m});else if(v<0)rel.push({de:b,para:a,valor:-v,moeda:m})}}
+  return{pares,liq,rel}}
+
+/* ============================== leitura do print ============================== */
+// Extrai do texto (OCR) a taxa explícita ("1 USD = 5,34 BRL") e os valores com moeda ("534,12 BRL").
+function analisarPrint(texto,de,para){
+  const t=' '+String(texto||'').replace(/[ ]/g,' ')+' ';
+  const NUM='(\\d{1,3}(?:[.,\\s]\\d{3})+(?:[.,]\\d+)?(?!\\d)|\\d+(?:[.,]\\d+)?)';
+  const cod='([A-Za-z]{3})';
+  const ok=c=>eMoeda(c);
+  const taxas=[];let resto=t;
+  const reTaxa=new RegExp('(?:^|[^\\d.,])1(?:[.,]0+)?\\s*'+cod+'\\s*[=≈~:–-]{1,2}\\s*'+NUM+'\\s*'+cod,'g');
+  resto=t.replace(reTaxa,(m,a,n,b)=>{a=a.toUpperCase();b=b.toUpperCase();const v=lerNumero(n,true);if(ok(a)&&ok(b)&&a!==b&&v>0)taxas.push({de:a,para:b,taxa:v,txt:'1 '+a+' = '+n+' '+b});return ' '});
+  const valores=[];
+  const add=(n,m,txt)=>{const v=lerNumero(n);if(ok(m)&&v>0)valores.push({moeda:m,valor:Math.round(v*100),txt})};
+  resto.replace(new RegExp(NUM+'\\s?'+cod+'(?![A-Za-z])','g'),(m,n,c)=>{add(n,c.toUpperCase(),m.trim());return m});
+  resto.replace(new RegExp('(?<![A-Za-z])'+cod+'\\s?'+NUM,'g'),(m,c,n)=>{add(n,c.toUpperCase(),m.trim());return m});
+  for(const[s,m]of SIMBOLOS){const re=new RegExp('(?<![A-Za-z])'+s.replace(/[$]/g,'\\$')+'\\s?'+NUM,'g');resto.replace(re,(x,n)=>{add(n,m,x.trim());return x})}
+  // câmbio sem a forma "1 X = Y": "Câmbio 5,3412"
+  const soltas=[];resto.replace(new RegExp('(c[aâ]mbio|taxa(?: de c[aâ]mbio)?|exchange rate|rate)[^\\d\\n]{0,30}'+NUM,'gi'),(m,r,n)=>{const v=lerNumero(n,true);if(v>0)soltas.push(v);return m});
+  const res={opcoes:[],valores};
+  if(de&&para&&de!==para){
+    const maior=m=>valores.filter(x=>x.moeda===m).sort((a,b)=>b.valor-a.valor)[0];
+    const vx=maior(de),vy=maior(para);
+    if(vx&&vy)res.opcoes.push({tipo:'efetiva',taxa:vy.valor/vx.valor,x:vx.valor,y:vy.valor,rotulo:'Taxa efetiva do print (já com tarifas): '+fmt(vy.valor,para)+' por '+fmt(vx.valor,de)});
+    for(const tx of taxas){if(tx.de===de&&tx.para===para)res.opcoes.push({tipo:'cambio',taxa:tx.taxa,rotulo:'Câmbio informado: '+tx.txt});
+      else if(tx.de===para&&tx.para===de)res.opcoes.push({tipo:'cambio',taxa:1/tx.taxa,rotulo:'Câmbio informado: '+tx.txt+' (invertido)'})}
+    if(!res.opcoes.some(o=>o.tipo==='cambio'))for(const v of soltas){
+      const ref=res.opcoes[0]&&res.opcoes[0].taxa;let tx=v;if(ref&&Math.abs(1/v-ref)<Math.abs(v-ref))tx=1/v;
+      res.opcoes.push({tipo:'cambio',taxa:tx,rotulo:'Câmbio encontrado no texto: '+fmtTaxa(v)+(tx!==v?' (invertido)':'')+'. Confira a direção.'})}
+    res.vx=vx;res.vy=vy}
+  return res}
+
+/* ============================== prints do Splitwise ============================== */
+// Lê as telas "Saldos" do Splitwise (pt ou en): "Fulano deve HUF 26.013,75 a Beltrano" / "Fulano owes Beltrano $10.00"
+const SW_SIMB=[['US$','USD'],['USS','USD'],['U$','USD'],['R$','BRL'],['€','EUR'],['£','GBP'],['¥','JPY'],['A$','AUD'],['C$','CAD'],['CA$','CAD'],['AU$','AUD'],['$','USD']];
+function semAcento(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'')}
+function distancia(a,b){const m=a.length,n=b.length;let ant=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const at=[i];for(let j=1;j<=n;j++)at[j]=Math.min(ant[j]+1,at[j-1]+1,ant[j-1]+(a[i-1]===b[j-1]?0:1));ant=at}return ant[n]}
+function normNome(s){return semAcento(s).toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
+function limparNome(s){
+  let p=String(s||'').replace(/[|*]/g,' ').trim().split(/\s+/);
+  while(p.length>1&&(p[0].length<2||!/^[A-ZÀ-Þ]/.test(p[0])||/^(Saldos|Balances|Lembrar|Quitar|Remind|Settle)/i.test(p[0])))p.shift();
+  while(p.length>1&&(p[p.length-1].length<2||/^(Lembrar|Quitar|contas|Remind|Settle|up)\b/i.test(p[p.length-1])))p.pop();
+  return p.join(' ').replace(/[.,;:]+$/,'')}
+function lerMoedaSw(t){t=String(t||'').toUpperCase().replace(/\s/g,'');for(const[s,m]of SW_SIMB)if(t===s)return m;return /^[A-Z]{3}$/.test(t)&&eMoeda(t)?t:null}
+function lerSplitwise(texto){
+  let t=' '+String(texto||'').replace(/[ \r\n\t]+/g,' ')+' ';
+  t=t.replace(/(?:recebe de volta|deve|gets back|owes)\s*\S{0,4}\s?[\d.,]+\s*\*?\s*(?:no total|in total|overall)/gi,' | ');
+  t=t.replace(/Lembrar\S*|Quitar\s*contas|Remind\S*|Settle\s*up|Saldos|Balances/gi,' | ').replace(/\s+/g,' ');
+  const PAL="[A-ZÀ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'.-]*";const NOME='('+PAL+'(?: '+PAL+'){0,5})';
+  const MOE='(US\\$|USS|U\\$|R\\$|A\\$|C\\$|CA\\$|AU\\$|€|£|¥|\\$|[A-Z]{3})';const NUM='(\\d[\\d.,]*\\d|\\d)';
+  const linhas=[];
+  const rePt=new RegExp(NOME+'\\s+deve\\s+'+MOE+'\\s?'+NUM+'\\s+a\\s+'+NOME,'g');
+  const reEn=new RegExp(NOME+'\\s+owes\\s+'+NOME+'\\s+'+MOE+'\\s?'+NUM,'g');
+  t.replace(rePt,(m,de,mo,n,para)=>{linhas.push({de,para,mo,n,txt:m.trim()});return m});
+  t.replace(reEn,(m,de,para,mo,n)=>{linhas.push({de,para,mo,n,txt:m.trim()});return m});
+  const out=[];
+  for(const l of linhas){const moeda=lerMoedaSw(l.mo),v=lerNumero(l.n);const de=limparNome(l.de),para=limparNome(l.para);
+    if(!moeda||!(v>0)||!de||!para||normNome(de)===normNome(para))continue;out.push({de,para,moeda,valor:Math.round(v*100),txt:l.txt})}
+  return out}
+// junta as leituras de vários prints: a mesma dívida aparece nas telas de cada pessoa
+function juntarSplitwise(listas){
+  const mapa=new Map(),conflitos=[];
+  // nomes: corrige sobras do OCR ("Pp Claudio Adm" vira "Claudio Adm") e escolhe a grafia mais comum, com acentos
+  const cont={},grafia={};
+  for(const l of listas.flat())for(const n of[l.de,l.para]){const k=normNome(n);cont[k]=(cont[k]||0)+1;grafia[k]=grafia[k]||{};grafia[k][n]=(grafia[k][n]||0)+1}
+  const chaves=Object.keys(cont);
+  const canon=n=>{let k=normNome(n);const m=chaves.filter(c=>c!==k&&cont[c]>cont[k]&&(k.endsWith(' '+c)||c.startsWith(k+' ')||k.startsWith(c+' ')||distancia(k,c)<=Math.max(1,Math.floor(c.length/7)))).sort((a,b)=>cont[b]-cont[a])[0];if(m)k=m;
+    const g=Object.entries(grafia[k]).sort((a,b)=>(b[1]-a[1])||((/[^\x00-\x7f]/.test(b[0])?1:0)-(/[^\x00-\x7f]/.test(a[0])?1:0)))[0][0];
+    const acent=Object.keys(grafia[k]).find(x=>/[^\x00-\x7f]/.test(x));return acent||g};
+  listas=listas.map(l=>l.map(x=>({...x,de:canon(x.de),para:canon(x.para)})));
+  for(const l of listas.flat()){const k=normNome(l.de)+'|'+normNome(l.para)+'|'+l.moeda;const v=mapa.get(k);
+    if(!v)mapa.set(k,{...l,vezes:1});else if(v.valor===l.valor)v.vezes++;else{v.alt=v.alt||[];if(!v.alt.includes(l.valor))v.alt.push(l.valor);conflitos.push(k);v.vezes++}}
+  return{itens:[...mapa.values()],conflitos}}
+
+/* ============================== comprovantes (foto ou PDF) ============================== */
+// Do texto de um recibo (OCR ou PDF): total, moeda, data, estabelecimento e categoria. Vários idiomas.
+const COMP_MOEDA=[[/R\$/g,'BRL'],[/US\$|USD/g,'USD'],[/€|\bEUR\b|\beuros?\b/gi,'EUR'],[/£|\bGBP\b/g,'GBP'],[/\bHUF\b|\bFt\b|\bforint/gi,'HUF'],
+  [/₾|\bGEL\b|\blari\b/gi,'GEL'],[/₼|\bAZN\b|\bmanat\b/gi,'AZN'],[/\bMAD\b|\bDHS?\b|\bdirhams?\b/gi,'MAD'],[/₺|\bTRY\b|\bTL\b/g,'TRY'],[/\bCHF\b/g,'CHF'],[/¥|\bJPY\b/g,'JPY'],
+  [/\bCZK\b|\bKč\b/g,'CZK'],[/\bPLN\b|\bzł\b/gi,'PLN'],[/\bARS\b/g,'ARS'],[/\bCLP\b/g,'CLP'],[/\bUYU\b/g,'UYU'],[/(?<![A-Z$])\$(?![A-Z])/g,'USD']];
+const COMP_TOTAL=/(valor\s+total|total\s+a\s+pagar|total\s+geral|valor\s+a\s+pagar|grand\s+total|amount\s+due|total\s+due|total\s+amount|to\s+pay|net\s+[àa]\s+payer|montant\s+(?:total|ttc)|total\s+ttc|importe\s+total|zu\s+zahlen|gesamtbetrag|summe|összesen|fizetendő|végösszeg|cəmi|yekun|ödəniləcək|სულ|итого|toplam|totale|\btotal\b)/i;
+const COMP_NAO_TOTAL=/(sub\s*-?\s*total|subtotal|troco|change|cambio|desconto|discount|tax(?!i)|iva|vat|áfa|ədv|tva|tip\b|gorjeta|service\s+charge|qtd|quantidade|itens?\b|items?\b)/i;
+const COMP_CAT=[['alimentacao',/restaurant|restaurante|vendéglő|vendeglo|csárda|büfé|étkezde|restoran|ресторан|ristorante|bistro|brasserie|caf[eé]|coffee|bar\b|pub\b|pizz|burger|lanchonete|padaria|bakery|étterem|kávé|kafe|resto|food|mcdonald|kfc|starbucks|wolt|ifood/i],
+  ['mercado',/supermerc|supermarket|market|mercado|spar\b|tesco|lidl|aldi|carrefour|auchan|penny|bravo|nikora|bazar|grocery|minimarket|pão de açúcar|marjane/i],
+  ['transporte',/taxi|táxi|uber|bolt|yandex|metro|subway|train|trem|bus\b|ônibus|airline|airways|aeroporto|airport|flight|voo|ryanair|wizz|turkish|azal|gasolina|fuel|posto|parking|estacionamento|careem/i],
+  ['hospedagem',/hotel|hostel|booking\.com|airbnb|pousada|inn\b|guest\s*house|apartment|riad|szálloda|check-?in|hóspede|diárias|acomodação/i],
+  ['passeios',/museu|museum|múzeum|ticket|ingresso|tour\b|excurs|park\b|parque|theatre|teatro|cinema|entrada|admission/i],
+  ['saude',/farm[aá]cia|pharma|drogaria|apteka|gyógyszer|hospital|clinic/i],
+  ['compras',/shop|store|loja|boutique|mall|shopping|souvenir|zara|h&m|decathlon/i]];
+const COMP_MESES={jan:1,janeiro:1,january:1,enero:1,janvier:1,'január':1,fev:2,fevereiro:2,feb:2,february:2,febrero:2,'février':2,'február':2,mar:3,'março':3,march:3,marzo:3,mars:3,'március':3,
+  abr:4,abril:4,apr:4,april:4,avril:4,'április':4,mai:5,maio:5,may:5,mayo:5,'május':5,jun:6,junho:6,june:6,junio:6,juin:6,'június':6,jul:7,julho:7,july:7,julio:7,juillet:7,'július':7,
+  ago:8,agosto:8,aug:8,august:8,'août':8,augusztus:8,set:9,setembro:9,sep:9,sept:9,september:9,septiembre:9,septembre:9,szeptember:9,out:10,outubro:10,oct:10,october:10,octubre:10,octobre:10,okt:10,'október':10,
+  nov:11,novembro:11,november:11,noviembre:11,novembre:11,dez:12,dezembro:12,dec:12,december:12,diciembre:12,'décembre':12};
+const COMP_MARCA='R\\$|US\\$|U\\$|€|£|₾|₼|₺|¥|\\$|\\b(?:BRL|USD|EUR|GBP|HUF|GEL|AZN|MAD|TRY|CHF|JPY|CZK|PLN|ARS|CLP|UYU|Ft|DHS?|TL|Kč|zł)\\b';
+function analisarComprovante(texto){
+  const t=String(texto||'').replace(/\r/g,'').replace(/[“”„]/g,'"');const linhas=t.split('\n').map(x=>x.trim()).filter(Boolean);
+  const NUM=/(\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+[.,]\d{1,2}(?!\d)|\d+(?![\d.,]))/g;
+  const semDatas=l=>l.replace(/\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}|\d{1,2}:\d{2}(?::\d{2})?|\+\d[\d\s-]{6,}/g,' ');
+  const nums=l=>[...semDatas(l).matchAll(NUM)].map(m=>lerNumero(m[1].replace(/\s/g,''))).filter(v=>isFinite(v)&&v>0&&v<1e8);
+  const qualMoeda=mk=>{for(const[re,m]of COMP_MOEDA){re.lastIndex=0;if(re.test(mk)){re.lastIndex=0;return m}}return null};
+  // valores com moeda escrita junto ("R$ 929,23", "GEL 433,50", "13 552 Ft"): são os mais confiáveis
+  const NDIN='(\\d{1,3}(?:[ .,]\\d{3})+(?:[.,]\\d{1,2})?(?!\\d)|\\d+(?:[.,]\\d{1,2})?(?![\\d]))';
+  const reDin=new RegExp('('+COMP_MARCA+')\\s?'+NDIN+'|'+NDIN+'\\s?('+COMP_MARCA+')','g');
+  const dinheiro=[];linhas.forEach((l,i)=>{for(const m of semDatas(l).matchAll(reDin)){const n=(m[2]||m[3]||'').replace(/\s/g,'');const v=lerNumero(n),mo=qualMoeda(m[1]||m[4]);
+    if(isFinite(v)&&v>0&&mo)dinheiro.push({i,v,mo})}});
+  const RUIDO=/imposto|taxas?\b|tax(?!i)|inclui|includ|cancel|desconto|discount|troco|change\b|gorjeta|tip\b|estimativa|estimate|caução|deposit/i;
+  let valor=null,moedaValor=null,linhaTotal=-1;
+  // 1) o que de fato será pago na moeda local (Booking, Airbnb, hotéis): "Na moeda da acomodação: GEL 433,50"
+  const LOCAL=/moeda\s+(da\s+acomoda|local|do\s+hotel|da\s+propriedade)|property'?s?\s+currency|local\s+currency|currency\s+of\s+the\s+property|en\s+moneda\s+local|devise\s+locale|helyi\s+pénznem/i;
+  for(const d of dinheiro)if(LOCAL.test(linhas[d.i])){valor=d.v;moedaValor=d.mo;linhaTotal=d.i}
+  // 2) linha de total (não subtotal, imposto, cancelamento…): número na linha ou valor com moeda logo abaixo
+  if(valor==null)for(let i=0;i<linhas.length;i++){const l=linhas[i];if(!COMP_TOTAL.test(l)||COMP_NAO_TOTAL.test(l)||RUIDO.test(l))continue;
+    const dl=dinheiro.filter(d=>d.i===i);let ns=nums(l);
+    if(dl.length){valor=dl[dl.length-1].v;moedaValor=dl[dl.length-1].mo;linhaTotal=i;continue}
+    if(ns.length){valor=ns[ns.length-1];moedaValor=null;linhaTotal=i;continue}
+    if(linhas[i+1]&&!RUIDO.test(linhas[i+1])&&nums(linhas[i+1]).length&&!/[A-Za-zÀ-ÿ]{4,}/.test(linhas[i+1].replace(new RegExp(COMP_MARCA,'g'),''))){ns=nums(linhas[i+1]);valor=ns[ns.length-1];moedaValor=null;linhaTotal=i;continue}
+    const prox=dinheiro.find(d=>d.i>i&&d.i<=i+40&&!RUIDO.test(linhas[d.i]));if(prox){valor=prox.v;moedaValor=prox.mo;linhaTotal=prox.i}}
+  // 3) sem total: o maior valor com moeda; em último caso, o maior número com centavos
+  if(valor==null){const ok=dinheiro.filter(d=>!RUIDO.test(linhas[d.i]));if(ok.length){const d=ok.reduce((a,b)=>b.v>a.v?b:a);valor=d.v;moedaValor=d.mo;linhaTotal=d.i}}
+  if(valor==null){const todos=linhas.flatMap(l=>RUIDO.test(l)?[]:nums(l)).filter(v=>v%1!==0);if(todos.length)valor=Math.max(...todos)}
+  // símbolo de moeda lido como algarismo ("₼10.00" vira "0110.00"): se o total termina com a soma dos itens, vale a soma
+  if(valor!=null&&linhaTotal>0&&!moedaValor){const itens=linhas.slice(0,linhaTotal).filter(l=>!COMP_TOTAL.test(l)).map(l=>{const ns=nums(l);return ns.length?ns[ns.length-1]:0});
+    const soma=Math.round(itens.reduce((a,b)=>a+b,0)*100)/100,cents=x=>String(Math.round(x*100));
+    if(soma>0&&Math.abs(soma-valor)>0.005&&cents(valor).length>cents(soma).length&&cents(valor).endsWith(cents(soma)))valor=soma}
+  // moeda: a do valor; se não houver, a mais citada, com peso para a linha do total
+  let moeda=moedaValor;
+  if(!moeda){const cont={};const conta=(txt,peso)=>{for(const[re,m]of COMP_MOEDA){re.lastIndex=0;const n=(txt.match(re)||[]).length;if(n)cont[m]=(cont[m]||0)+n*peso}};
+    conta(t,1);if(linhaTotal>=0)conta(linhas[linhaTotal]+' '+(linhas[linhaTotal+1]||''),5);moeda=Object.keys(cont).sort((a,b)=>cont[b]-cont[a])[0]||null}
+  // sem moeda legível: pela cidade ou país impressos no recibo
+  if(!moeda){const LUGAR=[[/baku|bak[ıi]|azerbai|azərbaycan/i,'AZN'],[/tbilisi|tiflis|batumi|kutaisi|georgia|geórgia|sakartvelo|საქართველო/i,'GEL'],[/budapest|hungary|magyarorsz/i,'HUF'],
+      [/marrakech|marrakesh|casablanca|fes|fès|rabat|tanger|morocco|maroc/i,'MAD'],[/istanbul|türkiye|turkey/i,'TRY'],[/brasil|brazil|SP|RJ|DF|cnpj/i,'BRL']];
+    for(const[re,m]of LUGAR)if(re.test(t)){moeda=m;break}}
+  // categoria: a mais citada no texto
+  let cat=null,melhor=0;for(const[k,re]of COMP_CAT){const n=(t.match(new RegExp(re.source,'gi'))||[]).length;if(n>melhor){melhor=n;cat=k}}
+  // data: numérica ou por extenso ("28 de outubro de 2026", "October 28, 2026", "2026. november 12."); hospedagem usa a entrada (check-in)
+  const anoTexto=(t.match(/\b20[2-4]\d\b/)||[])[0];const ano=y=>!y?(anoTexto?+anoTexto:new Date().getFullYear()):(y<100?2000+y:y);
+  const MES='('+Object.keys(COMP_MESES).sort((a,b)=>b.length-a.length).join('|')+')\\.?(?![a-zà-ÿ])';
+  const cands=[];const add=(pos,y,mo,d,fim,anoDado)=>{if(y>=2000&&y<=2099&&mo>=1&&mo<=12&&d>=1&&d<=31&&d<=new Date(Date.UTC(y,mo,0)).getUTCDate())cands.push({pos,fim:fim||pos,y,mo,dia:d,anoDado:!!anoDado,d:y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')})};
+  for(const m of t.matchAll(/(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})|(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/g)){
+    if(m[1])add(m.index,+m[1],+m[2],+m[3],m.index+m[0].length,1);else{let d=+m[4],mo=+m[5];if(mo>12&&d<=12){const x=d;d=mo;mo=x}add(m.index,ano(+m[6]),mo,d,m.index+m[0].length,1)}}
+  const tl=t.toLowerCase();
+  for(const m of tl.matchAll(new RegExp('(?<![\\d.,])(\\d{1,2})(?:º|\\.)?\\s*(?:de\\s+)?'+MES+'(?:\\s*(?:de\\s+|,\\s*)?(\\d{4}))?','g')))add(m.index,ano(m[3]&&+m[3]),COMP_MESES[m[2]],+m[1],m.index+m[0].length,m[3]);
+  for(const m of tl.matchAll(new RegExp(MES+'\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})','g')))add(m.index,+m[3],COMP_MESES[m[1]],+m[2],m.index+m[0].length,1);
+  for(const m of tl.matchAll(new RegExp('(\\d{4})\\.?\\s*'+MES+'\\s*(\\d{1,2})','g')))add(m.index,+m[1],COMP_MESES[m[2]],+m[3],m.index+m[0].length,1);
+  cands.sort((a,b)=>a.pos-b.pos);let data=cands.length?cands[0].d:null;
+  // dia da semana impresso ao lado ("28 outubro, Quarta-feira") confere a data; se o OCR trocou o dia, ele é corrigido
+  const SEM=[[/domingo|sunday|vasárnap/,0],[/segunda|monday|lunes|hétfő/,1],[/ter[çc]a|tuesday|martes|kedd/,2],[/quarta|wednesday|mi[ée]rcoles|szerda/,3],[/quinta|thursday|jueves|csütörtök/,4],[/sexta|friday|viernes|péntek/,5],[/s[áa]bado|saturday|szombat/,6]];
+  const semana=c=>{const w=tl.slice(c.fim,c.fim+40);for(const[re,n]of SEM)if(re.test(w))return n;return null};
+  const dow=c=>new Date(Date.UTC(c.y,c.mo-1,c.dia)).getUTCDay();
+  const confere=c=>{const w=semana(c);if(w===null||w===dow(c))return c;
+    const ult=new Date(Date.UTC(c.y,c.mo,0)).getUTCDate(),dg=String(c.dia),ok=[];
+    for(let d=1;d<=ult;d++)if(new Date(Date.UTC(c.y,c.mo-1,d)).getUTCDay()===w&&(String(d).startsWith(dg)||String(d).endsWith(dg)))ok.push(d);
+    return ok.length===1?{...c,dia:ok[0],d:c.y+'-'+String(c.mo).padStart(2,'0')+'-'+String(ok[0]).padStart(2,'0'),corrigida:true}:{...c,ruim:true,w}};
+  const iso=dt=>dt.toISOString().slice(0,10);
+  if(cat==='hospedagem'){const ci=tl.search(/check-?\s?in|entrada|chegada|arrival|érkezés|llegada|arrivée/);
+    if(ci>=0){const perto=cands.filter(x=>x.pos>ci&&x.pos<ci+500).map(confere);const ent=perto[0],sai=perto[1];
+      const nm=tl.match(/(?:di[áa]rias|noites|nights|éjszaka)\D{0,25}?(\d{1,2})\b|(\d{1,2})\s*(?:di[áa]rias|noites|nights|éjszaka)/);const noites=nm?+(nm[1]||nm[2]):null;
+      if(ent&&!ent.ruim)data=ent.d;
+      else if(sai&&!sai.ruim&&noites){const dt=new Date(Date.UTC(sai.y,sai.mo-1,sai.dia-noites));if(!ent||dt.getUTCDay()===ent.w)data=iso(dt)}
+      else if(ent&&ent.ruim){const forte=cands.find(x=>x.anoDado&&x.mo===ent.mo&&new Date(Date.UTC(x.y,x.mo-1,x.dia)).getUTCDay()===ent.w);data=forte?forte.d:null}}}
+  // data que não confere com o dia da semana impresso: melhor deixar em branco do que lançar errado
+  if(data&&cat!=='hospedagem'){const c=cands.find(x=>x.d===data);if(c){const k=confere(c);data=k.ruim?null:k.d}}
+  // estabelecimento: o nome do hotel, se for hospedagem; senão a primeira linha com palavras que não seja cabeçalho
+  let desc='';
+  if(cat==='hospedagem'){const h=t.match(/\b(Hotel|Hostel|Pousada|Riad|Aparthotel|Apartments?|Guest\s?house|Pension|Inn|Resort)\s+"([^"\n]{2,40})"/i)||t.match(/\b(Hotel|Hostel|Pousada|Riad|Aparthotel|Guest ?house|Pension|Resort) +((?:[A-ZÀ-Þ][\wÀ-ÿ'&-]* ?){1,4})/);
+    if(h)desc=(h[1][0].toUpperCase()+h[1].slice(1).toLowerCase()+' '+h[2].trim().replace(/\s+[A-ZÀ-Þ]{4,}$/,'')).trim()}
+  const CAB=/confirma|booking|reserva|c[óo]digo|\bpin\b|n[úu]mero|cnpj|cpf|nif|nipc|adószám|vöen|vat\s*(no|nr|id)|tax\s*id|nota\s*fiscal|cupom|receipt|recibo|invoice|fatura|factura|nyugta|számla|qəbz|documento|extrato|www\.|http|tel[:.]|fone|phone|rua\b|av\.|street|utca|address|endereço|^\W*$/i;
+  if(!desc)for(const l of linhas.slice(0,8)){const letras=(l.match(/[A-Za-zÀ-ÿႠ-ჿЀ-ӿ]/g)||[]).length;if(letras>=3&&letras/l.length>.5&&!CAB.test(l)){desc=l.replace(/\s{2,}/g,' ').slice(0,48);break}}
+  if(desc&&desc===desc.toUpperCase())desc=desc.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+  return{valor:valor!=null?Math.round(valor*100):null,moeda,data,desc,cat}}
+
+if(typeof module!=='undefined')module.exports={analisarComprovante,lerNumero,proporcional,calcularPartes,estadoContexto,analisarPrint,efetivo,lerSplitwise,juntarSplitwise,normNome};
+</script>
+
+<script>
+'use strict';
+/* ============================== aplicativo ============================== */
+let D=null,REM=null;
+const $=s=>document.querySelector(s);
+const main=$('#main'),dlg=$('#dlg');
+
+let ADMIN=true;
+// permissões na tela (o banco aplica as mesmas regras): convidados lançam, criam grupos e geram relatórios; o histórico é do dono
+const pode={historico:()=>ADMIN,removerPessoa:()=>ADMIN,
+  editarPessoa:p=>ADMIN||p.id===EU||p.criadoPor===REM.uid,
+  mudarEmail:p=>ADMIN||!p||(p.criadoPor===REM.uid&&p.id!==EU),
+  configGrupo:g=>ADMIN||g.criadoPor===REM.uid};
+function preparar(d){D=d;D.pessoas=D.pessoas||[];D.grupos=D.grupos||[];D.regs=D.regs||[];D.ativ=D.ativ||[];D.cfg=D.cfg||{moeda:'BRL'};D.lotes=D.lotes||{};
+  D.meuPerfil=D.meuPerfil||{id:EU,nome:'Você',email:REM.email||'',pix:''}}
+function iniciar(rem){
+  REM=rem;EU=rem.eu||'eu';ADMIN=rem.admin!==false;preparar(rem.dados||{});
+  document.querySelectorAll('[data-r=atividade]').forEach(a=>{if(!ADMIN)a.lastChild.textContent='Buscar'});
+  window.SplitAppAtualizar=async()=>{if(dlg.open)return;try{preparar(await REM.recarregar());render()}catch(e){}};
+  if(gerarRecorrentes())salvar();
+  window.addEventListener('hashchange',render);render();
+  $('#fab').onclick=()=>{const r=rota();formDespesa(null,r.v==='grupo'?r.id:null,r.v==='amigo'?r.id:null)};
+}
+function salvar(){REM.salvar('dados',D)}
+function log(txt,ref){D.ativ.unshift({em:Date.now(),txt,ref:ref||null});if(D.ativ.length>400)D.ativ.length=400}
+
+const pessoa=id=>id===EU?D.meuPerfil:D.pessoas.find(p=>p.id===id);
+const grupo=id=>D.grupos.find(g=>g.id===id);
+const nome=id=>id===EU?'Você':(pessoa(id)?pessoa(id).nome:'(removido)');
+const nomeObj=id=>id===EU?'você':(pessoa(id)?pessoa(id).nome:'(removido)');
+function cor(id){if(id===EU)return'#0f3d3e';let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return CORES[h%CORES.length]}
+const avatar=id=>'<span class="av" style="background:'+cor(id)+'" aria-hidden="true">'+esc(nome(id).trim().charAt(0).toUpperCase()||'?')+'</span>';
+const catInfo=k=>CATS.find(c=>c[0]===k)||CATS[0];
+const icCat=k=>{const c=catInfo(k);return'<span class="cat" style="background:'+c[2]+'22;color:'+c[2]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+c[3]+'"/></svg></span>'};
+const moedaPadrao=gid=>(gid&&grupo(gid)&&grupo(gid).moeda)||D.cfg.moeda||'BRL';
+const membros=gid=>gid&&grupo(gid)?grupo(gid).membros:null;
+function moedasUsadas(){const c={};for(const g of D.grupos)c[g.moeda]=(c[g.moeda]||0)+5;for(const r of D.regs){const m=r.tipo==='conv'?r.de:r.moeda;if(m)c[m]=(c[m]||0)+1;if(r.conv)c[r.conv.para]=(c[r.conv.para]||0)+1}return Object.keys(c).sort((a,b)=>c[b]-c[a])}
+
+// recorrência: cria as ocorrências vencidas como despesas comuns
+function proxData(d,rep){const[y,m,dd]=d.split('-').map(Number);const dt=new Date(y,m-1,dd);
+  if(rep==='semanal')dt.setDate(dt.getDate()+7);else if(rep==='mensal'){dt.setMonth(dt.getMonth()+1);if(dt.getDate()!==dd)dt.setDate(0)}else if(rep==='anual')dt.setFullYear(dt.getFullYear()+1);
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
+function gerarRecorrentes(){let mudou=false;const h=hoje();
+  for(const r of D.regs.slice()){if(r.excluido||!r.rep||!r.repProx)continue;let guarda=0;
+    while(r.repProx<=h&&guarda++<120){const c=JSON.parse(JSON.stringify(r));c.id=uid();c.data=r.repProx;delete c.rep;delete c.repProx;c.criado=Date.now();c.coments=[];c.origemRep=r.id;
+      D.regs.push(c);log('Despesa recorrente lançada: '+r.desc,c.id);r.repProx=proxData(r.repProx,r.rep);mudou=true}}
+  return mudou}
+
+// contextos: cada grupo e o "sem grupo"
+function calc(){
+  const ctx={};
+  for(const g of D.grupos)ctx[g.id]=estadoContexto(D.regs.filter(r=>r.grupo===g.id),g.simplificar!==false);
+  ctx._=estadoContexto(D.regs.filter(r=>!r.grupo),false);
+  const amigos={},total={};
+  for(const[cid,st]of Object.entries(ctx))for(const x of st.rel){let p=null,s=0;
+    if(x.de===EU){p=x.para;s=-x.valor}else if(x.para===EU){p=x.de;s=x.valor}if(!p)continue;
+    amigos[p]=amigos[p]||{};amigos[p][x.moeda]=(amigos[p][x.moeda]||0)+s;
+    amigos[p]['@'+cid]=amigos[p]['@'+cid]||{};amigos[p]['@'+cid][x.moeda]=(amigos[p]['@'+cid][x.moeda]||0)+s}
+  for(const p in amigos)for(const m in amigos[p]){if(m[0]==='@')continue;const v=amigos[p][m];total[m]=total[m]||{recebe:0,deve:0};if(v>0)total[m].recebe+=v;else total[m].deve-=v}
+  return{ctx,amigos,total}}
+// cada moeda tem uma cor, como as cédulas; as conhecidas têm cor fixa, as demais vêm de uma paleta
+const CORES_MOEDA={BRL:'#13805a',USD:'#4b6f2f',EUR:'#2c58a8',GBP:'#6d3279',HUF:'#a2462a',GEL:'#b03a3f',AZN:'#1f7d8c',MAD:'#9a6b12',JPY:'#8a3045',CHF:'#c23a2f',ARS:'#3d86b8',CLP:'#6b4fa3',TRY:'#b5482c'};
+const PALETA_MOEDA=['#2f6f8f','#7a4b9c','#a0522d','#2e7d5b','#8c3b5a','#5a6a1e','#3e5ca8','#9a6b12'];
+function corMoeda(m){if(CORES_MOEDA[m])return CORES_MOEDA[m];let h=0;for(const c of m)h=(h*31+c.charCodeAt(0))>>>0;return PALETA_MOEDA[h%PALETA_MOEDA.length]}
+const numMoeda=c=>(c/100).toLocaleString('pt-BR',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2});
+const mtag=m=>'<span class="mt" style="--c:'+corMoeda(m)+'" title="'+esc(nomeMoeda(m)||m)+'">'+m+'</span>';
+// a "cédula": cartão do saldo, por moeda
+function cedula(ct,titulo,sub,saldos,rodape){const ms=moedasDe(saldos);
+  return'<section class="cedula" aria-label="'+esc(titulo)+'"><div class="ct">'+esc(ct)+'</div><h1>'+esc(titulo)+'</h1>'+(sub?'<p class="sub">'+sub+'</p>':'<div style="height:10px"></div>')+
+    (ms.length?'<div class="linhas">'+ms.map(m=>{const v=saldos[m];return'<div class="ln">'+mtag(m)+'<span class="vv '+(v>0?'rec':'pag')+'">'+(v<0?'−':'')+numMoeda(Math.abs(v))+'</span><span class="rot">'+(v>0?'a receber':'a pagar')+'</span></div>'}).join('')+'</div>'
+      :'<div class="quite">Tudo quitado.</div>')+(rodape?'<div class="rodape">'+rodape+'</div>':'')+'</section>'}
+const moedasDe=o=>Object.keys(o||{}).filter(k=>k[0]!=='@'&&o[k]);
+function textoSaldo(o,curto){const ms=moedasDe(o);if(!ms.length)return'<span class="mute">quites</span>';
+  return ms.map(m=>{const v=o[m];return'<span class="'+(v>0?'pos':'neg')+'" style="display:block;margin:2px 0">'+(curto?'':(v>0?'te deve ':'você deve '))+'<b class="n" style="display:inline">'+fmt(Math.abs(v),m)+'</b></span>'}).join('')}
+
+/* ------------------------------ rotas ------------------------------ */
+function rota(){const h=location.hash.replace(/^#\/?/,'').split('/');
+  if(h[0]==='g'&&h[1])return{v:'grupo',id:h[1],aba:h[2]||'despesas'};
+  if(h[0]==='relatorio')return{v:'relatorio',g:h[1]==='g'?h[2]:null};if(h[0]==='a'&&h[1])return{v:'amigo',id:h[1]};
+  return{v:['grupos','amigos','atividade'].includes(h[0])?h[0]:'inicio'}}
+function render(){
+  const r=rota(),C=calc();
+  const sec=r.v==='grupo'?'grupos':r.v==='amigo'?'amigos':r.v;
+  document.querySelectorAll('[data-r]').forEach(a=>{if(a.dataset.r===sec)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(r.v==='inicio')vInicio(C);else if(r.v==='grupos')vGrupos(C);else if(r.v==='grupo')vGrupo(C,r.id,r.aba);
+  else if(r.v==='amigos')vAmigos(C);else if(r.v==='amigo')vAmigo(C,r.id);else if(r.v==='relatorio')vRelatorio(r.g);else vAtividade();
+}
+
+/* ------------------------------ telas ------------------------------ */
+function vInicio(C){
+  const ms=Object.keys(C.total).filter(m=>C.total[m].recebe||C.total[m].deve);
+  let h='';
+  if(!D.grupos.length&&!D.pessoas.length){
+    h+=cedula('SplitApp','Contas de viagem, em qualquer moeda','Crie um grupo e lance as despesas: o SplitApp calcula quem deve a quem e converte pelo câmbio do Wise.',{},'')+'<div class="card"><p><b>Comece criando um grupo</b> (uma viagem, a casa, um casal) ou adicionando uma pessoa. Depois é só lançar as despesas: o SplitApp calcula quem deve a quem.</p><div class="acoes"><button class="btn" data-a="novoGrupo">Criar grupo</button><button class="btn alt" data-a="novaPessoa">Adicionar pessoa</button><button class="btn alt" data-a="importarSw">Importar do Splitwise</button></div></div>';
+    main.innerHTML=h;return}
+  const tot={};for(const m of ms)tot[m]=C.total[m].recebe-C.total[m].deve;
+  const nomeEu=D.meuPerfil&&D.meuPerfil.nome&&D.meuPerfil.nome!=='Você'?D.meuPerfil.nome.split(' ')[0]:'';
+  h+=cedula('Seu saldo'+(nomeEu?', '+nomeEu:''),moedasDe(tot).length?'Em todos os grupos':'Ninguém te deve, você não deve a ninguém',moedasDe(tot).length?'Somado por moeda, sem conversão. A conversão para reais fica no Relatório.':'',tot,
+    moedasDe(tot).length?'<a href="#/relatorio">Ver em reais no relatório</a>':'');
+  h+='<div class="acoes"><button class="btn" data-a="novaDesp">Adicionar despesa</button></div>';
+  const ab=D.pessoas.filter(p=>moedasDe(C.amigos[p.id]).length);
+  if(ab.length){h+='<h2>Com quem há saldo</h2><div class="lista">'+ab.map(p=>{const o=C.amigos[p.id],ms=moedasDe(o),mais=ms.length-2;
+    return'<a class="item" href="#/a/'+p.id+'">'+avatar(p.id)+'<span class="t"><b>'+esc(p.nome)+'</b></span><span class="v">'+textoSaldo(Object.fromEntries(ms.slice(0,2).map(m=>[m,o[m]])))+(mais>0?'<span class="mute small">+ '+mais+' moeda'+(mais>1?'s':'')+'</span>':'')+'</span></a>'}).join('')+'</div>'}
+  const gs=D.grupos.filter(g=>!g.arquivado);
+  if(gs.length)h+='<h2>Grupos</h2>'+listaGrupos(C,gs);
+  main.innerHTML=h}
+function meuSaldoGrupo(C,gid){const l=(C.ctx[gid]&&C.ctx[gid].liq[EU])||{};return l}
+function listaGrupos(C,gs){return'<div class="lista">'+gs.map(g=>{const l=meuSaldoGrupo(C,g.id);return'<a class="item" href="#/g/'+g.id+'"><span class="av" style="background:'+cor(g.id)+';border-radius:10px" aria-hidden="true">'+esc(g.nome.charAt(0).toUpperCase())+'</span><span class="t"><b>'+esc(g.nome)+'</b><small>'+g.membros.length+' pessoas · '+g.moeda+'</small></span><span class="v">'+(moedasDe(l).length?moedasDe(l).map(m=>'<span class="'+(l[m]>0?'pos':'neg')+'" style="display:block;margin:2px 0">'+(l[m]>0?'a receber ':'a pagar ')+'<b class="n" style="display:inline">'+fmt(Math.abs(l[m]),m)+'</b></span>').join(''):'<span class="mute">quites</span>')+'</span></a>'}).join('')+'</div>'}
+function vGrupos(C){
+  const at=D.grupos.filter(g=>!g.arquivado),ar=D.grupos.filter(g=>g.arquivado);
+  let h='<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Grupos</h1><button class="btn sm alt" data-a="importarSw">Importar do Splitwise</button><button class="btn sm" data-a="novoGrupo">Novo grupo</button></div>';
+  h+=at.length?listaGrupos(C,at):'<div class="lista"><div class="vazio">Nenhum grupo ainda.</div></div>';
+  if(ar.length)h+='<details><summary>Arquivados ('+ar.length+')</summary>'+listaGrupos(C,ar)+'</details>';
+  main.innerHTML=h}
+function vAmigos(C){
+  const ps=D.pessoas.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const gruposDe=id=>D.grupos.filter(g=>!g.arquivado&&g.membros.includes(id)).map(g=>esc(g.nome));
+  const linha=(p,eu)=>{const gs=gruposDe(p.id);return'<button class="item" data-a="editarPessoa" data-id="'+p.id+'"'+(pode.editarPessoa(p)?'':' disabled')+'>'+avatar(p.id)+'<span class="t"><b>'+esc(eu?(p.nome==='Você'?'Seu cadastro':p.nome+' (você)'):p.nome)+'</b>'+
+    '<small>'+(p.email||(eu&&REM.email)?esc(p.email||REM.email):'<span class="neg">sem Gmail: não entra no SplitApp</span>')+'</small>'+
+    '<small>Pix: '+(p.pix?esc(p.pix):'<span class="mute">não informado</span>')+'</small>'+
+    '<small>Grupos: '+(gs.length?gs.join(', '):'<span class="mute">nenhum</span>')+'</small></span>'+(pode.editarPessoa(p)?'<span class="v small mute">Editar</span>':'')+'</button>'};
+  let h='<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Pessoas</h1><button class="btn sm" data-a="novaPessoa">Nova pessoa</button></div>'+
+    '<p class="small mute" style="margin:4px 0 14px">Cadastro de quem participa: nome, Gmail (para entrar com o Google), Pix e os grupos de cada um. Os saldos ficam nos grupos e no Relatório.</p>';
+  h+='<div class="lista">'+linha(D.meuPerfil,true)+ps.map(p=>linha(p)).join('')+'</div>';
+  if(!ps.length)h+='<div class="vazio">Ninguém cadastrado ainda.</div>';
+  main.innerHTML=h}
+function pixHTML(p){return p&&p.pix?'<div class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1"><span class="small mute">Pix de '+esc(p.id===EU?'você':p.nome)+'</span><br><b class="n" style="word-break:break-all">'+esc(p.pix)+'</b></span><button class="btn sm alt" data-a="copiarPix" data-pix="'+esc(p.pix)+'">Copiar</button></div>':''}
+
+function linhaReg(r,ctxMoeda){
+  const d=(r.data||'').split('-');const dt='<span class="dt">'+['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][(+d[1]||1)-1]+'<b>'+(+d[2]||'')+'</b></span>';
+  if(r.lotePrimeiro){const n=r.loteN;return'<button class="item'+(r.excluido?' excl':'')+'" data-a="verLote" data-lote="'+r.lote+'">'+dt+icCat('outros')+'<span class="t"><b>Saldos importados'+(r.origem?' do '+esc(r.origem):'')+'</b><small>'+n+' saldo'+(n>1?'s':'')+' entre pessoas'+(r.excluido?' · excluídos':'')+'</small></span></button>'}
+  if(r.tipo==='saldo')return'<button class="item'+(r.excluido?' excl':'')+'" data-a="verReg" data-id="'+r.id+'">'+dt+icCat('outros')+'<span class="t"><b>'+esc(nome(r.de))+' devia a '+esc(nomeObj(r.para))+'</b><small>saldo importado</small></span><span class="v"><b class="n">'+fmt(r.valor,r.moeda)+'</b></span></button>';
+  if(r.tipo==='conv')return'<button class="item'+(r.excluido?' excl':'')+'" data-a="verReg" data-id="'+r.id+'">'+dt+icCat('outros')+'<span class="t"><b>Saldos convertidos de '+r.de+' para '+r.para+'</b><small>1 '+r.de+' = '+fmtTaxa(r.taxa)+' '+r.para+(r.origem?' · '+esc(r.origem):'')+'</small></span></button>';
+  if(r.tipo==='pag'){const e=efetivo(r);return'<button class="item'+(r.excluido?' excl':'')+'" data-a="verReg" data-id="'+r.id+'">'+dt+'<span class="cat" style="background:var(--brand2)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="t"><b>'+esc(nome(r.de))+' pagou '+esc(nomeObj(r.para))+'</b><small>'+(r.grupo?'':'sem grupo · ')+(r.conv?fmt(r.valor,r.moeda)+' convertido':'pagamento')+(r.excluido?' · excluído':'')+'</small></span><span class="v"><b class="n">'+fmt(e.valor,e.moeda)+'</b></span></button>'}
+  const e=efetivo(r),pagou=Object.keys(r.pag);
+  const quem=pagou.length>1?pagou.length+' pessoas pagaram':nome(pagou[0])+' '+(pagou[0]===EU?'pagou':'pagou');
+  const meu=(e.pag[EU]||0)-(e.part[EU]||0);
+  const v=meu>0?'<span class="pos">você emprestou<b class="n">'+fmt(meu,e.moeda)+'</b></span>':meu<0?'<span class="neg">você deve<b class="n">'+fmt(-meu,e.moeda)+'</b></span>':'<span class="mute">'+(e.pag[EU]||e.part[EU]?'sem saldo':'não envolvido')+'</span>';
+  return'<button class="item'+(r.excluido?' excl':'')+'" data-a="verReg" data-id="'+r.id+'">'+dt+icCat(r.cat)+'<span class="t"><b>'+esc(r.desc)+(r.rep?'<span class="tag">repete</span>':'')+'</b><small class="n">'+esc(quem)+' '+fmt(r.valor,r.moeda)+(r.conv?' → '+fmt(e.total,e.moeda):'')+(r.excluido?' · excluída':'')+'</small></span><span class="v">'+v+'</span></button>'}
+function listaRegs(regs){
+  if(!regs.length)return'<div class="lista"><div class="vazio">Nenhum lançamento.</div></div>';
+  let ord=regs.slice().sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0));
+  const lotes={};ord=ord.filter(r=>{if(r.tipo!=='saldo'||!r.lote)return true;if(lotes[r.lote]){lotes[r.lote].loteN++;return false}lotes[r.lote]=Object.assign(Object.create(r),{lotePrimeiro:true,loteN:1,data:r.data,lote:r.lote,excluido:r.excluido,origem:r.origem});return true}).map(r=>r.tipo==='saldo'&&r.lote?lotes[r.lote]:r);
+  let h='',mes='';const nm=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  for(const r of ord){const m=(r.data||'').slice(0,7);if(m!==mes){if(mes)h+='</div>';mes=m;h+='<div class="mes">'+nm[(+m.slice(5,7)||1)-1]+' de '+m.slice(0,4)+'</div><div class="lista">'}h+=linhaReg(r)}
+  return h+'</div>'}
+
+function vGrupo(C,gid,aba){
+  const g=grupo(gid);if(!g){main.innerHTML='<p>Grupo não encontrado.</p><a href="#/grupos">Voltar</a>';return}
+  const st=C.ctx[gid],l=st.liq[EU]||{};
+  const meus=st.rel.filter(x=>x.de===EU||x.para===EU),outros=st.rel.length-meus.length;
+  const comQuem=new Set(meus.map(x=>x.de===EU?x.para:x.de)).size;
+  const rod=st.rel.length?(meus.length?meus.length+' saldo'+(meus.length>1?'s':'')+' seu'+(meus.length>1?'s':'')+' com '+comQuem+' pessoa'+(comQuem>1?'s':''):'Nenhum saldo seu')+(outros?' e '+outros+' entre as outras pessoas':'')+'. <a href="#/g/'+gid+'/saldos">Ver quem deve a quem</a>':'';
+  let h='<a class="voltar" href="#/grupos">← Grupos</a>'+cedula((g.tipo||'Grupo')+' em '+g.moeda,g.nome,g.membros.map(nome).map(esc).join(', '),l,rod);
+  h+='<div class="acoes linha"><button class="btn sofab" data-a="novaDesp" data-g="'+gid+'">Adicionar despesa</button>'+(pode.configGrupo(g)&&(ADMIN||!consolidacaoValida(g))?'<button class="btn alt" data-a="consolidar" data-g="'+gid+'">'+(g.consolidacao&&consolidacaoValida(g)?'Ver consolidação':'<span class="lg">Consolidar lançamentos</span><span class="ct">Consolidar</span>')+'</button>':'')+'<button class="btn alt" data-a="acertar" data-g="'+gid+'"><span class="lg">Registrar pagamento</span><span class="ct">Pagamento</span></button>'+
+    (ADMIN&&g.consolidacao?'<button class="btn del" data-a="reabrir" data-g="'+gid+'">Reabrir saldo calculado</button>':'')+'</div>';
+  if(g.consolidacao){const ok=consolidacaoValida(g),c=g.consolidacao,qd=new Date(c.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+    h+='<p class="small" style="margin:-4px 0 10px"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Lançamentos consolidados':'Consolidação desatualizada')+'</b> · câmbio congelado em '+qd+' ('+c.moeda+')'+(ok?'':'; houve lançamentos ou alterações depois. Os relatórios voltam a ser provisórios até consolidar de novo.')+'</p>'}
+  else h+='<p class="small mute" style="margin:-4px 0 10px">Lançamentos não consolidados: os relatórios deste grupo são provisórios.</p>';
+  h+='<div class="seg" role="tablist">'+[['despesas','Lançamentos'],['saldos','Saldos'],['resumo','Resumo'],...(pode.configGrupo(g)?[['config','Configurar']]:[])].map(([k,t])=>'<button aria-pressed="'+(aba===k)+'" data-a="aba" data-g="'+gid+'" data-aba="'+k+'">'+t+'</button>').join('')+'</div>';
+  const regs=D.regs.filter(r=>r.grupo===gid);
+  if(aba==='despesas'){const vis=regs.filter(r=>!r.excluido),ex=regs.filter(r=>r.excluido);h+=listaRegs(vis);if(ex.length)h+='<details><summary>Excluídos ('+ex.length+')</summary>'+listaRegs(ex)+'</details>'}
+  else if(aba==='saldos'){
+    h+='<h2>Saldo de cada pessoa</h2><div class="lista">'+g.membros.map(p=>{const o=st.liq[p]||{};const ms=moedasDe(o);return'<div class="item">'+avatar(p)+'<span class="t"><b>'+esc(nome(p))+'</b></span><span class="v">'+(ms.length?ms.map(m=>'<span class="'+(o[m]>0?'pos':'neg')+'">'+(o[m]>0?'recebe ':'deve ')+'<b class="n">'+fmt(Math.abs(o[m]),m)+'</b></span>').join('<br>'):'<span class="mute">quite</span>')+'</span></div>'}).join('')+'</div>';
+    h+='<h2>Quem paga quem</h2>'+(st.rel.length?'<div class="lista">'+st.rel.map(x=>'<div class="item"><span class="t"><b>'+esc(nome(x.de))+' → '+esc(nome(x.para))+'</b><small>'+(g.simplificar!==false?'dívidas simplificadas':'dívidas entre pares')+'</small></span><span class="v"><b class="n">'+fmt(x.valor,x.moeda)+'</b><button class="btn sm alt" style="margin-top:4px" data-a="acertar" data-g="'+gid+'" data-de="'+x.de+'" data-para="'+x.para+'" data-v="'+x.valor+'" data-m="'+x.moeda+'">Registrar pagamento</button></span></div>').join('')+'</div>':'<div class="card mute">Ninguém deve nada.</div>')}
+  else if(aba==='resumo')h+=resumoGrupo(regs.filter(r=>!r.excluido&&r.tipo==='desp'));
+  else if(pode.configGrupo(g))h+=configGrupo(g);
+  main.innerHTML=h}
+function resumoGrupo(desp){
+  if(!desp.length)return'<div class="card mute">Sem despesas para resumir.</div>';
+  const porM={};for(const r of desp){const e=efetivo(r);const o=porM[e.moeda]=porM[e.moeda]||{total:0,meu:0,pago:0,cats:{}};o.total+=e.total;o.meu+=e.part[EU]||0;o.pago+=e.pag[EU]||0;o.cats[r.cat||'geral']=(o.cats[r.cat||'geral']||0)+e.total}
+  return Object.entries(porM).map(([m,o])=>{const mx=Math.max(...Object.values(o.cats));
+    return'<h2>Gastos em '+m+'</h2><div class="kpis"><div class="kpi"><span>Total do grupo</span><b class="n">'+fmt(o.total,m)+'</b></div><div class="kpi"><span>Sua parte</span><b class="n">'+fmt(o.meu,m)+'</b></div><div class="kpi"><span>Você pagou</span><b class="n">'+fmt(o.pago,m)+'</b></div></div><div class="card">'+
+    Object.entries(o.cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>'+catInfo(k)[1]+'</span><b class="n">'+fmt(v,m)+'</b></div><div class="barra"><b style="width:'+(100*v/mx).toFixed(1)+'%;background:'+catInfo(k)[2]+'"></b></div></div>').join('')+'</div>'}).join('')}
+function configGrupo(g){
+  return'<div class="card"><label for="cgNome">Nome</label><input id="cgNome" value="'+esc(g.nome)+'">'+
+  '<div class="l2"><div><label for="cgMoeda">Moeda do grupo</label><select id="cgMoeda">'+opcoesMoeda(g.moeda,moedasUsadas())+'</select></div>'+
+  '<div><label for="cgTipo">Tipo</label><select id="cgTipo">'+['Viagem','Casa','Casal','Outro'].map(t=>'<option'+(t===g.tipo?' selected':'')+'>'+t+'</option>').join('')+'</select></div></div>'+
+  '<label class="opc"><input type="checkbox" id="cgSimp"'+(g.simplificar!==false?' checked':'')+'> <span><b>Simplificar dívidas</b><br><span class="mute small">Reorganiza as dívidas para o menor número de pagamentos, sem mudar o saldo de ninguém.</span></span></label>'+
+  '<h3>Pessoas do grupo</h3><div class="chips" id="cgMembros">'+[EU,...D.pessoas.map(p=>p.id)].map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+g.membros.includes(id)+'"'+(id===EU?' disabled':'')+'>'+esc(nome(id))+'</button>').join('')+'</div>'+
+  '<div class="acoes"><button class="btn sm alt" data-a="novaPessoa" data-g="'+g.id+'">Nova pessoa</button></div>'+
+  '<p class="erro" id="cgErro"></p><div class="acoes"><button class="btn" data-a="salvarGrupo" data-g="'+g.id+'">Salvar</button><button class="btn alt" data-a="importarSw" data-g="'+g.id+'">Importar do Splitwise</button><button class="btn alt" data-a="exportar" data-g="'+g.id+'">Exportar CSV</button><button class="btn alt" data-a="arquivar" data-g="'+g.id+'">'+(g.arquivado?'Desarquivar':'Arquivar')+'</button></div></div>'}
+
+function vAmigo(C,pid){
+  const p=pessoa(pid);if(!p){main.innerHTML='<p>Pessoa não encontrada.</p><a href="#/amigos">Voltar</a>';return}
+  const o=C.amigos[pid]||{};
+  let h='<a class="voltar" href="#/">← Início</a><div style="display:flex;align-items:center;gap:12px">'+avatar(pid)+'<h1 style="flex:1">'+esc(p.nome)+'</h1>'+(pode.editarPessoa(p)?'<button class="btn sm alt" data-a="editarPessoa" data-id="'+pid+'">Editar</button>':'')+'</div>'+(p.email?'<p class="small mute" style="margin:4px 0 0">'+esc(p.email)+' · entra no SplitApp com esta conta Google</p>':'')+pixHTML(p);
+  h+='<div class="card">'+(moedasDe(o).length?moedasDe(o).map(m=>'<div class="'+(o[m]>0?'pos':'neg')+'" style="font-weight:700;font-size:18px">'+(o[m]>0?esc(p.nome)+' te deve ':'Você deve a '+esc(p.nome)+' ')+'<span class="n">'+fmt(Math.abs(o[m]),m)+'</span></div>').join(''):'<b>Vocês estão quites.</b>');
+  const porG=Object.keys(o).filter(k=>k[0]==='@');
+  if(porG.length)h+='<div class="small mute" style="margin-top:6px">'+porG.map(k=>{const cid=k.slice(1),gg=grupo(cid);return moedasDe(o[k]).map(m=>'<div class="n">'+(cid==='_'?'Sem grupo':esc(gg?gg.nome:'?'))+': '+(o[k][m]>0?'te deve ':'você deve ')+fmt(Math.abs(o[k][m]),m)+'</div>').join('')}).join('')+'</div>';
+  h+='</div><div class="acoes"><button class="btn" data-a="novaDesp" data-p="'+pid+'">Adicionar despesa</button></div>';
+  const regs=D.regs.filter(r=>!r.excluido&&(r.tipo==='pag'||r.tipo==='saldo'?(r.de===pid||r.para===pid):r.tipo==='desp'?(pid in r.pag||pid in r.part):false));
+  h+='<h2>Lançamentos com '+esc(p.nome)+'</h2>'+listaRegs(regs);
+  main.innerHTML=h}
+function vAtividade(){
+  let h='<h1>'+(pode.historico()?'Atividade':'Buscar')+'</h1><label for="busca">Buscar lançamentos</label><input type="search" id="busca" placeholder="Descrição, pessoa ou valor">';
+  h+='<div id="resBusca"></div>';
+  if(pode.historico())h+='<h2>Histórico</h2><div class="lista">'+(D.ativ.length?D.ativ.slice(0,150).map(a=>'<'+(a.ref?'button data-a="verReg" data-id="'+a.ref+'"':'div')+' class="item"><span class="t"><b style="font-weight:500">'+esc(a.txt)+'</b><small>'+new Date(a.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'</small></span></'+(a.ref?'button':'div')+'>').join(''):'<div class="vazio">Sem atividade.</div>')+'</div>';
+  main.innerHTML=h;
+  if(!pode.historico())$('#busca').focus();
+  $('#busca').oninput=e=>{const q=e.target.value.trim().toLowerCase();if(!q){$('#resBusca').innerHTML='';return}
+    const rs=D.regs.filter(r=>{const s=[r.desc,r.nota,(r.tipo==='pag'||r.tipo==='saldo')?nome(r.de)+' '+nome(r.para):'',...Object.keys(r.pag||{}).map(nome),...Object.keys(r.part||{}).map(nome),paraCampo(r.valor),r.grupo&&grupo(r.grupo)?grupo(r.grupo).nome:''].join(' ').toLowerCase();return s.includes(q)});
+    $('#resBusca').innerHTML='<h2>Resultados ('+rs.length+')</h2>'+listaRegs(rs.slice(0,100))}}
+
+/* ------------------------------ diálogo ------------------------------ */
+function abrir(tit,corpo,rodape){dlg.innerHTML='<div class="dh"><button class="x" data-a="fechar" aria-label="Fechar">×</button><h2 id="dlgTit">'+tit+'</h2></div><div class="db">'+corpo+'</div>'+(rodape?'<div class="df">'+rodape+'</div>':'');
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+function fechar(){if(dlg.open)dlg.close();dlg.innerHTML=''}
+dlg.addEventListener('cancel',e=>{e.preventDefault();fechar()});
+
+/* ------------------------------ pessoas e grupos ------------------------------ */
+function formPessoa(p,depois,preGrupo){
+  const temLanc=p&&D.regs.some(r=>!r.excluido&&(r.tipo==='desp'?(p.id in r.pag||p.id in r.part):(r.de===p.id||r.para===p.id)));
+  const eu=p&&p.id===EU,podeEmail=pode.mudarEmail(p);
+  const gsP=D.grupos.filter(g=>!g.arquivado&&pode.configGrupo(g)),selG=new Set(p?gsP.filter(g=>g.membros.includes(p.id)).map(g=>g.id):[]);if(preGrupo)selG.add(preGrupo);
+  const lancNoGrupo=(id,gid)=>D.regs.some(r=>!r.excluido&&r.grupo===gid&&(r.tipo==='desp'?(id in r.pag||id in r.part):(r.de===id||r.para===id)));
+  abrir(eu?'Seu cadastro':p?'Editar pessoa':'Nova pessoa','<label for="pNome">Nome</label><input id="pNome" autocomplete="off" value="'+esc(p?(eu&&p.nome==='Você'?'':p.nome):'')+'">'+
+    '<label for="pEmail">E-mail Google (Gmail)</label><input id="pEmail" type="email" inputmode="email" autocomplete="off" value="'+esc(p&&p.email||'')+'" placeholder="nome@gmail.com"'+(podeEmail?'':' disabled')+'>'+
+    '<p class="small mute" style="margin:4px 0 0">'+(eu?'É com esta conta que você entra.':'Com o e-mail, a pessoa entra no SplitApp pelo Google e vê os grupos de que participa: lança despesas e acertos, cria grupos e gera relatórios. O histórico de alterações não aparece para ela.')+'</p>'+
+    '<label for="pPix">Chave Pix</label><input id="pPix" autocomplete="off" value="'+esc(p&&(p.pix||p.obs)||'')+'" placeholder="CPF, e-mail, telefone ou chave aleatória">'+
+    (!eu&&gsP.length?'<label>Grupos</label><div class="chips" id="pGrupos">'+gsP.map(g=>'<button type="button" class="chip" data-g="'+g.id+'" aria-pressed="'+selG.has(g.id)+'">'+esc(g.nome)+'</button>').join('')+'</div><p class="small mute" style="margin:4px 0 0">Toque para incluir ou tirar a pessoa do grupo. Quem já tem lançamentos num grupo não pode sair dele.</p>':'')+
+    (p&&!eu&&pode.removerPessoa()?'<p class="small mute" style="margin-top:14px">'+(temLanc?'Esta pessoa tem lançamentos e não pode ser removida.':'Sem lançamentos: pode ser removida.')+'</p>':'')+'<p class="erro" id="pErro"></p>',
+    (p&&!eu&&!temLanc&&pode.removerPessoa()?'<button class="btn del" id="pDel">Remover</button><span class="sp"></span>':'')+'<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="pOk">Salvar</button>');
+  $('#pNome').focus();
+  if($('#pGrupos'))$('#pGrupos').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const g=b.dataset.g;
+    if(selG.has(g)){if(p&&lancNoGrupo(p.id,g)){$('#pErro').textContent=p.nome+' tem lançamentos em '+grupo(g).nome+' e não pode sair do grupo.';return}selG.delete(g)}else selG.add(g);
+    $('#pErro').textContent='';b.setAttribute('aria-pressed',selG.has(g))};
+  $('#pOk').onclick=()=>{const n=$('#pNome').value.trim(),em=$('#pEmail').value.trim().toLowerCase(),pix=$('#pPix').value.trim();
+    if(!n){$('#pErro').textContent='Informe o nome.';return}
+    if(D.pessoas.some(x=>x.nome.toLowerCase()===n.toLowerCase()&&(!p||x.id!==p.id))){$('#pErro').textContent='Já existe alguém com esse nome.';return}
+    if(podeEmail&&em){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('#pErro').textContent='E-mail inválido.';return}
+      if([...D.pessoas,D.meuPerfil].some(x=>x&&(x.email||'').toLowerCase()===em&&(!p||x.id!==p.id))){$('#pErro').textContent='Este e-mail já está cadastrado para outra pessoa.';return}}
+    let id;
+    if(p){p.nome=n;if(podeEmail)p.email=em;p.pix=pix;delete p.obs;id=p.id;log((eu?'Cadastro próprio editado: ':'Pessoa editada: ')+n)}
+    else{id=uid();D.pessoas.push({id,nome:n,email:em,pix,criadoPor:REM.uid});log('Pessoa adicionada: '+n+(em?' (com acesso)':''))}
+    if(!eu)for(const g of gsP){const tem=g.membros.includes(id);if(selG.has(g.id)&&!tem){g.membros.push(id);log(n+' incluído(a) no grupo '+g.nome)}else if(!selG.has(g.id)&&tem&&!lancNoGrupo(id,g.id)){g.membros=g.membros.filter(m=>m!==id);log(n+' saiu do grupo '+g.nome)}}
+    salvar();fechar();if(depois)depois(id);else render()};
+  const del=$('#pDel');if(del)del.onclick=()=>{D.pessoas=D.pessoas.filter(x=>x.id!==p.id);D.grupos.forEach(g=>g.membros=g.membros.filter(m=>m!==p.id));log('Pessoa removida: '+p.nome);salvar();fechar();location.hash='#/amigos';render()};
+  $('#pNome').onkeydown=e=>{if(e.key==='Enter')$('#pOk').click()}}
+function formGrupo(){
+  const sel=new Set([EU]);
+  const chips=()=>[EU,...D.pessoas.map(p=>p.id)].map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+sel.has(id)+'"'+(id===EU?' disabled':'')+'>'+esc(nome(id))+'</button>').join('');
+  abrir('Novo grupo','<label for="gNome">Nome do grupo</label><input id="gNome" placeholder="Ex.: Viagem a Buenos Aires" autocomplete="off"><div class="l2"><div><label for="gTipo">Tipo</label><select id="gTipo"><option>Viagem</option><option>Casa</option><option>Casal</option><option>Outro</option></select></div><div><label for="gMoeda">Moeda do grupo</label><select id="gMoeda">'+opcoesMoeda(D.cfg.moeda,moedasUsadas())+'</select></div></div>'+
+    '<p class="small mute" style="margin-top:6px">Despesas em outra moeda podem ser convertidas para a moeda do grupo pelo print da conversão.</p><h3>Quem participa</h3><div class="chips" id="gChips">'+chips()+'</div><div class="l3" style="margin-top:10px"><input id="gNova" placeholder="Adicionar pessoa nova" autocomplete="off"><button class="btn alt" id="gAdd" type="button">Adicionar</button></div><p class="erro" id="gErro"></p>',
+    '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="gOk">Criar grupo</button>');
+  $('#gNome').focus();
+  $('#gChips').onclick=e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;const id=b.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);b.setAttribute('aria-pressed',sel.has(id))};
+  const add=()=>{const n=$('#gNova').value.trim();if(!n)return;let p=D.pessoas.find(x=>x.nome.toLowerCase()===n.toLowerCase());if(!p){p={id:uid(),nome:n,criadoPor:REM.uid};D.pessoas.push(p);log('Pessoa adicionada: '+n)}sel.add(p.id);$('#gNova').value='';$('#gChips').innerHTML=chips();$('#gNova').focus()};
+  $('#gAdd').onclick=add;$('#gNova').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+  $('#gOk').onclick=()=>{const n=$('#gNome').value.trim();if(!n){$('#gErro').textContent='Dê um nome ao grupo.';return}if(sel.size<2){$('#gErro').textContent='Inclua pelo menos mais uma pessoa.';return}
+    const g={id:uid(),nome:n,tipo:$('#gTipo').value,moeda:$('#gMoeda').value,membros:[...sel],simplificar:true,criado:Date.now(),criadoPor:REM.uid};D.grupos.push(g);log('Grupo criado: '+n);salvar();fechar();location.hash='#/g/'+g.id}}
+
+/* ------------------------------ conversão (print, manual, referência) ------------------------------ */
+// widget reutilizável; obter() devolve {de, para, valor}
+function convHTML(px){return'<div class="conv" id="'+px+'Box" hidden><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1" id="'+px+'Tit">Conversão</b>'+
+  '<label class="opc" style="margin:0"><input type="checkbox" id="'+px+'On" checked> converter</label></div><div id="'+px+'Corpo">'+
+  '<div class="acoes" style="margin:8px 0"><button type="button" class="btn sm" id="'+px+'Wise">Cotação Wise agora</button><label class="btn sm alt" style="margin:0" for="'+px+'Arq">Ler print</label><input type="file" id="'+px+'Arq" accept="image/*" hidden><button type="button" class="btn sm alt" id="'+px+'Ref">Referência</button></div>'+
+  '<p class="small mute" id="'+px+'Dica" style="margin:0">Use a cotação do Wise em tempo real ou envie o print da conversão (Wise, banco ou cartão). No computador, também dá para colar o print com Ctrl+V.</p><div id="'+px+'WiseRes"></div>'+
+  '<div class="print" id="'+px+'Print"></div>'+
+  '<div class="l2"><div><label for="'+px+'Taxa" id="'+px+'TaxaL">Taxa</label><input id="'+px+'Taxa" inputmode="decimal" autocomplete="off"></div><div><label for="'+px+'Tot" id="'+px+'TotL">Valor convertido</label><input id="'+px+'Tot" inputmode="decimal" autocomplete="off"></div></div>'+
+  '<p class="small mute" id="'+px+'Origem" style="margin:6px 0 0"></p></div></div>'}
+function convWidget(px,obter){
+  const W={origem:'manual',detalhe:'',totalFixo:null};
+  const box=$('#'+px+'Box'),on=$('#'+px+'On'),taxa=$('#'+px+'Taxa'),tot=$('#'+px+'Tot');
+  function atual(){const o=obter();const precisa=o.de&&o.para&&o.de!==o.para;box.hidden=!precisa;
+    if(precisa){$('#'+px+'Tit').textContent='Converter '+o.de+' → '+o.para;$('#'+px+'TaxaL').textContent='1 '+o.de+' = ? '+o.para;$('#'+px+'TotL').textContent='Valor em '+o.para;$('#'+px+'Corpo').hidden=!on.checked;
+      if(W.totalFixo==null){const t=lerNumero(taxa.value,true);tot.value=isFinite(t)&&isFinite(o.valor)?paraCampo(Math.round(o.valor*t)):''}}
+    return o}
+  on.onchange=atual;
+  taxa.oninput=()=>{W.totalFixo=null;W.origem='manual';W.detalhe='';$('#'+px+'Origem').textContent='';atual()};
+  tot.oninput=()=>{const o=obter(),v=lerCentavos(tot.value);if(isFinite(v)&&o.valor>0){W.totalFixo=v;taxa.value=fmtTaxa(v/o.valor);W.origem=W.origem==='print'?'print':'manual'}};
+  async function lerArquivo(f){if(!f)return;W.arquivo=f;const o=obter();const pr=$('#'+px+'Print');
+    const url=URL.createObjectURL(f);pr.innerHTML='<img alt="Print enviado" src="'+url+'"><p class="small" role="status">Lendo o print… (na primeira vez, o leitor leva alguns segundos para carregar)</p>';
+    try{const texto=await ocr(f);mostrarAnalise(texto,url)}catch(e){pr.innerHTML='<img alt="Print enviado" src="'+url+'"><p class="erro">Não consegui ler o print. Digite a taxa ou o valor convertido.</p>'}}
+  function mostrarAnalise(texto,url){const o=obter();const a=analisarPrint(texto,o.de,o.para);const pr=$('#'+px+'Print');
+    let h='<img alt="Print enviado" src="'+url+'">';
+    if(!a.opcoes.length)h+='<p class="aviso">Não encontrei no print uma conversão entre '+o.de+' e '+o.para+'. Confira se o print mostra as duas moedas, ou digite a taxa.</p>';
+    else h+='<div role="radiogroup" aria-label="Taxa encontrada">'+a.opcoes.map((op,i)=>'<label class="opc"><input type="radio" name="'+px+'Op" value="'+i+'"'+(i===0?' checked':'')+'><span>'+esc(op.rotulo)+'<br><b class="n">1 '+o.de+' = '+fmtTaxa(+op.taxa.toFixed(6))+' '+o.para+'</b></span></label>').join('')+'</div>';
+    h+='<details><summary>Texto lido do print</summary><pre class="ocr">'+esc(texto)+'</pre></details>';pr.innerHTML=h;
+    const usar=i=>{const op=a.opcoes[i];if(!op)return;const v=obter();
+      if(op.tipo==='efetiva'&&(!isFinite(v.valor)||!v.valor)&&W.preencher){W.preencher(op.x);}
+      const v2=obter();taxa.value=fmtTaxa(+op.taxa.toFixed(6));
+      if(op.tipo==='efetiva'&&Math.abs(op.x-v2.valor)<=1){W.totalFixo=op.y;tot.value=paraCampo(op.y)}else{W.totalFixo=null}
+      W.origem='print';W.detalhe=op.rotulo;$('#'+px+'Origem').textContent='Origem: print. '+op.rotulo;atual()};
+    pr.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>usar(+r.value));usar(0)}
+  $('#'+px+'Arq').onchange=e=>lerArquivo(e.target.files[0]);
+  W.colar=e=>{if(box.hidden)return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();lerArquivo(it.getAsFile())}};
+  dlg.addEventListener('paste',W.colar);
+  $('#'+px+'Ref').onclick=async()=>{const o=obter();const b=$('#'+px+'Ref');b.disabled=true;b.textContent='Buscando…';
+    try{const t=await cotacao(o.de,o.para);taxa.value=fmtTaxa(+t.taxa.toFixed(6));W.totalFixo=null;W.origem='referência';W.detalhe=t.fonte;$('#'+px+'Origem').textContent='Origem: cotação de referência ('+t.fonte+'), sem tarifas.';atual()}
+    catch(e){$('#'+px+'Origem').textContent='Não consegui buscar a cotação agora.'}b.disabled=false;b.textContent='Cotação de referência'};
+  // Wise em tempo real: sempre a compra da moeda pelo Wise, já com a tarifa (pede o valor da despesa)
+  $('#'+px+'Wise').onclick=async()=>{const o=obter(),b=$('#'+px+'Wise'),res=$('#'+px+'WiseRes');res.innerHTML='';
+    if(!(o.valor>0)){res.innerHTML='<p class="aviso">Informe o valor primeiro: a cotação do Wise é a compra exata desse valor, com a tarifa.</p>';return}
+    b.disabled=true;b.textContent='Consultando o Wise…';
+    try{const[q]=await wiseCotar([{de:o.para,para:o.de,valor:o.valor/100,lado:'destino'}]);
+      if(!q||!q.ok||!q.taxa)throw new Error(q&&q.erro||'sem cotação');
+      // câmbio comercial do Wise em tempo real + a tarifa dos prints do Wise para a moeda comprada
+      const com=1/q.taxa,pc=tarifaPct(o.de),vet=com/(1-pc),tot=Math.round(o.valor*vet),hora=new Date(q.criado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+      taxa.value=fmtTaxa(+vet.toFixed(6));W.totalFixo=tot;$('#'+px+'Tot').value=paraCampo(tot);W.origem='Wise';
+      W.detalhe='Câmbio comercial do Wise 1 '+o.de+' = '+fmtTaxa(+com.toFixed(6))+' '+o.para+' + tarifas e impostos de '+fmtPct(pc)+' (prints do Wise) = '+fmt(tot,o.para)+' · '+hora;
+      $('#'+px+'Origem').textContent='Origem: Wise. '+W.detalhe;atual()}
+    catch(e){res.innerHTML='<p class="aviso">Não consegui a cotação do Wise agora ('+esc(e.message||'erro')+'). Tente de novo, envie o print ou use a Referência.</p>'}
+    b.disabled=false;b.textContent='Cotação Wise agora'};
+  W.atual=atual;
+  W.carregar=c=>{if(!c){on.checked=true;return}on.checked=true;taxa.value=fmtTaxa(c.taxa);W.origem=c.origem||'manual';W.detalhe=c.detalhe||'';W.totalFixo=c.total!=null?c.total:null;if(c.total!=null)tot.value=paraCampo(c.total);$('#'+px+'Origem').textContent=c.origem?'Origem: '+c.origem+(c.detalhe?'. '+c.detalhe:''):''};
+  W.ler=()=>{const o=atual();if(box.hidden||!on.checked)return{conv:null};const t=lerNumero(taxa.value,true);
+    if(!(t>0))return{erro:'Informe a taxa de conversão ou envie o print.'};
+    const total=W.totalFixo!=null?W.totalFixo:Math.round(o.valor*t);
+    return{conv:{para:o.para,taxa:+t.toFixed(8),total,origem:W.origem,detalhe:W.detalhe}}};
+  return W}
+let _tess=null;
+function carregarTesseract(){return _tess=_tess||new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=er;document.head.append(s)})}
+async function prepararImagem(f){
+  // devolve uma ou mais fatias (prints muito altos, como rolagens do Splitwise, são lidos em partes com sobreposição)
+  const bmp=await createImageBitmap(f);const esc2=bmp.width<1200?Math.min(3,1200/bmp.width):bmp.width>2600?2600/bmp.width:1;
+  const w=Math.round(bmp.width*esc2),H=Math.round(bmp.height*esc2),FATIA=3200,SOBRA=320,out=[];
+  for(let y0=0;y0<H;y0+=FATIA-SOBRA){const h=Math.min(FATIA,H-y0);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(bmp,0,y0/esc2,bmp.width,h/esc2,0,0,w,h);
+    const im=x.getImageData(0,0,w,h),d=im.data;let soma=0;for(let i=0;i<d.length;i+=4){const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];d[i]=d[i+1]=d[i+2]=g;soma+=g}
+    if(soma/(d.length/4)<110)for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=255-d[i]}
+    x.putImageData(im,0,0);out.push(c);if(y0+h>=H)break}
+  return out}
+let _wk=null;
+async function ocr(f){if(window.__OCR_TESTE)return window.__OCR_TESTE(f);const T=await carregarTesseract();const partes=await prepararImagem(f);
+  _wk=_wk||T.createWorker('por+eng');const w=await _wk;let txt='';for(const c of partes){const r=await w.recognize(c);txt+=r.data.text+'\n'}return txt}
+const CAMBIO_URL='https://kovags.com/api/cambio/wise.php';
+// tarifas e impostos do Wise na compra com Pix, tirados dos prints de 29/11/2026 (R$ 500,00 em cada moeda); editáveis no relatório
+const TARIFAS_PADRAO={USD:4.004,EUR:3.974,HUF:4.162,GEL:4.934};
+function tarifasAtuais(){const t=Object.assign({},TARIFAS_PADRAO,(D.cfg&&D.cfg.tarifas)||{});const vs=Object.entries(t).filter(([k])=>k!=='*').map(([,v])=>v);
+  if(t['*']==null)t['*']=+(vs.reduce((a,b)=>a+b,0)/(vs.length||1)).toFixed(3);return t}
+function tarifaPct(m){if(m==='BRL')return 0;const t=tarifasAtuais();return((m in t)?t[m]:t['*'])/100}
+const fmtPct=v=>(v*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+// cotações do Wise pelo kovags.com (o Wise não aceita chamadas diretas do navegador); até 40 por chamada
+async function wiseCotar(pedidos){if(window.__WISE_TESTE)return window.__WISE_TESTE(pedidos);const out=[];
+  for(let i=0;i<pedidos.length;i+=40){const r=await fetch(CAMBIO_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pedidos:pedidos.slice(i,i+40)})});
+    const j=await r.json().catch(()=>null);if(!j||!j.ok)throw new Error(j&&j.mensagem||'o serviço de cotação não respondeu');out.push(...j.cotacoes)}
+  return out}
+// imagens: comprimidas em JPEG (até 1080 px de largura) e guardadas no banco, fora do registro principal
+async function comprimir(f){const bmp=await createImageBitmap(f);const e=Math.min(1,1080/bmp.width);const w=Math.round(bmp.width*e),h=Math.round(bmp.height*e);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);
+  let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>1500000&&q>.4){q-=.15;d=c.toDataURL('image/jpeg',q)}return{dados:d,largura:w,altura:h}}
+async function guardarImagem(f,tipo,grupo){const im=await comprimir(f);return REM.salvarImagem({tipo,grupo:grupo||null,nome:(f.name||'print').slice(0,120),mime:'image/jpeg',...im})}
+const _imgs={};async function lerImagem(id){return _imgs[id]=_imgs[id]||REM.lerImagem(id)}
+function verImagem(id,voltar){abrir('Print','<p class="small mute" id="imgSt">Carregando…</p><div id="imgBox"></div>',(voltar?'<button class="btn alt" id="imgVolta">Voltar</button>':'')+'<button class="btn" data-a="fechar">Fechar</button>');
+  if(voltar)$('#imgVolta').onclick=voltar;
+  lerImagem(id).then(d=>{$('#imgSt').remove();$('#imgBox').innerHTML='<img alt="Print guardado" src="'+d+'" style="width:100%;border-radius:8px;border:1px solid var(--line)">'}).catch(()=>{$('#imgSt').textContent='Não consegui carregar o print.'})}
+// texto do comprovante: foto pelo OCR; PDF pelo texto do próprio PDF (escaneado: OCR das páginas)
+let _pdfjs=null;
+async function pdfjs(){if(!_pdfjs){_pdfjs=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';return m})}return _pdfjs}
+async function paginasPdf(fl,max){const pj=await pdfjs();return pj.getDocument({data:await fl.arrayBuffer()}).promise.then(doc=>({doc,n:Math.min(doc.numPages,max)}))}
+async function textoComprovante(fl){
+  if(fl.type==='application/pdf'||/\.pdf$/i.test(fl.name)){
+    if(window.__PDF_TESTE)return window.__PDF_TESTE(fl);
+    const{doc,n}=await paginasPdf(fl,3);let txt='';
+    for(let i=1;i<=n;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();let y=null;
+      for(const it of tc.items){const yy=Math.round(it.transform[5]);if(y!==null&&Math.abs(yy-y)>3)txt+='\n';else if(y!==null)txt+=' ';txt+=it.str;y=yy}txt+='\n'}
+    if(txt.replace(/\s/g,'').length>=40)return txt;
+    // PDF escaneado: desenha as páginas e passa pelo OCR
+    const T=await carregarTesseract();_wk=_wk||T.createWorker('por+eng');const w=await _wk;let o='';
+    for(let i=1;i<=Math.min(n,2);i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:3});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      await pg.render({canvas:c,canvasContext:c.getContext('2d'),viewport:vp}).promise;o+=(await w.recognize(c)).data.text+'\n'}
+    return o}
+  return ocr(fl)}
+// guarda o comprovante: foto comprimida; PDF como PDF (se muito grande, a 1ª página como imagem)
+async function guardarArquivo(fl,grupo){
+  const pdf=fl.type==='application/pdf'||/\.pdf$/i.test(fl.name);
+  if(!pdf){const id=await guardarImagem(fl,'comprovante',grupo);return{id,nome:fl.name,mime:'image/jpeg'}}
+  const dados=await new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=er;r.readAsDataURL(fl)});
+  if(dados.length<=1500000){const id=await REM.salvarImagem({tipo:'comprovante',grupo:grupo||null,nome:fl.name.slice(0,120),mime:'application/pdf',largura:null,altura:null,dados});return{id,nome:fl.name,mime:'application/pdf'}}
+  const{doc}=await paginasPdf(fl,1);const pg=await doc.getPage(1),vp=pg.getViewport({scale:1.6});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+  await pg.render({canvas:c,canvasContext:c.getContext('2d'),viewport:vp}).promise;
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82));const id=await guardarImagem(new File([blob],fl.name+'.jpg',{type:'image/jpeg'}),'comprovante',grupo);
+  return{id,nome:fl.name+' (1ª página)',mime:'image/jpeg'}}
+function verAnexo(a,voltar){if(!a)return;
+  if(a.mime!=='application/pdf')return verImagem(a.id,voltar);
+  abrir('Comprovante','<p class="small mute" id="pdfSt">Carregando '+esc(a.nome||'PDF')+'…</p>',(voltar?'<button class="btn alt" id="pdfVolta">Voltar</button>':'')+'<button class="btn" data-a="fechar">Fechar</button>');
+  if(voltar)$('#pdfVolta').onclick=voltar;
+  lerImagem(a.id).then(d=>{const bin=atob(d.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));
+    $('#pdfSt').outerHTML='<p><a class="btn" href="'+url+'" target="_blank" rel="noopener" download="'+esc(a.nome||'comprovante.pdf')+'">Abrir o PDF</a></p><iframe title="Comprovante" src="'+url+'" style="width:100%;height:60vh;border:1px solid var(--linha);border-radius:10px"></iframe>'})
+    .catch(()=>{$('#pdfSt').textContent='Não consegui carregar o comprovante.'})}
+async function cotacao(de,para){
+  try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base='+de+'&symbols='+para);const j=await r.json();if(j.rates&&j.rates[para])return{taxa:j.rates[para],fonte:'BCE, '+dataBR(j.date)}}catch(e){}
+  const r=await fetch('https://open.er-api.com/v6/latest/'+de);const j=await r.json();if(j.rates&&j.rates[para])return{taxa:j.rates[para],fonte:'ExchangeRate-API'};throw new Error('sem cotação')}
+
+/* ------------------------------ despesa ------------------------------ */
+function formDespesa(r,gidIni,pidIni){
+  const ed=!!r;
+  const f={grupo:ed?r.grupo:(gidIni||null),
+    part:ed?[...new Set([...Object.keys(r.pag),...Object.keys(r.part),...((r.div&&r.div.e&&r.div.e.ids)||[])])]:null,
+    pagModo:ed&&Object.keys(r.pag).length>1?'varios':'um',pagUm:ed?Object.keys(r.pag)[0]:EU,pagVals:ed?{...r.pag}:{},
+    modo:ed&&r.div?r.div.modo:'igual',e:ed&&r.div?JSON.parse(JSON.stringify(r.div.e)):{}};
+  if(!f.part)f.part=f.grupo?membros(f.grupo).slice():(pidIni?[EU,pidIni]:[EU]);
+  // num grupo, todos os membros vêm marcados (na edição também); a divisão guardada continua a mesma
+  if(f.grupo&&membros(f.grupo))f.part=[...new Set([...membros(f.grupo),...f.part])];
+  const gsel=D.grupos.filter(g=>!g.arquivado||g.id===f.grupo);
+  abrir(ed?'Editar despesa':'Nova despesa',
+   '<div class="conv" id="compBox" style="margin-top:10px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>Comprovante</b><br><span class="small mute" id="compSt">'+(ed&&r.anexo?'Anexado: '+esc(r.anexo.nome||'comprovante'):'Envie a foto ou o PDF e os dados são preenchidos.')+'</span></span>'+
+   (ed&&r.anexo?'<button type="button" class="btn sm alt" id="compVer">Ver</button>':'')+'<label class="btn sm" for="compArq" style="margin:0">'+(ed&&r.anexo?'Trocar':'Foto ou PDF')+'</label><input type="file" id="compArq" accept="image/*,application/pdf" hidden></div><div id="compRes"></div></div>'+
+   '<label for="dGrupo">Grupo</label><select id="dGrupo"><option value="">Sem grupo</option>'+gsel.map(g=>'<option value="'+g.id+'"'+(g.id===f.grupo?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select>'+
+   '<div id="dPartWrap"><label>Com quem</label><div class="chips" id="dPart"></div><div class="l3" style="margin-top:8px"><input id="dNova" placeholder="Pessoa nova" autocomplete="off"><button class="btn alt" type="button" id="dAdd">Adicionar</button></div></div>'+
+   '<label for="dDesc">Descrição</label><input id="dDesc" autocomplete="off" value="'+esc(ed?r.desc:'')+'" placeholder="Ex.: Jantar">'+
+   '<div class="l3"><div><label for="dValor">Valor</label><input id="dValor" class="valor" inputmode="decimal" autocomplete="off" value="'+(ed?paraCampo(r.valor):'')+'" placeholder="0,00"></div><div><label for="dMoeda">Moeda</label><select id="dMoeda">'+opcoesMoeda(null,moedasUsadas())+'</select></div></div>'+
+   '<div class="l2"><div><label for="dData">Data</label><input type="date" id="dData" value="'+(ed?r.data:hoje())+'"></div><div><label for="dCat">Categoria</label><select id="dCat">'+CATS.map(c=>'<option value="'+c[0]+'"'+(ed&&r.cat===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'</select></div></div>'+
+   '<h3>Quem pagou</h3><div class="seg" id="dPagModo"><button type="button" data-m="um">Uma pessoa</button><button type="button" data-m="varios">Várias pessoas</button></div><div id="dPag"></div>'+
+   '<h3>Como dividir</h3><div class="seg" id="dModo">'+[['igual','Igualmente'],['exato','Valores'],['pct','Percentual'],['cotas','Cotas'],['ajuste','Com ajuste']].map(([k,t])=>'<button type="button" data-m="'+k+'">'+t+'</button>').join('')+'</div><div id="dDiv"></div><p class="small" id="dResumo"></p>'+
+   '<div class="l2"><div><label for="dRep">Repetir</label><select id="dRep"><option value="">Não repete</option><option value="semanal">Toda semana</option><option value="mensal">Todo mês</option><option value="anual">Todo ano</option></select></div><div></div></div>'+
+   '<label for="dNota">Observação</label><textarea id="dNota">'+esc(ed?r.nota||'':'')+'</textarea><p class="erro" id="dErro" role="alert"></p>',
+   '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="dOk">'+(ed?'Salvar':'Adicionar')+'</button>');
+  const moeda=$('#dMoeda');moeda.value=ed?r.moeda:moedaPadrao(f.grupo);
+  if(ed&&r.rep)$('#dRep').value=r.rep;
+  const valor=()=>lerCentavos($('#dValor').value);
+  // sem conversão na despesa: cada lançamento fica na moeda em que foi pago; a conversão é feita no relatório e na consolidação
+  const W={atual(){},ler:()=>({conv:null}),carregar(){},arquivo:null,origem:''};
+  W.preencher=c=>{$('#dValor').value=paraCampo(c);desenhar()};
+  if(ed&&r.conv)W.carregar(r.conv);
+  function chips(){const todos=f.grupo?membros(f.grupo):[EU,...D.pessoas.map(p=>p.id)];
+    $('#dPart').innerHTML=todos.map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+f.part.includes(id)+'">'+esc(nome(id))+'</button>').join('');
+    $('#dNova').parentElement.hidden=!!f.grupo}
+  function linhas(ids,campo,ph,dec){return ids.map(id=>'<div class="linha">'+avatar(id)+'<span class="nm">'+esc(nome(id))+'</span><input data-id="'+id+'" data-c="'+campo+'" inputmode="decimal" autocomplete="off" placeholder="'+ph+'" value="'+esc(valCampo(campo,id,dec))+'" aria-label="'+esc(nome(id))+'"></div>').join('')}
+  function valCampo(c,id,dec){const e=f.e;if(c==='pag')return f.pagVals[id]!=null?paraCampo(f.pagVals[id]):'';if(c==='vals')return e.vals&&e.vals[id]!=null?paraCampo(e.vals[id]):'';if(c==='aj')return e.aj&&e.aj[id]?paraCampo(e.aj[id]):'';
+    const v=e[c]&&e[c][id];return v!=null?String(v).replace('.',','):''}
+  function desenhar(){
+    const ids=f.part;
+    document.querySelectorAll('#dPagModo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===f.pagModo));
+    document.querySelectorAll('#dModo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===f.modo));
+    if(!ids.includes(f.pagUm))f.pagUm=ids.includes(EU)?EU:ids[0];
+    $('#dPag').innerHTML=f.pagModo==='um'?'<select id="dPagUm" aria-label="Quem pagou">'+ids.map(id=>'<option value="'+id+'"'+(id===f.pagUm?' selected':'')+'>'+esc(nome(id))+'</option>').join('')+'</select>':linhas(ids,'pag','0,00');
+    if(f.modo==='igual'||f.modo==='ajuste'){f.e.ids=(f.e.ids||ids).filter(i=>ids.includes(i));if(!f.e._ini){f.e._ini=1;if(!ed||!(r.div&&r.div.e.ids))f.e.ids=ids.slice()}}
+    let h='';
+    if(f.modo==='igual')h=ids.map(id=>'<label class="linha" style="margin:0;font-weight:400">'+avatar(id)+'<span class="nm">'+esc(nome(id))+'</span><span class="n mute small" data-por="'+id+'"></span><input type="checkbox" data-id="'+id+'" data-c="ids"'+(f.e.ids.includes(id)?' checked':'')+'></label>').join('');
+    else if(f.modo==='exato')h=linhas(ids,'vals','0,00');
+    else if(f.modo==='pct')h=linhas(ids,'pct','%');
+    else if(f.modo==='cotas')h=linhas(ids,'cotas','cotas');
+    else h=ids.map(id=>'<div class="linha">'+avatar(id)+'<span class="nm">'+esc(nome(id))+'<br><span class="n mute small" data-por="'+id+'"></span></span><input type="checkbox" data-id="'+id+'" data-c="ids"'+(f.e.ids.includes(id)?' checked':'')+' aria-label="'+esc(nome(id))+' participa"><input data-id="'+id+'" data-c="aj" inputmode="decimal" placeholder="+0,00" value="'+esc(valCampo('aj',id))+'" aria-label="Ajuste de '+esc(nome(id))+'"></div>').join('')+'<p class="small mute">O ajuste é somado à parte da pessoa; o restante é dividido igualmente.</p>';
+    $('#dDiv').innerHTML=h;resumo();W.atual()}
+  function lerEntradas(){
+    if(f.pagModo==='um'&&$('#dPagUm'))f.pagUm=$('#dPagUm').value;
+    document.querySelectorAll('#dPag input[data-c=pag]').forEach(i=>{const v=lerCentavos(i.value);if(isFinite(v))f.pagVals[i.dataset.id]=v;else delete f.pagVals[i.dataset.id]});
+    const e=f.e;
+    if(f.modo==='igual'||f.modo==='ajuste')e.ids=[...document.querySelectorAll('#dDiv input[data-c=ids]')].filter(i=>i.checked).map(i=>i.dataset.id);
+    for(const c of['vals','pct','cotas','aj']){const ins=document.querySelectorAll('#dDiv input[data-c='+c+']');if(!ins.length)continue;e[c]={};
+      ins.forEach(i=>{const v=c==='vals'||c==='aj'?lerCentavos(i.value):lerNumero(i.value,true);if(isFinite(v)&&v)e[c][i.dataset.id]=v})}}
+  function resumo(){lerEntradas();const t=valor();const out=$('#dResumo');if(!isFinite(t)||t<=0){out.textContent='';return}
+    const p=calcularPartes(t,{modo:f.modo,e:f.e,moeda:moeda.value});
+    document.querySelectorAll('[data-por]').forEach(s=>{s.textContent=p.partes&&p.partes[s.dataset.por]?fmt(p.partes[s.dataset.por],moeda.value):''});
+    let pg='';if(f.pagModo==='varios'){const s=Object.values(f.pagVals).reduce((a,b)=>a+b,0);if(s!==t)pg=' Pagamentos: '+(s<t?'faltam ':'sobram ')+fmt(Math.abs(t-s),moeda.value)+'.'}
+    out.innerHTML=p.erro?'<span class="neg">'+esc(p.erro)+'</span>'+esc(pg):'<span class="mute">'+Object.entries(p.partes).map(([k,v])=>esc(nome(k))+' '+fmt(v,moeda.value)).join(' · ')+'</span>'+(pg?'<span class="neg">'+esc(pg)+'</span>':'')}
+  chips();desenhar();if(!ed)$('#dDesc').focus();
+  // comprovante: lê, preenche e guarda junto com a despesa
+  let anexoNovo=null;
+  if($('#compVer'))$('#compVer').onclick=()=>verAnexo(r.anexo);
+  $('#compArq').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;
+    const st=$('#compSt'),res=$('#compRes');anexoNovo=fl;anexoSalvo=null;st.textContent='Lendo '+fl.name+'… (a primeira leitura demora alguns segundos)';res.innerHTML='';
+    try{const texto=await textoComprovante(fl);const a=analisarComprovante(texto);const feito=[],faltou=[];
+      const marca=id=>{const el=$(id);el.style.outline='2px solid var(--latao)';setTimeout(()=>el.style.outline='',2500)};
+      if(a.desc&&!$('#dDesc').value.trim()){$('#dDesc').value=a.desc;marca('#dDesc');feito.push('descrição')}else if(!a.desc)faltou.push('descrição');
+      if(a.moeda&&eMoeda(a.moeda)){moeda.value=a.moeda;marca('#dMoeda');feito.push('moeda '+a.moeda)}else faltou.push('moeda');
+      if(a.valor){$('#dValor').value=paraCampo(a.valor);marca('#dValor');feito.push('valor')}else faltou.push('valor');
+      if(a.data){$('#dData').value=a.data;marca('#dData');feito.push('data '+a.data.split('-').reverse().join('/'))}else faltou.push('data');
+      if(a.cat){$('#dCat').value=a.cat;marca('#dCat');feito.push('categoria')}
+      resumo();
+      st.textContent=fl.name+(fl.type==='application/pdf'?' (PDF)':'')+' · será guardado com a despesa';
+      res.innerHTML='<p class="small" style="margin:8px 0 0">'+(feito.length?'Preenchido: '+feito.join(', ')+'. ':'')+(faltou.length?'<span class="neg">Não encontrei: '+faltou.join(', ')+'.</span> ':'')+'Confira antes de salvar.</p>'+
+        '<details><summary>Texto lido</summary><pre class="ocr">'+esc(texto.slice(0,4000))+'</pre></details>'}
+    catch(err){st.textContent=fl.name+' · será guardado com a despesa';res.innerHTML='<p class="aviso">Não consegui ler o comprovante ('+esc(err.message||'erro')+'). Preencha os campos; o arquivo fica guardado mesmo assim.</p>'}};
+  $('#dGrupo').onchange=e=>{f.grupo=e.target.value||null;f.part=f.grupo?membros(f.grupo).slice():[EU];f.e={};moeda.value=moedaPadrao(f.grupo);chips();desenhar()};
+  $('#dPart').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.id;
+    if(f.part.includes(id)){if(f.part.length<=1)return;f.part=f.part.filter(x=>x!==id)}else{f.part.push(id);if(f.e.ids&&!f.e.ids.includes(id))f.e.ids.push(id)}chips();desenhar()};
+  const addP=()=>{const n=$('#dNova').value.trim();if(!n)return;let p=D.pessoas.find(x=>x.nome.toLowerCase()===n.toLowerCase());if(!p){p={id:uid(),nome:n,criadoPor:REM.uid};D.pessoas.push(p);log('Pessoa adicionada: '+n)}if(!f.part.includes(p.id))f.part.push(p.id);if(f.e.ids&&!f.e.ids.includes(p.id))f.e.ids.push(p.id);$('#dNova').value='';chips();desenhar()};
+  $('#dAdd').onclick=addP;$('#dNova').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addP()}};
+  $('#dPagModo').onclick=e=>{const b=e.target.closest('button');if(!b)return;lerEntradas();f.pagModo=b.dataset.m;desenhar()};
+  $('#dModo').onclick=e=>{const b=e.target.closest('button');if(!b)return;lerEntradas();f.modo=b.dataset.m;desenhar()};
+  $('#dPag').oninput=resumo;$('#dPag').onchange=resumo;$('#dDiv').oninput=resumo;$('#dDiv').onchange=resumo;
+  $('#dValor').oninput=()=>{resumo();W.atual()};moeda.onchange=()=>{resumo();W.atual()};
+  let anexoSalvo=null;
+  $('#dOk').onclick=async()=>{
+    lerEntradas();const err=$('#dErro');err.textContent='';
+    const t=valor(),desc=$('#dDesc').value.trim();
+    if(!desc){err.textContent='Informe a descrição.';return}if(!isFinite(t)||t<=0){err.textContent='Informe o valor.';return}
+    const div={modo:f.modo,e:JSON.parse(JSON.stringify(f.e)),moeda:moeda.value};delete div.e._ini;
+    const p=calcularPartes(t,div);if(p.erro){err.textContent=p.erro;return}
+    let pag;if(f.pagModo==='um')pag={[f.pagUm]:t};else{pag=limpa(f.pagVals);const s=Object.values(pag).reduce((a,b)=>a+b,0);if(s!==t){err.textContent='A soma de quem pagou ('+fmt(s,moeda.value)+') não bate com o total.';return}}
+    const cv=W.ler();if(cv.erro){err.textContent=cv.erro;return}
+    const rep=$('#dRep').value,data=$('#dData').value||hoje();
+    // o comprovante é gravado no banco antes de fechar; se falhar, a despesa não some e dá para tentar de novo
+    if(anexoNovo&&!anexoSalvo){const bt=$('#dOk');bt.disabled=true;bt.textContent='Guardando o comprovante…';
+      try{anexoSalvo=await guardarArquivo(anexoNovo,f.grupo)}
+      catch(e){bt.disabled=false;bt.textContent=ed?'Salvar':'Adicionar';err.textContent='Não consegui guardar o comprovante ('+(e&&e.message||'erro de rede')+'). Toque em Salvar para tentar de novo.';return}
+      bt.disabled=false;bt.textContent=ed?'Salvar':'Adicionar'}
+    const reg=ed?r:{id:uid(),tipo:'desp',criado:Date.now(),coments:[]};
+    Object.assign(reg,{grupo:f.grupo,desc,valor:t,moeda:moeda.value,data,cat:$('#dCat').value,pag,part:p.partes,div:{modo:f.modo,e:div.e},nota:$('#dNota').value.trim(),alterado:Date.now()});
+    if(cv.conv){const img=reg.conv&&reg.conv.img;reg.conv=cv.conv;if(img&&!W.arquivo)reg.conv.img=img}else delete reg.conv;
+    if(reg.conv&&W.arquivo&&W.origem==='print')guardarImagem(W.arquivo,'conversao',reg.grupo).then(id=>{reg.conv.img=id;salvar()}).catch(()=>{});
+    if(rep){if(reg.rep!==rep||!reg.repProx)reg.repProx=proxData(data,rep);reg.rep=rep}else{delete reg.rep;delete reg.repProx}
+    if(!ed)D.regs.push(reg);
+    if(anexoSalvo)reg.anexo=anexoSalvo;
+    log((ed?'Despesa editada: ':'Despesa adicionada: ')+desc+' ('+fmt(t,reg.moeda)+(reg.conv?' → '+fmt(reg.conv.total,reg.conv.para):'')+')'+(f.grupo?' em '+grupo(f.grupo).nome:''),reg.id);
+    gerarRecorrentes();salvar();fechar();render()}}
+
+/* ------------------------------ acerto (pagamento) ------------------------------ */
+function formAcerto(opt){
+  opt=opt||{};const C=calc();
+  let gid=opt.g||null;
+  const pessoasCtx=()=>gid?membros(gid):[EU,...D.pessoas.map(p=>p.id)];
+  // sugestão: maior dívida envolvendo você no contexto
+  let de=opt.de,para=opt.para,v=opt.v,m=opt.m;
+  if(!de){const rel=(gid?C.ctx[gid].rel:Object.values(C.ctx).flatMap(s=>s.rel)).filter(x=>(x.de===EU||x.para===EU)&&(!opt.p||x.de===opt.p||x.para===opt.p)).sort((a,b)=>b.valor-a.valor)[0];
+    if(rel){de=rel.de;para=rel.para;v=rel.valor;m=rel.moeda}else{de=EU;para=opt.p||pessoasCtx().find(x=>x!==EU);m=moedaPadrao(gid)}}
+  if(!gid&&opt.p){const cands=Object.entries(C.ctx).filter(([cid,s])=>s.rel.some(x=>(x.de===de&&x.para===para)));if(cands.length&&cands[0][0]!=='_')gid=cands[0][0]}
+  const ops=ids=>ids.map(id=>'<option value="'+id+'">'+esc(nome(id))+'</option>').join('');
+  abrir('Registrar pagamento','<label for="aGrupo">Grupo</label><select id="aGrupo"><option value="">Sem grupo</option>'+D.grupos.filter(g=>!g.arquivado||g.id===gid).map(g=>'<option value="'+g.id+'"'+(g.id===gid?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select>'+
+    '<div class="l2"><div><label for="aDe">Quem pagou</label><select id="aDe"></select></div><div><label for="aPara">Para quem</label><select id="aPara"></select></div></div>'+
+    '<div class="l3"><div><label for="aValor">Valor</label><input id="aValor" class="valor" inputmode="decimal" autocomplete="off" value="'+(v?paraCampo(v):'')+'"></div><div><label for="aMoeda">Moeda</label><select id="aMoeda">'+opcoesMoeda(null,moedasUsadas())+'</select></div></div>'+
+    '<div id="aPix"></div>'+'<label for="aData">Data</label><input type="date" id="aData" value="'+hoje()+'"><label for="aNota">Observação</label><input id="aNota" placeholder="Ex.: Pix"><p class="erro" id="aErro" role="alert"></p>',
+    '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="aOk">Registrar pagamento</button>');
+  const sDe=$('#aDe'),sPara=$('#aPara'),moeda=$('#aMoeda');
+  const enche=()=>{const ids=pessoasCtx();sDe.innerHTML=ops(ids);sPara.innerHTML=ops(ids);if(ids.includes(de))sDe.value=de;if(ids.includes(para))sPara.value=para;else sPara.value=ids.find(x=>x!==sDe.value)||ids[0]};
+  const pixPara=()=>{$('#aPix').innerHTML=pixHTML(pessoa(sPara.value))};
+  enche();pixPara();sPara.addEventListener('change',pixPara);moeda.value=m||moedaPadrao(gid);
+  const W={atual(){},ler:()=>({conv:null}),carregar(){},arquivo:null,origem:''};
+  W.preencher=c=>{$('#aValor').value=paraCampo(c)};
+  W.atual();
+  $('#aGrupo').onchange=e=>{gid=e.target.value||null;de=sDe.value;para=sPara.value;enche();pixPara();W.atual()};
+  moeda.onchange=W.atual;$('#aValor').oninput=W.atual;
+  $('#aOk').onclick=()=>{const err=$('#aErro');const val=lerCentavos($('#aValor').value);
+    if(sDe.value===sPara.value){err.textContent='Escolha duas pessoas diferentes.';return}if(!isFinite(val)||val<=0){err.textContent='Informe o valor.';return}
+    const cv=W.ler();if(cv.erro){err.textContent=cv.erro;return}
+    const reg={id:uid(),tipo:'pag',grupo:gid,de:sDe.value,para:sPara.value,valor:val,moeda:moeda.value,data:$('#aData').value||hoje(),nota:$('#aNota').value.trim(),criado:Date.now(),coments:[]};
+    if(cv.conv)reg.conv=cv.conv;D.regs.push(reg);
+    if(reg.conv&&W.arquivo&&W.origem==='print')guardarImagem(W.arquivo,'conversao',reg.grupo).then(id=>{reg.conv.img=id;salvar()}).catch(()=>{});
+    log(nome(reg.de)+' pagou '+fmt(val,reg.moeda)+' a '+nomeObj(reg.para)+(gid?' em '+grupo(gid).nome:''),reg.id);salvar();fechar();render()}}
+
+/* ------------------------------ converter saldos do grupo ------------------------------ */
+function formConverterGrupo(gid){
+  const g=grupo(gid),st=calc().ctx[gid];const ms=new Set();for(const p in st.liq)for(const x in st.liq[p])if(st.liq[p][x])ms.add(x);
+  const outras=[...ms].filter(x=>x!==g.moeda);
+  abrir('Converter saldos','<p>Converte todas as dívidas do grupo em uma moeda para outra, usando a taxa do print. O saldo de cada pessoa é mantido, só muda a moeda.</p>'+
+    '<div class="l2"><div><label for="kDe">De</label><select id="kDe">'+[...ms].map(x=>'<option'+(x===outras[0]?' selected':'')+'>'+x+'</option>').join('')+'</select></div><div><label for="kPara">Para</label><select id="kPara">'+opcoesMoeda(g.moeda,moedasUsadas())+'</select></div></div>'+
+    '<p class="small mute" id="kTot"></p>'+convHTML('ck')+'<p class="erro" id="kErro"></p>',
+    '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="kOk">Converter</button>');
+  const tot=()=>{const m=$('#kDe').value;let s=0;for(const p in st.liq){const v=st.liq[p][m]||0;if(v>0)s+=v}return s};
+  const W=convWidget('ck',()=>({de:$('#kDe').value,para:$('#kPara').value,valor:tot()}));
+  W.preencher=()=>{};
+  const upd=()=>{$('#kTot').textContent='Total em aberto em '+$('#kDe').value+': '+fmt(tot(),$('#kDe').value);$('#ckOn').closest('label').hidden=true;W.atual()};
+  $('#kDe').onchange=upd;$('#kPara').onchange=upd;upd();
+  $('#kOk').onclick=()=>{const de=$('#kDe').value,para=$('#kPara').value;if(de===para){$('#kErro').textContent='Escolha moedas diferentes.';return}
+    const cv=W.ler();if(cv.erro||!cv.conv){$('#kErro').textContent=cv.erro||'Informe a taxa.';return}
+    const reg={id:uid(),tipo:'conv',grupo:gid,de,para,taxa:cv.conv.total&&tot()?cv.conv.total/tot():cv.conv.taxa,origem:cv.conv.origem,detalhe:cv.conv.detalhe,data:hoje(),criado:Date.now(),coments:[]};
+    D.regs.push(reg);log('Saldos de '+g.nome+' convertidos de '+de+' para '+para+' (1 '+de+' = '+fmtTaxa(reg.taxa)+' '+para+')',reg.id);salvar();fechar();render()}}
+
+/* ------------------------------ importar prints do Splitwise ------------------------------ */
+function formImportarSw(gidIni){
+  const S={listas:[],arqs:0,files:[]};
+  const gs=D.grupos.filter(g=>!g.arquivado);
+  abrir('Importar do Splitwise',
+    '<p>Envie os prints da tela <b>Saldos</b> do grupo no Splitwise (no app: grupo › Saldos). Pode ser print com rolagem. Para pegar todas as dívidas entre as pessoas, envie a tela de cada participante; as dívidas repetidas entre os prints são juntadas.</p>'+
+    '<label for="iGrupo">Importar para</label><select id="iGrupo"><option value="">Novo grupo</option>'+gs.map(g=>'<option value="'+g.id+'"'+(g.id===gidIni?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select>'+
+    '<div id="iNovo"><div class="l2"><div><label for="iNome">Nome do novo grupo</label><input id="iNome" autocomplete="off" placeholder="Ex.: Eurasia"></div><div><label for="iMoeda">Moeda do grupo</label><select id="iMoeda">'+opcoesMoeda(D.cfg.moeda||'BRL',moedasUsadas())+'</select></div></div></div>'+
+    '<div class="acoes"><label class="btn" for="iArq" style="margin:0">Escolher prints</label><input type="file" id="iArq" accept="image/*" multiple hidden></div>'+
+    '<p class="small" id="iStatus" role="status"></p><div id="iRev"></div><p class="erro" id="iErro" role="alert"></p>',
+    '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="iOk" disabled>Importar</button>');
+  const selG=$('#iGrupo');const novo=()=>{$('#iNovo').hidden=!!selG.value};selG.onchange=()=>{novo();revisar()};novo();
+  $('#iArq').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+    for(let i=0;i<fs.length;i++){$('#iStatus').textContent='Lendo print '+(i+1)+' de '+fs.length+'… (o primeiro demora um pouco mais)';
+      try{const t=await ocr(fs[i]);const l=lerSplitwise(t);S.listas.push(l);S.files.push(fs[i]);S.arqs++;if(!l.length)$('#iErro').textContent='Não achei dívidas em um dos prints. Confira se é a tela Saldos.'}
+      catch(err){$('#iErro').textContent='Não consegui ler um dos prints.'}}
+    $('#iStatus').textContent=S.arqs+' print'+(S.arqs>1?'s':'')+' lido'+(S.arqs>1?'s':'')+'. Pode adicionar mais.';revisar()};
+  function revisar(){
+    const J=juntarSplitwise(S.listas);S.J=J;const nomes=[...new Set(J.itens.flatMap(x=>[x.de,x.para]))];S.nomes=nomes;
+    if(!J.itens.length){$('#iRev').innerHTML='';$('#iOk').disabled=true;return}
+    const g=selG.value?grupo(selG.value):null;
+    const cand=[EU,...D.pessoas.map(p=>p.id)];
+    const sugere=n=>{const k=normNome(n);if(D.cfg.meuNome&&normNome(D.cfg.meuNome)===k)return EU;
+      const pool=(g?g.membros:[]).concat(cand.filter(x=>!g||!g.membros.includes(x)));
+      let m=pool.find(id=>id!==EU&&normNome(nome(id))===k);if(m)return m;
+      const pri=k.split(' ')[0];m=pool.find(id=>id!==EU&&normNome(nome(id)).split(' ')[0]===pri);return m||'+'};
+    S.map=S.map||{};
+    if(!S.eu){S.eu=nomes.find(n=>D.cfg.meuNome&&normNome(n)===normNome(D.cfg.meuNome))||''}
+    let h='<h3>Quem é você nesta lista?</h3><select id="iEu"><option value="">Escolha…</option>'+nomes.map(n=>'<option'+(n===S.eu?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
+    h+='<h3>Pessoas</h3>'+nomes.filter(n=>n!==S.eu).map(n=>{const v=S.map[n]||sugere(n);S.map[n]=v;
+      return'<div class="linha"><span class="nm">'+esc(n)+'</span><select data-nome="'+esc(n)+'" style="width:auto;max-width:55%">'+'<option value="+"'+(v==='+'?' selected':'')+'>Nova pessoa</option>'+D.pessoas.map(p=>'<option value="'+p.id+'"'+(p.id===v?' selected':'')+'>'+esc(p.nome)+'</option>').join('')+'</select></div>'}).join('');
+    const ms=[...new Set(J.itens.map(x=>x.moeda))];
+    h+='<h3>'+J.itens.length+' saldos encontrados</h3><p class="small mute">Moedas: '+ms.join(', ')+'. Desmarque o que não quiser importar.</p>';
+    if(J.conflitos.length)h+='<p class="aviso">Alguns valores diferem entre os prints; confira os marcados.</p>';
+    h+='<div class="lista">'+J.itens.map((x,i)=>'<label class="item" style="cursor:pointer"><input type="checkbox" data-i="'+i+'" checked style="width:20px;height:20px"><span class="t"><b style="font-weight:500">'+esc(x.de)+' deve a '+esc(x.para)+'</b><small>'+(x.vezes>1?'confirmado em '+x.vezes+' leituras':'visto em 1 print')+(x.alt?' · <span class="neg">outros valores lidos: '+x.alt.map(v=>fmt(v,x.moeda)).join(', ')+'</span>':'')+'</small></span><span class="v"><b class="n">'+fmt(x.valor,x.moeda)+'</b></span></label>').join('')+'</div>';
+    const ant=g&&D.regs.some(r=>r.grupo===g.id&&r.tipo==='saldo'&&!r.excluido);
+    if(ant)h+='<label class="opc"><input type="checkbox" id="iSubst" checked> <span>Excluir os saldos importados antes neste grupo (eles podem ser restaurados)</span></label>';
+    h+='<p class="small mute">Os saldos entram como dívidas entre as pessoas, sem despesas. Depois é só lançar as novas despesas normalmente.</p>';
+    $('#iRev').innerHTML=h;$('#iOk').disabled=false;
+    $('#iEu').onchange=e=>{S.eu=e.target.value;revisar()};
+    $('#iRev').querySelectorAll('select[data-nome]').forEach(sl=>sl.onchange=()=>{S.map[sl.dataset.nome]=sl.value})}
+  $('#iOk').onclick=()=>{const err=$('#iErro');err.textContent='';const J=S.J;if(!J||!J.itens.length)return;
+    if(!S.eu){err.textContent='Diga quem é você na lista.';$('#iEu').focus();return}
+    let gid=selG.value||null;
+    if(!gid&&!$('#iNome').value.trim()){err.textContent='Dê um nome ao novo grupo.';$('#iNome').focus();return}
+    const marc=new Set([...$('#iRev').querySelectorAll('input[data-i]')].filter(c=>c.checked).map(c=>+c.dataset.i));
+    if(!marc.size){err.textContent='Nenhum saldo marcado.';return}
+    D.cfg.meuNome=S.eu;
+    const ids={[S.eu]:EU};
+    for(const n of S.nomes){if(n===S.eu)continue;let v=S.map[n];
+      if(!v||v==='+'){const ex=D.pessoas.find(p=>normNome(p.nome)===normNome(n));if(ex)v=ex.id;else{v=uid();D.pessoas.push({id:v,nome:n,criadoPor:REM.uid});log('Pessoa adicionada: '+n)}}ids[n]=v}
+    if(!gid){const g={id:uid(),nome:$('#iNome').value.trim(),tipo:'Viagem',moeda:$('#iMoeda').value,membros:[...new Set(Object.values(ids))],simplificar:false,criado:Date.now(),criadoPor:REM.uid};
+      if(!g.membros.includes(EU))g.membros.unshift(EU);D.grupos.push(g);gid=g.id;log('Grupo criado na importação: '+g.nome)}
+    else{const g=grupo(gid);for(const id of Object.values(ids))if(!g.membros.includes(id))g.membros.push(id);
+      if($('#iSubst')&&$('#iSubst').checked)D.regs.forEach(r=>{if(r.grupo===gid&&r.tipo==='saldo'&&!r.excluido)r.excluido=true})}
+    const lote=uid(),agora=Date.now(),data=hoje();let n=0;
+    J.itens.forEach((x,i)=>{if(!marc.has(i))return;const de=ids[x.de],para=ids[x.para];if(!de||!para||de===para)return;
+      D.regs.push({id:uid(),tipo:'saldo',grupo:gid,de,para,valor:x.valor,moeda:x.moeda,data,origem:'Splitwise',lote,criado:agora+n,coments:[]});n++});
+    D.lotes=D.lotes||{};D.lotes[lote]={origem:'Splitwise',grupo:gid,criado:agora,imgs:[]};
+    log(n+' saldos importados do Splitwise em '+grupo(gid).nome);salvar();
+    (async()=>{const st=$('#salvo');for(const f of S.files){try{st.textContent='guardando prints…';D.lotes[lote].imgs.push(await guardarImagem(f,'splitwise',gid))}catch(e){}}salvar()})();fechar();location.hash='#/g/'+gid+'/saldos';render()};
+}
+function verLote(lote){
+  const rs=D.regs.filter(r=>r.lote===lote);if(!rs.length)return;const g=rs[0].grupo?grupo(rs[0].grupo):null,exc=rs.every(r=>r.excluido);
+  abrir('Saldos importados',(exc?'<p class="aviso">Esta importação foi excluída e não conta nos saldos.</p>':'')+'<p class="small mute">'+rs.length+' saldos importados'+(rs[0].origem?' do '+esc(rs[0].origem):'')+' em '+dataBR(rs[0].data)+(g?' · '+esc(g.nome):'')+'</p><div class="lista">'+
+    rs.map(r=>'<div class="item"><span class="t"><b style="font-weight:500">'+esc(nome(r.de))+' devia a '+esc(nomeObj(r.para))+'</b></span><span class="v"><b class="n">'+fmt(r.valor,r.moeda)+'</b></span></div>').join('')+'</div>',
+    exc?'<button class="btn" id="lRest">Restaurar</button>':'<button class="btn del" id="lDel">Excluir importação</button><span class="sp"></span><button class="btn alt" data-a="fechar">Fechar</button>');
+  const L=D.lotes&&D.lotes[lote],imgs=(L&&L.imgs)||[];
+  { const box=document.createElement('div');
+    box.innerHTML='<h3>Prints usados'+(imgs.length?' ('+imgs.length+')':'')+'</h3>'+(imgs.length?'<div class="chips" id="lImgs">'+imgs.map((id,i)=>'<button class="chip" data-img="'+id+'">Print '+(i+1)+'</button>').join('')+'</div>':'<p class="small mute">Nenhum print guardado nesta importação.</p>')+
+      '<div class="acoes"><label class="btn sm alt" for="lArq" style="margin:0">Anexar prints</label><input type="file" id="lArq" accept="image/*" multiple hidden></div><p class="small" id="lSt" role="status"></p>';
+    $('.db').prepend(box);box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>verImagem(b.dataset.img,()=>verLote(lote)));
+    $('#lArq').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+      D.lotes=D.lotes||{};const Lx=D.lotes[lote]=D.lotes[lote]||{origem:rs[0].origem||'Splitwise',grupo:rs[0].grupo||null,criado:rs[0].criado||Date.now(),imgs:[]};Lx.imgs=Lx.imgs||[];let ok=0;
+      for(let i=0;i<fs.length;i++){$('#lSt').textContent='Guardando print '+(i+1)+' de '+fs.length+'…';try{Lx.imgs.push(await guardarImagem(fs[i],'splitwise',Lx.grupo));ok++}catch(err){}}
+      if(ok){log(ok+' print'+(ok>1?'s':'')+' anexado'+(ok>1?'s':'')+' à importação do Splitwise');salvar()}
+      if(ok<fs.length)$('#lSt').textContent='Não consegui guardar '+(fs.length-ok)+' print(s).';else verLote(lote)} }
+  if($('#lDel'))$('#lDel').onclick=()=>{if(!confirm('Excluir os '+rs.length+' saldos desta importação? Dá para restaurar depois.'))return;rs.forEach(r=>r.excluido=true);log('Importação do Splitwise excluída ('+rs.length+' saldos)');salvar();fechar();render()};
+  if($('#lRest'))$('#lRest').onclick=()=>{rs.forEach(r=>delete r.excluido);log('Importação do Splitwise restaurada ('+rs.length+' saldos)');salvar();fechar();render()}}
+
+/* ------------------------------ relatório consolidado ------------------------------ */
+let REL={escopo:null,pessoa:'todos',moeda:null,proprias:[]};
+function vRelatorio(gIni){
+  // com um grupo só, ele vem pré-selecionado
+  const ativos=D.grupos.filter(g=>!g.arquivado),unico=(ativos.length===1?ativos:D.grupos.length===1?D.grupos:[])[0];
+  if(gIni&&grupo(gIni))REL.escopo=gIni;
+  if(!REL.escopo||(REL.escopo!=='todos'&&!grupo(REL.escopo)))REL.escopo=unico?unico.id:'todos';if(!REL.moeda)REL.moeda=D.cfg.moeda||'BRL';
+  const pessoasDo=e=>e==='todos'?[EU,...D.pessoas.map(p=>p.id)]:(grupo(e)?grupo(e).membros:[EU]);
+  let h='<h1>Relatório</h1><p class="mute small">Câmbio de cada moeda pelo Wise (com tarifas e impostos), o que cada pessoa tem a receber e a pagar, e uma proposta de quem paga quem.</p>'+
+    '<div class="card" id="relForm"><div class="l2"><div><label for="rEsc">Grupo</label><select id="rEsc"><option value="todos">Todos os grupos</option>'+D.grupos.map(g=>'<option value="'+g.id+'"'+(g.id===REL.escopo?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select></div>'+
+    '<div><label for="rPes">Pessoa</label><select id="rPes"></select></div></div>'+
+    '<label for="rMoe">Moeda do relatório</label><select id="rMoe">'+opcoesMoeda(REL.moeda,moedasUsadas())+'</select>'+
+    '<label>Acertar na própria moeda</label><div class="chips" id="rProp"></div><p class="small mute" style="margin:4px 0 0">As moedas marcadas são acertadas entre quem deve e quem recebe nelas, sem conversão. As demais são convertidas e acertadas em uma moeda só, por Pix.</p>'+
+    '<details id="rTarBox"><summary>Tarifas e impostos do Wise usados (dos seus prints)</summary><div id="rTar"></div></details>'+
+    '<div class="acoes"><button class="btn" id="rGerar">Gerar relatório</button></div></div><div id="relRes" class="rel"></div>';
+  const salvos=(D.relatorios||[]);
+  if(salvos.length)h+='<div class="semimp"><h2>Relatórios guardados</h2><div class="lista">'+salvos.map((x,i)=>'<button class="item" data-rel="'+i+'"><span class="t"><b>'+esc(x.titulo)+'</b><small>'+new Date(x.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' · '+(x.status&&x.status.definitivo?'definitivo':'provisório: recalculado com o câmbio corrente ao abrir')+'</small></span></button>').join('')+'</div></div>';
+  main.innerHTML=h;
+  const pes=()=>{const ids=pessoasDo($('#rEsc').value);if(REL.pessoa!=='todos'&&!ids.includes(REL.pessoa))REL.pessoa='todos';
+    $('#rPes').innerHTML='<option value="todos">Todas</option>'+ids.map(id=>'<option value="'+id+'"'+(id===REL.pessoa?' selected':'')+'>'+esc(nome(id))+'</option>').join('')};
+  const props=()=>{const C=calc(),e=$('#rEsc').value,ms=new Set();for(const[cid,st]of Object.entries(C.ctx)){if(e!=='todos'&&cid!==e)continue;for(const p in st.liq)for(const m in st.liq[p])if(st.liq[p][m])ms.add(m)}
+    const lista=[...ms].filter(m=>m!==$('#rMoe').value).sort();REL.proprias=REL.proprias.filter(m=>lista.includes(m));
+    $('#rProp').innerHTML=lista.length?lista.map(m=>'<button type="button" class="chip" data-m="'+m+'" aria-pressed="'+REL.proprias.includes(m)+'">'+m+'</button>').join(''):'<span class="small mute">Nenhuma outra moeda neste recorte.</span>'};
+  $('#rProp').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;const m=c.dataset.m;REL.proprias=REL.proprias.includes(m)?REL.proprias.filter(x=>x!==m):[...REL.proprias,m];c.setAttribute('aria-pressed',REL.proprias.includes(m))};
+  const tars=()=>{const t=tarifasAtuais(),C=calc(),ms=new Set(Object.keys(t).filter(k=>k!=='*'));for(const st of Object.values(C.ctx))for(const p in st.liq)for(const m in st.liq[p])if(st.liq[p][m]&&m!=='BRL')ms.add(m);
+    $('#rTar').innerHTML='<p class="small mute">Percentual sobre o valor pago em reais na compra com Pix (no print: tarifas e impostos ÷ valor enviado). Moedas em branco usam "Demais moedas".</p>'+
+      [...ms].sort().map(m=>'<div class="linha"><span class="nm">'+m+' <span class="small mute">'+esc(nomeMoeda(m))+'</span></span><input data-tm="'+m+'" inputmode="decimal" placeholder="'+String(t['*']).replace('.',',')+'" value="'+(((D.cfg.tarifas||{})[m]??TARIFAS_PADRAO[m])!=null?String((D.cfg.tarifas||{})[m]??TARIFAS_PADRAO[m]).replace('.',','):'')+'" aria-label="Tarifa '+m+' em %"> %</div>').join('')+
+      '<div class="linha"><span class="nm"><b>Demais moedas</b></span><input data-tm="*" inputmode="decimal" value="'+String(t['*']).replace('.',',')+'" aria-label="Tarifa das demais moedas em %"> %</div>'+
+      '<div class="acoes"><button type="button" class="btn sm alt" id="rTarPad">Voltar aos valores dos prints</button></div>';
+    $('#rTar').querySelectorAll('[data-tm]').forEach(i=>i.onchange=()=>{const v=lerNumero(i.value,true);D.cfg.tarifas=D.cfg.tarifas||{};
+      if(isFinite(v)&&v>=0&&v<50)D.cfg.tarifas[i.dataset.tm]=+v.toFixed(3);else delete D.cfg.tarifas[i.dataset.tm];salvar();tars();$('#rTarBox').open=true});
+    $('#rTarPad').onclick=()=>{delete D.cfg.tarifas;salvar();tars();$('#rTarBox').open=true}};
+  // grupo consolidado: o relatório sai na moeda da consolidação (assim usa o câmbio congelado)
+  const moedaDoGrupo=()=>{const g=grupo($('#rEsc').value);if(g&&g.consolidacao&&consolidacaoValida(g)){REL.moeda=g.consolidacao.moeda;$('#rMoe').value=REL.moeda}};
+  moedaDoGrupo();pes();props();tars();$('#rEsc').onchange=()=>{REL.escopo=$('#rEsc').value;moedaDoGrupo();pes();props()};
+  $('#rPes').onchange=()=>REL.pessoa=$('#rPes').value;$('#rMoe').onchange=()=>{REL.moeda=$('#rMoe').value;props()};
+  $('#rGerar').onclick=()=>gerarRelatorio();
+  main.querySelectorAll('[data-rel]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.rel,x=(D.relatorios||[])[i];if(!x)return;
+    if(x.v===4&&x.par&&!(x.status&&x.status.definitivo)){$('#relRes').scrollIntoView();const R=await gerarRelatorio({...x.par,recalculado:x.em});if(R){ligarRelatorio(R,null)}return}
+    $('#relRes').innerHTML=htmlRelatorio(x,true);ligarRelatorio(x,i);$('#relRes').scrollIntoView()})}
+// ExchangeRate-API (taxa de mercado, sem tarifa): usada quando o Wise não cota a moeda
+async function cotacaoER(de,para){const r=await fetch('https://open.er-api.com/v6/latest/'+de);const j=await r.json();
+  if(j&&j.rates&&j.rates[para])return{taxa:j.rates[para],hora:j.time_last_update_unix?new Date(j.time_last_update_unix*1000).toISOString():new Date().toISOString()};throw new Error('sem cotação')}
+// quem paga quem: menor número de pagamentos, maior devedor com maior credor (valores já convertidos)
+function planoPagamentos(liq){const dev=[],cre=[];for(const[p,v]of Object.entries(liq)){if(v<0)dev.push([p,-v]);else if(v>0)cre.push([p,v])}
+  const out=[];while(dev.length&&cre.length){dev.sort((a,b)=>b[1]-a[1]);cre.sort((a,b)=>b[1]-a[1]);const d=dev[0],c=cre[0],v=Math.min(d[1],c[1]);
+    if(v>0)out.push({de:d[0],para:c[0],valor:v});d[1]-=v;c[1]-=v;if(d[1]<=0)dev.shift();if(c[1]<=0)cre.shift()}
+  return out}
+// câmbio de cada moeda em T: comercial do Wise em tempo real (ou ExchangeRate-API) + tarifas e impostos dos prints do Wise
+async function cotarCambio(moedas,T,volume){
+  const cambio={},est=moedas.filter(m=>m!==T);if(moedas.includes(T))cambio[T]={vet:1,fonte:'mesma moeda'};
+  let qs=[];if(est.length){try{qs=await wiseCotar(est.map(m=>({de:T,para:m,valor:Math.max(1,(volume[m]||100000)/100),lado:'destino'})))}catch(e){qs=[]}}
+  for(const[k,m]of est.entries()){const q=qs[k],pc=tarifaPct(m);let com=null,fonte,hora;
+    if(q&&q.ok&&q.taxa){com=1/q.taxa;fonte='Wise';hora=q.criado}
+    else{try{const r=await cotacaoER(m,T);com=r.taxa;fonte='ExchangeRate-API';hora=r.hora}catch(e){}}
+    if(com==null){cambio[m]={fonte:'sem cotação',vet:null,erroWise:q&&q.erro};continue}
+    const vet=com/(1-pc),custo=Math.round((volume[m]||0)*vet);
+    cambio[m]={fonte,comercial:com,tarifaPct:pc,vet,hora,base:volume[m]||0,custo,tarifa:Math.round(custo*pc),erroWise:fonte==='Wise'?null:(q&&q.erro)||'sem taxa no Wise'}}
+  return cambio}
+// assinatura dos lançamentos do grupo: se algo for lançado, alterado ou excluído depois da consolidação, ela muda
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
+function assinaturaGrupo(gid){const txt=D.regs.filter(r=>r.grupo===gid&&!r.excluido).sort((a,b)=>a.id<b.id?-1:1).map(r=>{const{coments,...x}=r;return canon(x)}).join('|');
+  let h=5381;for(let i=0;i<txt.length;i++)h=((h<<5)+h+txt.charCodeAt(i))>>>0;return txt.length+'-'+h.toString(36)}
+const consolidacaoValida=g=>!!(g&&g.consolidacao&&g.consolidacao.assinatura===assinaturaGrupo(g.id));
+async function gerarRelatorio(par){
+  par=par||{escopo:REL.escopo,pessoa:REL.pessoa,moeda:REL.moeda,proprias:REL.proprias.slice()};
+  const b=$('#rGerar'),out=$('#relRes'),T=par.moeda,esc0=par.escopo,C=calc();
+  if(esc0!=='todos'&&!grupo(esc0)){out.innerHTML='<p class="aviso">O grupo deste relatório não existe mais.</p>';return}
+  b.disabled=true;b.textContent='Consultando o Wise…';out.innerHTML='';
+  // no relatório, quem emite aparece pelo nome, não como "Você"
+  const emissor=(D.meuPerfil&&D.meuPerfil.nome&&D.meuPerfil.nome!=='Você')?D.meuPerfil.nome:(REM.email||'Você');
+  const nm=id=>id===EU?emissor:nome(id);
+  try{
+    const ctxs=(esc0==='todos'?Object.entries(C.ctx):[[esc0,C.ctx[esc0]]]).filter(([,st])=>Object.values(st.liq).some(o=>moedasDe(o).length));
+    const nomeCtx=cid=>cid==='_'?'Sem grupo':(grupo(cid)?grupo(cid).nome:'?');
+    // grupos consolidados (na mesma moeda do relatório e sem lançamentos posteriores) usam o câmbio congelado
+    const fixo={},desatual=[];
+    for(const[cid]of ctxs){const g=grupo(cid);if(!g||!g.consolidacao)continue;
+      if(!consolidacaoValida(g))desatual.push(g.nome);else if(g.consolidacao.moeda===T)fixo[cid]=g.consolidacao}
+    // definitivo só se tudo estiver consolidado; se o relatório for provisório, tudo usa o câmbio corrente
+    const definitivo=ctxs.length>0&&ctxs.every(([cid])=>fixo[cid]);
+    const consolidadosIgnorados=definitivo?[]:Object.keys(fixo).map(cid=>nomeCtx(cid));
+    if(!definitivo)for(const k of Object.keys(fixo))delete fixo[k];
+    const liq={};
+    for(const[,st]of ctxs)for(const p in st.liq)for(const m in st.liq[p]){if(!st.liq[p][m])continue;liq[p]=liq[p]||{};liq[p][m]=(liq[p][m]||0)+st.liq[p][m]}
+    const todos=Object.keys(liq).filter(p=>moedasDe(liq[p]).length);
+    const moedas=[...new Set(todos.flatMap(p=>moedasDe(liq[p])))];
+    // 1) câmbio do momento só para o que não está consolidado
+    const volume={};for(const[cid,st]of ctxs){if(fixo[cid])continue;for(const p in st.liq)for(const m in st.liq[p]){const v=st.liq[p][m];if(m!==T&&v>0)volume[m]=(volume[m]||0)+v}}
+    const momento=await cotarCambio(Object.keys(volume),T,volume);
+    const pctMedia=tarifasAtuais()['*']/100;
+    const bases=[];
+    for(const[cid,st]of ctxs)if(fixo[cid]){const ms=new Set();for(const p in st.liq)for(const m in st.liq[p])if(st.liq[p][m]&&m!==T)ms.add(m);
+      bases.push({tipo:'consolidado',titulo:'Câmbio consolidado: '+nomeCtx(cid),em:fixo[cid].em,por:fixo[cid].por,cambio:fixo[cid].cambio,moedas:[...ms].sort()})}
+    if(Object.keys(volume).length)bases.push({tipo:'momento',titulo:'Câmbio corrente (provisório)',em:Date.now(),cambio:momento,moedas:Object.keys(volume).sort()});
+    // 2) saldos convertidos grupo a grupo, cada um pelo seu câmbio
+    let pessoas=par.pessoa==='todos'?todos:[par.pessoa];
+    const ordem=a=>a===EU?'':nm(a);pessoas.sort((a,b)=>ordem(a).localeCompare(ordem(b),'pt-BR'));
+    const linhas=[];
+    for(const p of todos)for(const m of moedasDe(liq[p])){let conv=0;
+      for(const[cid,st]of ctxs){const v=(st.liq[p]||{})[m];if(!v)continue;const c=m===T?{vet:1}:(fixo[cid]?fixo[cid].cambio[m]:momento[m]);
+        if(!c||!c.vet){conv=null;break}conv+=Math.round(v*c.vet)}
+      linhas.push({p,nome:nm(p),moeda:m,saldo:liq[p][m],conv})}
+    // 3) plano: as moedas marcadas se acertam nelas mesmas; as demais (e a moeda do relatório) são convertidas e acertadas juntas
+    const proprias=(par.proprias||[]).filter(m=>m!==T&&moedas.includes(m));
+    const infoP=id=>pessoa(id)||{};
+    const planoMoeda=[];
+    for(const m of proprias){const nets={};for(const p of todos)if(liq[p][m])nets[p]=liq[p][m];
+      planoPagamentos(nets).forEach(x=>planoMoeda.push({...x,moeda:m,deNome:nm(x.de),paraNome:nm(x.para),email:infoP(x.para).email||'',pix:''}))}
+    const liqT={};for(const l of linhas)if(l.conv!=null&&!proprias.includes(l.moeda))liqT[l.p]=(liqT[l.p]||0)+l.conv;
+    let plano=[...planoMoeda,...planoPagamentos(liqT).map(x=>({...x,moeda:T,deNome:nm(x.de),paraNome:nm(x.para),pix:infoP(x.para).pix||'',email:infoP(x.para).email||''}))];
+    if(par.pessoa!=='todos')plano=plano.filter(x=>x.de===par.pessoa||x.para===par.pessoa);
+    const provis=ctxs.filter(([cid])=>!fixo[cid]&&!consolidadosIgnorados.includes(nomeCtx(cid))).map(([cid])=>nomeCtx(cid));
+    const R={v:4,par,titulo:(par.pessoa==='todos'?'Todos':nm(par.pessoa))+' · '+(esc0==='todos'?'todos os grupos':grupo(esc0).nome)+' · em '+T,em:Date.now(),
+      escopo:esc0==='todos'?'Todos os grupos':grupo(esc0).nome,moeda:T,bases,pctMedia,moedas,proprias,
+      status:{definitivo,provisorios:provis,desatualizados:desatual,consolidados:definitivo?ctxs.map(([cid])=>nomeCtx(cid)):[],ignorados:consolidadosIgnorados},
+      emissor:{nome:emissor,email:REM.email||''},
+      pessoas:pessoas.map(p=>({id:p,nome:nm(p)})),linhas:linhas.filter(l=>pessoas.includes(l.p)),plano,
+      foraDoPlano:[...new Set(linhas.filter(l=>l.conv==null).map(l=>l.moeda))]};
+    if(par.recalculado)R.recalculado=par.recalculado;
+    out.innerHTML=htmlRelatorio(R,false);ligarRelatorio(R,null);return R;
+  }catch(e){out.innerHTML='<p class="aviso">Não consegui gerar o relatório: '+esc(e.message||'erro')+'</p>'}
+  finally{b.disabled=false;b.textContent='Gerar relatório'}}
+function htmlRelatorio(R,guardado){
+  if(R.v!==4)return'<p class="aviso">Relatório guardado num formato antigo. Gere de novo.</p>';
+  const T=R.moeda,hora=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+  const cls=v=>v>0?'pos':v<0?'neg':'';
+  const sinal=(v,m)=>v==null?'–':'<span class="'+cls(v)+'">'+(v<0?'−':'')+fmt(Math.abs(v),m)+'</span>';
+  const tx=v=>v==null?'–':fmtTaxa(+v.toFixed(v<0.1?6:4));
+  const pct=v=>v==null?'':(v*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+  const met={PIX:'Pix',BALANCE:'saldo Wise',BANK_TRANSFER:'transferência',PISP:'Open Finance',DEBIT:'débito',CARD:'cartão'};
+  let h='<div class="card"><b style="font-size:18px">'+(R.status&&R.status.definitivo?'':'<span class="neg">[PROVISÓRIO]</span> ')+esc(R.titulo)+'</b><br><span class="small">Emitido por <b>'+esc(R.emissor?R.emissor.nome:'')+'</b>'+(R.emissor&&R.emissor.email&&R.emissor.email!==R.emissor.nome?' ('+esc(R.emissor.email)+')':'')+'</span><br><span class="small mute">Gerado em '+hora(R.em)+(guardado?' (guardado)':'')+' · '+esc(R.escopo)+(R.proprias&&R.proprias.length?' · acertadas na própria moeda: '+R.proprias.join(', '):'')+'</span></div>';
+  // situação do cálculo: definitivo só quando todos os grupos do recorte estão consolidados
+  const S=R.status||{};
+  h+=S.definitivo?'<div class="card" style="border:2px solid var(--pos);background:color-mix(in srgb,var(--pos) 10%,var(--card))"><b class="pos" style="font-size:17px">CÁLCULO DEFINITIVO</b><br><span class="small">Lançamentos consolidados: câmbio congelado na consolidação ('+esc(S.consolidados.join(', '))+').</span></div>'
+    :'<div class="card" style="border:2px solid var(--neg);background:color-mix(in srgb,var(--neg) 10%,var(--card))"><b class="neg" style="font-size:17px">CÁLCULO PROVISÓRIO</b><br><span class="small">Os lançamentos'+(S.provisorios&&S.provisorios.length?' de '+esc(S.provisorios.join(', ')):'')+' ainda não foram consolidados: os valores usam o câmbio do momento e vão mudar até a consolidação.'+
+      (S.desatualizados&&S.desatualizados.length?' A consolidação de '+esc(S.desatualizados.join(', '))+' ficou desatualizada porque houve lançamentos ou alterações depois dela.':'')+(S.ignorados&&S.ignorados.length?' '+esc(S.ignorados.join(', '))+(S.ignorados.length>1?' estão consolidados':' está consolidado')+', mas como o relatório inclui lançamentos não consolidados, todos os valores usam o câmbio corrente.':'')+'</span></div>';
+  if(R.recalculado)h+='<p class="small mute">Relatório guardado em '+hora(R.recalculado)+' e recalculado agora com o câmbio corrente, por ser provisório.</p>';
+  // 1. câmbio
+  h+='<h2>1. Câmbio de conversão</h2><p class="small">Quanto custa, em '+T+', cada unidade da moeda comprada no Wise, já com as tarifas e os impostos (câmbio efetivo, como o VET do app do Wise). Câmbio efetivo = câmbio comercial do Wise (ou do ExchangeRate-API, se o Wise não tiver a moeda) acrescido das tarifas e impostos do Wise na compra com Pix, conforme os prints do app do Wise; moedas sem print usam a média ('+pct(R.pctMedia)+').</p>';
+  const tabela=(cb,ms)=>'<div class="rolar"><table class="tab"><thead><tr><th>Moeda</th><th>Comercial</th><th>Tarifas e impostos</th><th>Câmbio efetivo</th></tr></thead><tbody>'+
+    ms.map(m=>{const c=cb[m]||{};return'<tr><td><b>'+m+'</b><br><span class="small mute">'+esc(nomeMoeda(m))+'</span></td><td>'+tx(c.comercial)+'<br><span class="small mute">'+esc(c.fonte||'')+(c.hora?' · '+hora(c.hora):'')+'</span></td><td>'+
+      (c.tarifaPct!=null?pct(c.tarifaPct)+(c.tarifa!=null&&c.custo?'<br><span class="small mute">'+fmt(c.tarifa,T)+' sobre '+fmt(c.custo,T)+'</span>':''):'–')+'</td><td><b>'+(c.vet?'1 '+m+' = '+tx(c.vet)+' '+T:'–')+'</b>'+(c.erroWise&&c.fonte!=='Wise'?'<br><span class="small neg">Wise: '+esc(c.erroWise)+'</span>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+  if(!R.bases.length)h+='<p class="small mute">Todos os saldos já estão em '+T+'.</p>';
+  for(const bs of R.bases){if(!bs.moedas.length)continue;
+    h+='<h3 style="font-size:16px;margin-top:14px">'+esc(bs.titulo)+'</h3><p class="small mute" style="margin:0 0 6px">'+(bs.tipo==='consolidado'?'Congelado em '+hora(bs.em)+(bs.por?' por '+esc(bs.por.nome||bs.por.email||''):'')+'.':'Cotado em '+hora(bs.em)+'; muda até a consolidação.')+'</p>'+tabela(bs.cambio,bs.moedas)}
+  if(R.foraDoPlano.length)h+='<p class="aviso">Sem cotação para '+R.foraDoPlano.join(', ')+': esses saldos ficam fora dos totais e do plano de pagamento.</p>';
+  if(!R.linhas.length)return h+'<div class="card mute">Ninguém tem saldo em aberto neste recorte.</div>'+botoesRel(guardado);
+  // 2. a receber e a pagar
+  h+='<h2>2. A receber e a pagar</h2><p class="small">Saldo de cada pessoa em cada moeda e o valor convertido em '+T+' pelo câmbio efetivo acima.</p>';
+  const resumo=[];
+  for(const p of R.pessoas){const ls=R.linhas.filter(l=>l.p===p.id);if(!ls.length)continue;
+    const rec=ls.filter(l=>l.saldo>0),pag=ls.filter(l=>l.saldo<0);
+    const tr=rec.reduce((a,l)=>a+(l.conv||0),0),tp=pag.reduce((a,l)=>a+(l.conv||0),0);resumo.push({p,tr,tp});
+    const bloco=(tit,arr,tot)=>arr.length?'<tr><th colspan="3" style="text-align:left;padding-top:10px">'+tit+'</th></tr>'+arr.map(l=>'<tr><td>'+l.moeda+'</td><td>'+sinal(Math.abs(l.saldo)*(l.saldo<0?-1:1),l.moeda)+'</td><td>'+sinal(l.conv,T)+'</td></tr>').join('')+'<tr><td colspan="2"><b>Total '+tit.toLowerCase()+'</b></td><td><b>'+sinal(tot,T)+'</b></td></tr>':'';
+    h+='<h3 style="font-size:17px;margin-top:18px">'+esc(p.nome)+'</h3><div class="rolar"><table class="tab"><thead><tr><th>Moeda</th><th>Na moeda</th><th>Em '+T+'</th></tr></thead><tbody>'+
+      bloco('A receber',rec,tr)+bloco('A pagar',pag,tp)+'</tbody><tfoot><tr><td colspan="2">Saldo final</td><td>'+sinal(tr+tp,T)+'</td></tr></tfoot></table></div>'}
+  if(resumo.length>1)h+='<h3 style="font-size:17px;margin-top:18px">Resumo</h3><div class="rolar"><table class="tab"><thead><tr><th>Pessoa</th><th>A receber</th><th>A pagar</th><th>Saldo</th></tr></thead><tbody>'+
+    resumo.map(x=>'<tr><td>'+esc(x.p.nome)+'</td><td>'+sinal(x.tr,T)+'</td><td>'+sinal(x.tp,T)+'</td><td><b>'+sinal(x.tr+x.tp,T)+'</b></td></tr>').join('')+'</tbody></table></div>';
+  // 3. plano de pagamento (última página na impressão)
+  const pixDe=x=>'Pix de '+x.paraNome;
+  h+='<div class="quebra"><h2>3. Proposta de pagamento</h2><p class="small">O menor número de pagamentos que zera as contas'+(R.pessoas.length===1?' (aqui, só os que envolvem '+esc(R.pessoas[0].nome)+')':'')+'. '+
+    (R.proprias&&R.proprias.length?(R.proprias.length>1?'As moedas '+R.proprias.join(', ')+' são acertadas nelas mesmas':'A moeda '+R.proprias[0]+' é acertada nela mesma')+' (sem conversão); as demais, convertidas, são acertadas em '+T+'. ':'Todos os saldos, convertidos, são acertados em '+T+'. ')+'Os valores convertidos dependem do câmbio do momento.</p>';
+  const grupos=[...new Set(R.plano.map(x=>x.moeda))].sort((a,b)=>a===T?1:b===T?-1:a.localeCompare(b));
+  if(!R.plano.length)h+='<div class="card mute">Nada a pagar.</div>';
+  for(const m of grupos){const ps=R.plano.filter(x=>x.moeda===m);
+    h+='<h3 style="font-size:16px;margin-top:16px">'+(m===T?'Em '+T+(R.proprias&&R.proprias.length?' (moedas convertidas)':''):'Em '+m+' (sem conversão)')+'</h3>';
+    // cada devedor aparece uma vez; abaixo, a quem paga
+    const devs=[...new Set(ps.map(x=>x.de))];
+    for(const d of devs){const dp=ps.filter(x=>x.de===d),tot=dp.reduce((a,x)=>a+x.valor,0);
+      h+='<div class="lista"><div class="item" style="background:var(--brand2)"><span class="t"><b>'+esc(dp[0].deNome)+' paga</b></span>'+(dp.length>1?'<span class="v"><b class="n">'+fmt(tot,m)+'</b></span>':'')+'</div>'+
+        dp.map(x=>'<div class="item" style="align-items:flex-start"><span class="t"><b style="font-weight:500">a '+esc(x.paraNome)+'</b>'+
+          (m===T?(x.pix?'<small>'+esc(pixDe(x))+': <b class="n" style="color:var(--ink)">'+esc(x.pix)+'</b> <button class="btn sm alt semimp" style="min-height:30px;padding:2px 10px" data-a="copiarPix" data-pix="'+esc(x.pix)+'">Copiar</button></small>':'<small>'+esc(pixDe(x))+' não cadastrado</small>')
+            :'<small>'+(x.email?'Pelo Wise, para '+esc(x.email):'Na própria moeda (Wise, conta ou espécie)')+'</small>')+
+          '</span><span class="v"><b class="n">'+fmt(x.valor,m)+'</b></span></div>').join('')+'</div>'}}
+  h+='</div>';
+  return h+botoesRel(guardado)}
+function botoesRel(guardado){return'<div class="acoes semimp"><button class="btn" data-ra="imprimir">Imprimir ou salvar PDF</button><button class="btn alt" data-ra="csv">Exportar CSV</button>'+(guardado?'<button class="btn del" data-ra="apagar">Apagar</button>':'<button class="btn alt" data-ra="guardar">Guardar relatório</button>')+'</div>'}
+function ligarRelatorio(R,i){
+  $('#relRes').querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{const a=b.dataset.ra;
+    if(a==='imprimir')window.print();
+    else if(a==='csv'){const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"',n=c=>c==null?'':(c/100).toFixed(2).replace('.',','),t=v=>v==null?'':String(+v.toFixed(8)).replace('.',',');
+      const ls=[q(R.status&&R.status.definitivo?'CÁLCULO DEFINITIVO':'CÁLCULO PROVISÓRIO')+';'+q('Emitido por '+(R.emissor?R.emissor.nome:'')+' em '+new Date(R.em).toLocaleString('pt-BR')),'',['Base','Moeda','Comercial ('+R.moeda+')','Tarifas e impostos (%)','Câmbio efetivo ('+R.moeda+')','Fonte','Data e hora'].map(q).join(';')];
+      for(const bs of R.bases)for(const m of bs.moedas){const c=bs.cambio[m]||{};ls.push([bs.titulo,m,t(c.comercial),c.tarifaPct!=null?(c.tarifaPct*100).toFixed(3).replace('.',','):'',t(c.vet),c.fonte,new Date(bs.tipo==='consolidado'?bs.em:(c.hora||bs.em)).toLocaleString('pt-BR')].map(q).join(';'))}
+      ls.push('');ls.push(['Pessoa','Moeda','Saldo na moeda','Em '+R.moeda].map(q).join(';'));
+      for(const l of R.linhas)ls.push([l.nome,l.moeda,n(l.saldo),n(l.conv)].map(q).join(';'));
+      ls.push('');ls.push(['Paga','Recebe','Moeda','Valor','Pix de quem recebe'].map(q).join(';'));
+      for(const x of R.plano)ls.push([x.deNome,x.paraNome,x.moeda||R.moeda,n(x.valor),x.pix].map(q).join(';'));
+      const bl=new Blob(['﻿'+ls.join('\r\n')],{type:'text/csv;charset=utf-8'});const a2=document.createElement('a');a2.href=URL.createObjectURL(bl);a2.download='splitapp-relatorio.csv';document.body.append(a2);a2.click();a2.remove()}
+    else if(a==='guardar'){D.relatorios=D.relatorios||[];D.relatorios.unshift(R);if(D.relatorios.length>30)D.relatorios.length=30;log('Relatório guardado: '+R.titulo);salvar();b.disabled=true;b.textContent='Guardado'}
+    else if(a==='apagar'&&i!=null){if(!confirm('Apagar este relatório guardado?'))return;D.relatorios.splice(i,1);salvar();render()}})}
+
+/* ------------------------------ consolidar lançamentos ------------------------------ */
+// Só quem criou o grupo ou o dono: obtém o câmbio de cada moeda e o congela (com data e hora) para o cálculo definitivo
+function formConsolidar(gid){
+  const g=grupo(gid);if(!g||!pode.configGrupo(g))return;
+  const c=g.consolidacao,ok=consolidacaoValida(g),hora=t=>new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  const tab=(cb,T)=>{const ms=Object.keys(cb).filter(m=>m!==T).sort();return ms.length?'<div class="rolar"><table class="tab"><thead><tr><th>Moeda</th><th>Comercial</th><th>Tarifas</th><th>Câmbio efetivo</th></tr></thead><tbody>'+
+    ms.map(m=>{const x=cb[m];return'<tr><td>'+m+'</td><td>'+(x.comercial?fmtTaxa(+x.comercial.toFixed(6)):'–')+'<br><span class="small mute">'+esc(x.fonte||'')+'</span></td><td>'+(x.tarifaPct!=null?fmtPct(x.tarifaPct):'–')+'</td><td><b>'+(x.vet?fmtTaxa(+x.vet.toFixed(6))+' '+T:'–')+'</b></td></tr>'}).join('')+'</tbody></table></div>':'<p class="small mute">Todos os saldos estão na moeda de consolidação.</p>'};
+  abrir('Consolidar lançamentos',
+    '<p>A consolidação obtém agora o câmbio de cada moeda do grupo (Wise em tempo real mais as tarifas e impostos dos prints) e o <b>congela</b>, com data e hora. A partir daí, os relatórios deste grupo usam esse câmbio e saem como <b>definitivos</b>.</p>'+
+    '<p class="small mute">Se depois alguém lançar, alterar ou excluir algo no grupo, a consolidação fica desatualizada e os relatórios voltam a ser provisórios até consolidar de novo.</p>'+
+    (c?'<div class="card"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Consolidado':'Consolidação desatualizada')+'</b> em '+hora(c.em)+(c.por?' por '+esc(c.por.nome||c.por.email||''):'')+' · em '+c.moeda+tab(c.cambio||{},c.moeda)+'</div>':'')+
+    '<label for="kMoeda">Consolidar em</label><select id="kMoeda">'+opcoesMoeda((c&&c.moeda)||D.cfg.moeda||'BRL',moedasUsadas())+'</select><div id="kRes"></div><p class="erro" id="kErro" role="alert"></p>',
+    (c&&ADMIN?'<button class="btn del" id="kDesf">Reabrir saldo calculado</button><span class="sp"></span>':'')+'<button class="btn alt" data-a="fechar">'+(c&&ok&&!ADMIN?'Fechar':'Cancelar')+'</button>'+(c&&ok&&!ADMIN?'':'<button class="btn" id="kOk">'+(c?'Consolidar de novo':'Obter câmbio e consolidar')+'</button>'));
+  if($('#kOk'))$('#kOk').onclick=async()=>{const b=$('#kOk'),T=$('#kMoeda').value;b.disabled=true;b.textContent='Consultando o Wise…';$('#kErro').textContent='';
+    try{const st=calc().ctx[gid],volume={},ms=new Set();
+      for(const p in st.liq)for(const m in st.liq[p]){const v=st.liq[p][m];if(!v)continue;ms.add(m);if(m!==T&&v>0)volume[m]=(volume[m]||0)+v}
+      const cambio=await cotarCambio([...ms],T,volume);
+      const falta=Object.keys(cambio).filter(m=>!cambio[m].vet);
+      if(falta.length)throw new Error('sem cotação para '+falta.join(', ')+'. Tente de novo em instantes');
+      const quem=(D.meuPerfil&&D.meuPerfil.nome&&D.meuPerfil.nome!=='Você')?D.meuPerfil.nome:(REM.email||'');
+      g.consolidacao={em:Date.now(),por:{nome:quem,email:REM.email||''},moeda:T,cambio,assinatura:assinaturaGrupo(gid),lancamentos:D.regs.filter(r=>r.grupo===gid&&!r.excluido).length};
+      log('Lançamentos de '+g.nome+' consolidados em '+T+' (câmbio congelado: '+Object.keys(cambio).filter(m=>m!==T).map(m=>m+' '+fmtTaxa(+cambio[m].vet.toFixed(6))).join(', ')+')');
+      salvar();fechar();render()}
+    catch(e){$('#kErro').textContent='Não consegui consolidar: '+(e.message||'erro')+'.';b.disabled=false;b.textContent=c?'Consolidar de novo':'Obter câmbio e consolidar'}};
+  if($('#kDesf'))$('#kDesf').onclick=()=>reabrirSaldo(gid)}
+// só o administrador: desfaz a consolidação; o câmbio congelado fica no histórico e os relatórios voltam a ser provisórios
+function reabrirSaldo(gid){const g=grupo(gid);if(!ADMIN||!g||!g.consolidacao)return;
+  if(!confirm('Reabrir o saldo calculado de '+g.nome+'? O câmbio congelado deixa de valer e os relatórios voltam a ser provisórios, com o câmbio corrente.'))return;
+  const c=g.consolidacao;g.consolidacoesAnteriores=(g.consolidacoesAnteriores||[]).concat([{...c,reaberta:Date.now()}]).slice(-10);delete g.consolidacao;
+  log('Saldo calculado reaberto: '+g.nome+' (consolidação de '+new Date(c.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' em '+c.moeda+')');salvar();fechar();render()}
+
+/* ------------------------------ detalhe do lançamento ------------------------------ */
+function verReg(id){
+  const r=D.regs.find(x=>x.id===id);if(!r){return}
+  const g=r.grupo?grupo(r.grupo):null;let h='';
+  if(r.tipo==='desp'){const e=efetivo(r);
+    h+='<div style="display:flex;gap:12px;align-items:center">'+icCat(r.cat)+'<div><b style="font-size:20px">'+esc(r.desc)+'</b><br><span class="n" style="font-size:24px;font-weight:800">'+fmt(r.valor,r.moeda)+'</span></div></div>';
+    h+='<p class="small mute" style="margin-top:8px">'+dataBR(r.data)+' · '+catInfo(r.cat)[1]+' · '+(g?esc(g.nome):'sem grupo')+(r.rep?' · repete ('+r.rep+'), próxima em '+dataBR(r.repProx):'')+'</p>';
+    if(r.conv)h+='<div class="conv"><b>Convertida para '+r.conv.para+': <span class="n">'+fmt(e.total,e.moeda)+'</span></b><br><span class="small n">1 '+r.moeda+' = '+fmtTaxa(r.conv.taxa)+' '+r.conv.para+' · origem: '+esc(r.conv.origem||'manual')+(r.conv.detalhe?'<br>'+esc(r.conv.detalhe):'')+'</span>'+(r.conv.img?'<br><button class="btn sm alt" style="margin-top:6px" data-a="verImg" data-id="'+r.conv.img+'" data-volta="'+r.id+'">Ver print da conversão</button>':'')+'</div>';
+    h+='<h3>Pagou</h3>'+Object.entries(e.pag).map(([k,v])=>'<div class="linha">'+avatar(k)+'<span class="nm">'+esc(nome(k))+'</span><b class="n">'+fmt(v,e.moeda)+'</b></div>').join('');
+    h+='<h3>Parte de cada um</h3>'+Object.entries(e.part).map(([k,v])=>'<div class="linha">'+avatar(k)+'<span class="nm">'+esc(nome(k))+'</span><span class="n">'+fmt(v,e.moeda)+'</span></div>').join('');
+    if(r.div)h+='<p class="small mute">Divisão: '+({igual:'igualmente',exato:'por valores',pct:'por percentual',cotas:'por cotas',ajuste:'igual com ajustes'}[r.div.modo])+'</p>'}
+  else if(r.tipo==='pag'){const e=efetivo(r);h+='<b style="font-size:20px">'+esc(nome(r.de))+' pagou '+esc(nomeObj(r.para))+'</b><br><span class="n" style="font-size:24px;font-weight:800">'+fmt(r.valor,r.moeda)+'</span><p class="small mute">'+dataBR(r.data)+' · '+(g?esc(g.nome):'sem grupo')+'</p>'+(r.conv?'<div class="conv"><b>Convertido: <span class="n">'+fmt(e.valor,e.moeda)+'</span></b><br><span class="small n">1 '+r.moeda+' = '+fmtTaxa(r.conv.taxa)+' '+r.conv.para+' · origem: '+esc(r.conv.origem||'manual')+'</span></div>':'')}
+  else if(r.tipo==='saldo')h+='<b style="font-size:20px">'+esc(nome(r.de))+' devia a '+esc(nomeObj(r.para))+'</b><br><span class="n" style="font-size:24px;font-weight:800">'+fmt(r.valor,r.moeda)+'</span><p class="small mute">Saldo importado'+(r.origem?' do '+esc(r.origem):'')+' em '+dataBR(r.data)+(g?' · '+esc(g.nome):'')+'.'+(r.lote?' <button class="btn sm alt" data-a="verLote" data-lote="'+r.lote+'">Ver a importação inteira</button>':'')+'</p>';
+  else h+='<b>Conversão de saldos</b><p>'+(g?esc(g.nome)+': ':'')+'dívidas em '+r.de+' convertidas para '+r.para+' em '+dataBR(r.data)+'.</p><p class="n">1 '+r.de+' = '+fmtTaxa(r.taxa)+' '+r.para+(r.origem?' · origem: '+esc(r.origem):'')+'</p>';
+  if(r.anexo)h+='<div class="acoes"><button class="btn sm alt" data-a="verAnexo" data-id="'+r.id+'">Ver comprovante</button></div>';
+  if(r.nota)h+='<h3>Observação</h3><p>'+esc(r.nota)+'</p>';
+  h+='<h3>Comentários</h3>'+((r.coments||[]).map(c=>'<div class="coment">'+esc(c.txt)+'<br><span class="mute small">'+new Date(c.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'</span></div>').join('')||'<p class="small mute">Nenhum.</p>')+
+    '<div class="l3"><input id="cTxt" placeholder="Escrever comentário" autocomplete="off"><button class="btn alt" id="cOk" type="button">Enviar</button></div>';
+  if(r.excluido)h='<p class="aviso">Este lançamento foi excluído e não conta nos saldos.</p>'+h;
+  abrir(r.tipo==='desp'?'Despesa':r.tipo==='pag'?'Pagamento':r.tipo==='saldo'?'Saldo importado':'Conversão',h,
+    r.excluido?'<button class="btn" id="rRest">Restaurar</button>':'<button class="btn del" id="rDel">Excluir</button><span class="sp"></span>'+(r.tipo==='desp'?'<button class="btn" id="rEd">Editar</button>':'<button class="btn alt" data-a="fechar">Fechar</button>'));
+  const envia=()=>{const t=$('#cTxt').value.trim();if(!t)return;r.coments=r.coments||[];r.coments.push({txt:t,em:Date.now()});salvar();verReg(id)};
+  $('#cOk').onclick=envia;$('#cTxt').onkeydown=e=>{if(e.key==='Enter')envia()};
+  const tit=r.tipo==='desp'?r.desc:r.tipo==='pag'?'pagamento de '+nome(r.de):r.tipo==='saldo'?'saldo importado ('+nome(r.de)+' → '+nome(r.para)+')':'conversão de saldos';
+  if($('#rDel'))$('#rDel').onclick=()=>{if(!confirm('Excluir este lançamento? Ele pode ser restaurado depois.'))return;r.excluido=true;log('Excluído: '+tit,r.id);salvar();fechar();render()};
+  if($('#rRest'))$('#rRest').onclick=()=>{delete r.excluido;log('Restaurado: '+tit,r.id);salvar();fechar();render()};
+  if($('#rEd'))$('#rEd').onclick=()=>formDespesa(r)}
+
+/* ------------------------------ exportar ------------------------------ */
+function exportar(gid){
+  const g=grupo(gid),regs=D.regs.filter(r=>r.grupo===gid&&!r.excluido).sort((a,b)=>(a.data||'').localeCompare(b.data||''));
+  const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"',n=c=>((c||0)/100).toFixed(2).replace('.',',');
+  const cab=['Data','Tipo','Descrição','Categoria','Valor','Moeda','Taxa','Valor convertido','Moeda do saldo','Pagou',...g.membros.map(m=>'Parte de '+nome(m))];
+  const linhas=[cab.map(q).join(';')];
+  for(const r of regs){if(r.tipo==='saldo'){linhas.push([r.data,'saldo importado',nome(r.de)+' → '+nome(r.para),'',n(r.valor),r.moeda,'','',r.moeda,'',...g.membros.map(()=>'')].map(q).join(';'));continue}
+    if(r.tipo==='conv'){linhas.push([r.data,'conversão','Saldos '+r.de+' → '+r.para,'','',r.de,fmtTaxa(r.taxa),'',r.para,''].map(q).join(';'));continue}
+    const e=efetivo(r);
+    if(r.tipo==='pag'){linhas.push([r.data,'pagamento',nome(r.de)+' → '+nome(r.para),'',n(r.valor),r.moeda,r.conv?fmtTaxa(r.conv.taxa):'',r.conv?n(e.valor):'',e.moeda,nome(r.de),...g.membros.map(()=>'')].map(q).join(';'));continue}
+    linhas.push([r.data,'despesa',r.desc,catInfo(r.cat)[1],n(r.valor),r.moeda,r.conv?fmtTaxa(r.conv.taxa):'',r.conv?n(e.total):'',e.moeda,Object.keys(r.pag).map(nome).join(' + '),...g.membros.map(m=>e.part[m]?n(e.part[m]):'')].map(q).join(';'))}
+  const b=new Blob(['﻿'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='splitapp-'+g.nome.replace(/[^\w\-]+/g,'-').toLowerCase()+'.csv';document.body.append(a);a.click();a.remove()}
+
+/* ------------------------------ ações ------------------------------ */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,ds=b.dataset;
+  if(a==='fechar')fechar();
+  else if(a==='novoGrupo')formGrupo();
+  else if(a==='novaPessoa'){if(ds.g){const g=grupo(ds.g);formPessoa(null,id=>{if(!g.membros.includes(id))g.membros.push(id);salvar();render()},ds.g)}else formPessoa()}
+  else if(a==='editarPessoa')formPessoa(pessoa(ds.id));
+  else if(a==='novaDesp')formDespesa(null,ds.g||null,ds.p||null);
+  else if(a==='acertar')formAcerto({g:ds.g,p:ds.p,de:ds.de,para:ds.para,v:ds.v?+ds.v:null,m:ds.m});
+  else if(a==='converterGrupo')formConverterGrupo(ds.g);
+  else if(a==='importarSw')formImportarSw(ds.g||null);
+  else if(a==='verLote')verLote(ds.lote);
+  else if(a==='verAnexo'){const r=D.regs.find(x=>x.id===ds.id);if(r&&r.anexo)verAnexo(r.anexo,()=>verReg(r.id))}
+  else if(a==='consolidar')formConsolidar(ds.g);
+  else if(a==='reabrir')reabrirSaldo(ds.g);
+  else if(a==='copiarPix'){const t=ds.pix;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copiado'},()=>{prompt('Copie a chave Pix:',t)})}
+  else if(a==='verImg')verImagem(ds.id,ds.volta?()=>verReg(ds.volta):null);
+  else if(a==='verReg')verReg(ds.id);
+  else if(a==='aba')location.hash='#/g/'+ds.g+'/'+ds.aba;
+  else if(a==='exportar')exportar(ds.g);
+  else if(a==='arquivar'){const g=grupo(ds.g);g.arquivado=!g.arquivado;log('Grupo '+(g.arquivado?'arquivado':'desarquivado')+': '+g.nome);salvar();render()}
+  else if(a==='salvarGrupo'){const g=grupo(ds.g),n=$('#cgNome').value.trim();if(!n){$('#cgErro').textContent='Informe o nome.';return}
+    const novos=[...document.querySelectorAll('#cgMembros .chip')].filter(c=>c.getAttribute('aria-pressed')==='true').map(c=>c.dataset.id);
+    const st=calc().ctx[g.id];const usados=new Set();D.regs.filter(r=>r.grupo===g.id&&!r.excluido).forEach(r=>{if(r.tipo==='desp'){Object.keys(r.pag).forEach(x=>usados.add(x));Object.keys(r.part).forEach(x=>usados.add(x))}else if(r.tipo==='pag'||r.tipo==='saldo'){usados.add(r.de);usados.add(r.para)}});
+    const tirados=g.membros.filter(m=>!novos.includes(m)&&usados.has(m));if(tirados.length){$('#cgErro').textContent=tirados.map(nome).join(', ')+' tem lançamentos no grupo e não pode sair.';return}
+    Object.assign(g,{nome:n,moeda:$('#cgMoeda').value,tipo:$('#cgTipo').value,simplificar:$('#cgSimp').checked,membros:novos});log('Grupo atualizado: '+n);salvar();render()}
+});
+document.addEventListener('click',e=>{const c=e.target.closest('#cgMembros .chip');if(!c||c.disabled)return;c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')});
+window.SplitAppIniciar=iniciar;
+</script>
+
+<script type="module">
+// Acesso: login Google (Neon Auth do projeto Neon "diztudo"). Entra o dono (kovags@gmail.com) e quem estiver cadastrado
+// como pessoa com o mesmo e-mail. Os dados ficam em tabelas com RLS (splitapp_pessoas, _grupos, _regs, _lotes, _ativ,
+// _imagens): cada pessoa recebe do banco só os grupos de que participa; o histórico (splitapp_ativ) só o dono lê.
+// Preferências de cada usuário (moeda, relatórios guardados) ficam na linha dele em public.splitapp.
+const DB='https://ep-little-poetry-b6g84hgd.c-2.sa-east-1.aws.neon.tech/neondb';
+const DONO='kovags@gmail.com';
+const $=id=>document.getElementById(id);
+const gmsg=$('gateMsg'),gbtn=$('entrar');
+const st=t=>{$('salvo').textContent=t};
+const TABS={pessoas:'splitapp_pessoas',grupos:'splitapp_grupos',regs:'splitapp_regs',lotes:'splitapp_lotes'};
+const envolvidos=r=>r.tipo==='desp'?[...new Set([...Object.keys(r.pag||{}),...Object.keys(r.part||{})])]:(r.tipo==='pag'||r.tipo==='saldo')?[r.de,r.para]:[];
+function linhas(D){
+  const ps=[...D.pessoas,...(D.meuPerfil?[D.meuPerfil]:[])];
+  return{pessoas:ps.map(p=>[p.id,{id:p.id,nome:p.nome,email:(p.email||'').trim().toLowerCase()||null,pix:(p.pix||'').trim()||null,dados:p}]),
+    grupos:D.grupos.map(g=>[g.id,{id:g.id,membros:g.membros,dados:g}]),
+    regs:D.regs.map(r=>[r.id,{id:r.id,grupo:r.grupo||null,envolvidos:envolvidos(r),dados:r}]),
+    lotes:Object.entries(D.lotes||{}).map(([id,L])=>[id,{id,grupo:L.grupo||null,dados:L}])}}
+// sincronização por item: só o que mudou vai para o banco, na ordem pessoas → grupos → lançamentos → importações
+function motor(db,ini){
+  const base={},enviados=new WeakSet();let D=null,tm=null,salvando=Promise.resolve(),pend=false;
+  const marcarBase=()=>{const L=linhas(D);for(const t in L){base[t]={};for(const[id,row]of L[t])base[t][id]=JSON.stringify(row)}base.prefs=JSON.stringify({cfg:D.cfg,relatorios:D.relatorios||[]});D.ativ.forEach(a=>enviados.add(a))};
+  function montar(c){
+    const meu=c.pessoas.find(p=>(p.email||'').toLowerCase()===ini.email)||(ini.admin?{id:'eu',nome:'Diego Kovags',email:DONO,dados:{}}:null);
+    const pess=c.pessoas.map(p=>Object.assign({},p.dados||{},{id:p.id,nome:p.nome,email:p.email||'',pix:p.pix||''}));
+    D={v:2,meuPerfil:meu?Object.assign({},meu.dados||{},{id:meu.id,nome:meu.nome,email:meu.email||'',pix:meu.pix||''}):null,
+      pessoas:pess.filter(p=>!meu||p.id!==meu.id),grupos:c.grupos.map(g=>Object.assign({},g.dados,{id:g.id,membros:g.membros})),
+      regs:c.regs.map(r=>r.dados),lotes:Object.fromEntries(c.lotes.map(l=>[l.id,l.dados])),
+      ativ:c.ativ.map(a=>({em:Date.parse(a.em),txt:a.txt,ref:a.ref})).sort((a,b)=>b.em-a.em),
+      cfg:Object.assign({moeda:'BRL'},(c.prefs&&c.prefs.cfg)||{}),relatorios:(c.prefs&&c.prefs.relatorios)||[]};
+    marcarBase();return D}
+  async function enviar(){if(!D)return;pend=false;let falhou=false;st('salvando…');
+    const L=linhas(D);
+    for(const t of['pessoas','grupos','regs','lotes']){const atual=new Set();
+      for(const[id,row]of L[t]){atual.add(id);const js=JSON.stringify(row);if(base[t][id]===js)continue;
+        const ok=base[t][id]===undefined?await db.inserir(TABS[t],row):await db.atualizar(TABS[t],id,row);if(ok)base[t][id]=js;else falhou=true}
+      if(t==='pessoas'&&ini.admin)for(const id of Object.keys(base[t]))if(!atual.has(id)){if(await db.apagar(TABS[t],id))delete base[t][id];else falhou=true}}
+    const novos=D.ativ.filter(a=>!enviados.has(a));
+    if(novos.length){if(await db.inserir('splitapp_ativ',novos.slice().reverse().map(a=>({txt:a.txt,ref:a.ref||null,em:new Date(a.em).toISOString(),quem:ini.uid}))))novos.forEach(a=>enviados.add(a));else falhou=true}
+    const pf=JSON.stringify({cfg:D.cfg,relatorios:D.relatorios||[]});if(pf!==base.prefs){if(await db.prefs(JSON.parse(pf)))base.prefs=pf;else falhou=true}
+    if(falhou){st('falha ao salvar, tentando de novo');clearTimeout(tm);tm=setTimeout(flush,5000)}else st(ini.local?'salvo (local)':'salvo')}
+  function flush(){clearTimeout(tm);return salvando=salvando.then(enviar,enviar)}
+  return{montar,flush,pendente:()=>pend,
+    salvar(){pend=true;st('alterado');clearTimeout(tm);tm=setTimeout(flush,1200)},
+    async recarregar(){await flush();return montar(await db.carregar())}}}
+function abrirApp(db,ini,c){
+  const m=motor(db,ini);const dados=m.montar(c);
+  window.REMOTO={dados,email:ini.email,admin:ini.admin,uid:ini.uid,eu:dados.meuPerfil?dados.meuPerfil.id:'eu',local:!!ini.local,
+    flush:m.flush,salvar:()=>m.salvar(),pendente:m.pendente,recarregar:m.recarregar,
+    salvarImagem:im=>db.salvarImagem(im),lerImagem:id=>db.lerImagem(id)};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')m.flush();else if(window.SplitAppAtualizar&&!m.pendente())window.SplitAppAtualizar()});
+  window.addEventListener('beforeunload',e=>{if(m.pendente()){m.flush();e.preventDefault()}});
+  $('gate').hidden=true;$('app').hidden=false;window.SplitAppIniciar(window.REMOTO)}
+
+// modo local, só para teste em localhost: tabelas no navegador e as mesmas regras de leitura do banco (?local=1&email=...)
+if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('local')){
+  const email=(new URLSearchParams(location.search).get('email')||DONO).toLowerCase(),uid='u_'+email,admin=email===DONO;
+  const T=t=>{try{return JSON.parse(localStorage.getItem('sa_'+t)||'[]')}catch(e){return[]}},G=(t,v)=>localStorage.setItem('sa_'+t,JSON.stringify(v));
+  const db={
+    async carregar(){const P=T('splitapp_pessoas'),Gs=T('splitapp_grupos'),R=T('splitapp_regs'),Lt=T('splitapp_lotes');
+      const eu=(P.find(p=>(p.email||'')===email)||{}).id;
+      const veG=g=>admin||g.membros.includes(eu),gv=new Set(Gs.filter(veG).map(g=>g.id));
+      const veR=r=>r.grupo?gv.has(r.grupo):(admin||r.envolvidos.includes(eu));
+      const veP=p=>admin||p.id===eu||Gs.some(g=>g.membros.includes(eu)&&g.membros.includes(p.id))||R.some(r=>!r.grupo&&r.envolvidos.includes(eu)&&r.envolvidos.includes(p.id))||p.criado_por===uid;
+      return{pessoas:P.filter(veP),grupos:Gs.filter(veG),regs:R.filter(veR),lotes:Lt.filter(l=>l.grupo?gv.has(l.grupo):admin),ativ:admin?T('splitapp_ativ'):[],prefs:JSON.parse(localStorage.getItem('sa_prefs_'+email)||'null')}},
+    async inserir(t,rows){const a=T(t);for(const r of[].concat(rows))a.push(Object.assign({criado_por:uid},r));G(t,a);return true},
+    async atualizar(t,id,row){const a=T(t),i=a.findIndex(x=>x.id===id);if(i<0)return false;a[i]=Object.assign(a[i],row);G(t,a);return true},
+    async apagar(t,id){G(t,T(t).filter(x=>x.id!==id));return true},
+    async prefs(o){localStorage.setItem('sa_prefs_'+email,JSON.stringify(o));return true},
+    async salvarImagem(im){const id='img'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);localStorage.setItem('splitapp_img_'+id,im.dados);return id},
+    async lerImagem(id){const d=localStorage.getItem('splitapp_img_'+id);if(!d)throw new Error('não achei');return d}};
+  const c=await db.carregar();
+  if(!admin&&!c.pessoas.some(p=>p.email===email)){gmsg.textContent='A conta '+email+' não tem acesso.'}
+  else{$('sair').hidden=true;abrirApp(db,{email,uid,admin,local:true},c)}
+}else{
+function pedirLogin(txt){gmsg.textContent=txt;gbtn.hidden=false;gbtn.disabled=false}
+let mod;
+try{mod=await import('https://esm.sh/@neon/neon-js@0.10.2')}catch(e){try{mod=await import('https://esm.sh/@neondatabase/neon-js')}catch(e2){gmsg.textContent='Não foi possível carregar o login. Recarregue a página.';throw e2}}
+const client=mod.createClient(DB);
+const aqui=location.origin+location.pathname;
+gbtn.addEventListener('click',async()=>{gbtn.disabled=true;gmsg.textContent='Abrindo o Google…';
+  try{const r=await client.auth.signIn.social({provider:'google',callbackURL:aqui});if(r&&r.error)throw r.error}catch(e){pedirLogin('Não foi possível iniciar o login. Tente de novo.')}});
+$('sair').addEventListener('click',async()=>{try{await window.REMOTO.flush()}catch(e){}await client.auth.signOut();location.replace(aqui)});
+let sessao=null;
+try{const r=await client.auth.getSession();sessao=r&&r.data&&r.data.session?r.data:null}catch(e){}
+if(!sessao){pedirLogin('Acesso restrito. Entre com a sua conta Google.')}
+else{
+  const email=String(sessao.user&&sessao.user.email||'').toLowerCase(),uid=String(sessao.user&&sessao.user.id||''),admin=email===DONO;
+  const tudo=async(t,cols)=>{const r=await client.from(t).select(cols||'*');if(r.error)throw r.error;return r.data||[]};
+  const db={
+    async carregar(){const[pessoas,grupos,regs,lotes,ativ]=await Promise.all([tudo('splitapp_pessoas','id,nome,email,pix,dados'),tudo('splitapp_grupos','id,membros,dados'),
+        tudo('splitapp_regs','id,dados'),tudo('splitapp_lotes','id,grupo,dados'),admin?tudo('splitapp_ativ','em,txt,ref'):Promise.resolve([])]);
+      let p=await client.from('splitapp').select('dados').limit(1);
+      if(!p.error&&(!p.data||!p.data.length))p=await client.from('splitapp').insert({}).select('dados');
+      return{pessoas,grupos,regs,lotes,ativ,prefs:p.data&&p.data[0]?p.data[0].dados:null}},
+    async inserir(t,rows){const r=await client.from(t).insert(JSON.parse(JSON.stringify(rows)));if(r.error)console.warn(t,r.error);return!r.error},
+    async atualizar(t,id,row){const r=await client.from(t).update(JSON.parse(JSON.stringify(row))).eq('id',id);if(r.error)console.warn(t,r.error);return!r.error},
+    async apagar(t,id){const r=await client.from(t).delete().eq('id',id);return!r.error},
+    async prefs(o){const r=await client.from('splitapp').update({dados:o,atualizado_em:new Date().toISOString()}).eq('user_id',uid);return!r.error},
+    async salvarImagem(im){const id='img'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      const u=await client.from('splitapp_imagens').insert({id,grupo:im.grupo||null,tipo:im.tipo,nome:im.nome,mime:im.mime,largura:im.largura,altura:im.altura,dados:im.dados});
+      if(u.error)throw u.error;return id},
+    async lerImagem(id){const u=await client.from('splitapp_imagens').select('dados').eq('id',id).limit(1);if(u.error||!u.data||!u.data.length)throw u.error||new Error('não achei');return u.data[0].dados}};
+  gmsg.textContent='Carregando…';
+  let c=null;try{c=await db.carregar()}catch(e){}
+  if(!c){gmsg.textContent='Não consegui carregar os dados. Tente sair e entrar de novo.';gbtn.hidden=false;gbtn.disabled=false}
+  else if(!admin&&!c.pessoas.some(p=>(p.email||'').toLowerCase()===email)){await client.auth.signOut().catch(()=>{});pedirLogin('A conta '+email+' não está cadastrada no SplitApp. Peça para quem te convidou cadastrar este e-mail.')}
+  else{// registro de acessos com o JWT do Neon Auth, para o servidor conferir o e-mail (sem JWT, registra como não verificado)
+      (async()=>{let t=(sessao.session&&sessao.session.token)||'';if(t.split('.').length!==3){try{const r=await fetch('https://ep-little-poetry-b6g84hgd.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth/token',{credentials:'include'});const j=await r.json();t=(j&&j.token)||''}catch(e){t=''}}
+        try{if(window.registrar)window.registrar('entrou no SplitApp',{usuario:email,token_neon:t})}catch(e){}})();abrirApp(db,{email,uid,admin},c)}
+}
+}
+</script>
+<script src="https://kovags.com/portal/registro.js?v=1"></script>
+</body>
+</html>
