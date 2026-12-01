@@ -39,6 +39,18 @@ final class SessaoRepository
              where s.token_hash = ? and s.expira_em > now()', [$tokenHash]);
     }
 
+    /**
+     * Sessão que se renova com o uso: volta a valer $dias a partir de agora. Só grava quando já passou mais de um dia
+     * desde a última renovação (no máximo uma escrita por dia por sessão). Devolve true quando renovou.
+     */
+    public function renovar(string $tokenHash, int $dias): bool
+    {
+        return (bool)$this->db->one(
+            "update splitapp.sessoes set expira_em = now() + (? || ' days')::interval
+             where token_hash = ? and expira_em > now() and expira_em < now() + (? || ' days')::interval - interval '1 day'
+             returning 1 as ok", [(string)$dias, $tokenHash, (string)$dias]);
+    }
+
     public function apagar(string $tokenHash): void
     {
         $this->db->execute('delete from splitapp.sessoes where token_hash = ?', [$tokenHash]);

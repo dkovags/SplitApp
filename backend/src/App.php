@@ -152,8 +152,12 @@ final class App
             if ($req->cabecalho('x-splitapp') !== '1') throw HttpException::proibido('Cabeçalho X-SplitApp ausente.');
         }
         if ($publica) return $acao($req);
-        $ctx = $this->auth->contexto($this->cookies->ler($req));
+        $token = $this->cookies->ler($req);
+        $ctx = $this->auth->contexto($token);
         if (!$ctx) throw new HttpException(401, 'Entre com a sua conta Google.', 'sem_sessao');
-        return $acao($req, $ctx);
+        $resp = $acao($req, $ctx);
+        // sessão que se renova com o uso: o cookie ganha o prazo cheio de novo (no máximo uma vez por dia)
+        if ($this->auth->renovarSessao($token)) $resp->cookies[] = $this->cookies->sessao($token);
+        return $resp;
     }
 }

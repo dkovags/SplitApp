@@ -101,7 +101,9 @@ erDiagram
   estiver cadastrado como pessoa com o mesmo e-mail. Os ids de usuário do Neon Auth foram mantidos, então `criadoPor`
   continua valendo.
 * Sessão: *token* aleatório num *cookie* `HttpOnly; Secure; SameSite=Lax`, restrito a `/api/splitapp`. No banco fica
-  só o `sha256` do *token*. Sair apaga a sessão.
+  só o `sha256` do *token*. A sessão vale 30 dias e se renova com o uso (no máximo uma vez por dia): quem abre o app
+  pelo menos uma vez nesse prazo continua conectado. Sair (ou "Encerrar sessão", no app instalado) apaga a sessão.
+* App instalado (Tela de Início ou APK): o botão do topo vira "Fechar" e tenta fechar o app sem encerrar a sessão.
 * CSRF: toda escrita exige o cabeçalho `X-SplitApp: 1` (que força o *preflight* do CORS) e, quando há `Origin`, que ela
   esteja em `app.origens`. CORS só libera as origens configuradas.
 * Registro de acessos do portal: o app continua chamando `registrar` (`kovags.com/portal/registro.js`). No login, a API

@@ -13,6 +13,19 @@ const qs = new URLSearchParams(location.search);
 const emLocalhost = ['localhost', '127.0.0.1'].includes(location.hostname);
 const API = (emLocalhost && qs.get('api')) || API_PADRAO;
 
+// app instalado: ícone da Tela de Início ou APK (Trusted Web Activity, que abre com referrer android-app://)
+function appInstalado() {
+  try { if (document.referrer.startsWith('android-app://')) sessionStorage.setItem('sa_app', '1') } catch (e) { }
+  let twa = false; try { twa = sessionStorage.getItem('sa_app') === '1' } catch (e) { }
+  return twa || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+}
+function avisar(txt) {
+  let t = document.getElementById('aviso-app'); if (t) t.remove();
+  t = document.createElement('div'); t.id = 'aviso-app'; t.setAttribute('role', 'status'); t.textContent = txt;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 5000);
+}
+window.SplitAppInstalado = appInstalado;
+
 class ErroApi extends Error {
   constructor(status, msg, codigo) { super(msg); this.status = status; this.codigo = codigo }
   get definitivo() { return this.status >= 400 && this.status < 500 && this.status !== 401 && this.status !== 408 && this.status !== 429 }
@@ -184,7 +197,17 @@ if (emLocalhost && qs.has('local')) {
   const erro = qs.get('login_erro');
   if (erro) { qs.delete('login_erro'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash) }
   gbtn.addEventListener('click', () => { gbtn.disabled = true; gmsg.textContent = 'Abrindo o Google…'; location.href = API + '/auth/google?volta=' + enc(location.href) });
-  $('sair').addEventListener('click', async () => { try { await window.REMOTO.flush() } catch (e) { } try { await api('POST', '/auth/sair') } catch (e) { } location.replace(location.pathname) });
+  // encerrar a sessão (no navegador é o botão Sair; no app instalado fica no fim da tela Atividade)
+  window.SplitAppEncerrar = async () => { try { await window.REMOTO.flush() } catch (e) { } try { await api('POST', '/auth/sair') } catch (e) { } location.replace(location.pathname) };
+  if (appInstalado()) {
+    // no app instalado, o botão fecha o app e mantém o login
+    const b = $('sair'); b.textContent = 'Fechar'; b.title = 'Fechar o app (você continua conectado)';
+    b.addEventListener('click', async () => {
+      try { await window.REMOTO.flush() } catch (e) { }
+      window.close();
+      setTimeout(() => { if (!document.hidden) avisar('Para fechar, use o botão voltar ou a lista de apps. Você continua conectado.') }, 500);
+    });
+  } else $('sair').addEventListener('click', () => window.SplitAppEncerrar());
   if (erro && erro.startsWith('nao-cadastrado')) pedirLogin('A conta ' + (erro.split(':')[1] || '') + ' não está cadastrada no SplitApp. Peça para quem te convidou cadastrar este e-mail.');
   else if (erro) pedirLogin('Não foi possível entrar (' + erro.replace(/-/g, ' ') + '). Tente de novo.');
   else {
