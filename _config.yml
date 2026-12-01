@@ -1,4 +1,7 @@
 # GitHub Pages: publica só a interface (index.html e assets/); a API PHP roda no kovags.com.
+# .well-known/assetlinks.json liga o app Android (com.kovags.splitapp) ao site; o Jekyll ignora pastas com ponto sem isto.
+include:
+  - .well-known
 exclude:
   - backend
   - docs
