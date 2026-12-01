@@ -1,0 +1,17 @@
+{
+  "name": "dkovags/splitapp-api",
+  "description": "API do SplitApp (PHP 8.1+, sem dependências de produção)",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-json": "*",
+    "ext-mbstring": "*"
+  },
+  "suggest": {
+    "ext-pdo_pgsql": "driver 'pdo' (conexão direta na porta 5432); sem ele, use o driver 'neon_http'"
+  },
+  "autoload": { "psr-4": { "SplitApp\\": "src/" } },
+  "scripts": { "test": "php tests/rodar.php" }
+}

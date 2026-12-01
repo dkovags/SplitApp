@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+
+namespace SplitApp\Application;
+
+use SplitApp\Domain\ErroValidacao;
+use SplitApp\Domain\RegrasLancamento;
+use SplitApp\Http\HttpException;
+use SplitApp\Infra\Db\Database;
+use SplitApp\Infra\Db\ErroBanco;
+use SplitApp\Repository\GrupoRepository;
+use SplitApp\Repository\LancamentoRepository;
+use SplitApp\Repository\PessoaRepository;
+
+/** Pessoas e grupos. */
+final class CadastroService
+{
+    public function __construct(
+        private readonly Database $db,
+        private readonly PessoaRepository $pessoas,
+        private readonly GrupoRepository $grupos,
+        private readonly LancamentoRepository $lancamentos,
+    ) {
+    }
+
+    public function salvarPessoa(Contexto $c, string $id, array $doc): array
+    {
+        $pol = new Politica($c);
+        $doc['id'] = $id;
+        $nome = trim((string)($doc['nome'] ?? ''));
+        if ($nome === '' || mb_strlen($nome) > 120) throw new ErroValidacao('Informe o nome (até 120 caracteres).');
+        $email = strtolower(trim((string)($doc['email'] ?? '')));
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new ErroValidacao('E-mail inválido.');
+        if (mb_strlen((string)($doc['pix'] ?? '')) > 140) throw new ErroValidacao('Chave Pix longa demais.');
+
+        $atual = $this->pessoas->porId($id);
+        if ($atual) {
+            if (!$pol->editarPessoa($atual)) throw HttpException::proibido('Você não pode editar esta pessoa.');
+            if ($email !== strtolower((string)$atual['email']) && !$pol->mudarEmail($atual))
+                throw HttpException::proibido('Você não pode mudar o e-mail desta pessoa.');
+        }
+        $outro = $email !== '' ? $this->pessoas->idPorEmail($email) : null;
+        if ($outro !== null && $outro !== $id) throw new ErroValidacao('Este e-mail já está cadastrado para outra pessoa.');
+        try {
+            $this->pessoas->salvar($doc, $atual ? null : $c->usuarioId);
+        } catch (ErroBanco $e) {
+            if ($e->violouUnicidade()) throw new ErroValidacao('Este e-mail já está cadastrado para outra pessoa.');
+            throw $e;
+        }
+        return $this->pessoas->porId($id);
+    }
+
+    public function removerPessoa(Contexto $c, string $id): void
+    {
+        if (!(new Politica($c))->removerPessoa()) throw HttpException::proibido();
+        if ($id === $c->pessoaId) throw new ErroValidacao('Você não pode remover o próprio cadastro.');
+        if (!$this->pessoas->porId($id)) return;
+        if ($this->pessoas->temLancamentosAtivos($id)) throw new ErroValidacao('Esta pessoa tem lançamentos e não pode ser removida.');
+        $this->pessoas->apagar($id);   // sai dos grupos junto (FK em cascata)
+    }
+
+    public function salvarGrupo(Contexto $c, string $id, array $doc): array
+    {
+        $pol = new Politica($c);
+        $doc['id'] = $id;
+        if (trim((string)($doc['nome'] ?? '')) === '') throw new ErroValidacao('Informe o nome do grupo.');
+        if (!RegrasLancamento::moedaValida($doc['moeda'] ?? null)) throw new ErroValidacao('Moeda do grupo inválida.');
+        $membros = $doc['membros'] ?? null;
+        if (!is_array($membros) || !$membros) throw new ErroValidacao('O grupo precisa de membros.');
+        $membros = array_values(array_unique(array_map('strval', $membros)));
+        $doc['membros'] = $membros;
+        if (count($this->pessoas->existentes($membros)) !== count($membros)) throw new ErroValidacao('Há membros que não estão cadastrados.');
+
+        $atual = $this->grupos->porId($id);
+        if ($atual) {
+            if (!$pol->verGrupo($atual) || !$pol->configurarGrupo($atual))
+                throw HttpException::proibido('Só quem criou o grupo (ou o administrador) altera a configuração.');
+            foreach (array_diff($atual['membros'], $membros) as $saiu) {
+                if ($this->lancamentos->grupoTemLancamentosAtivosDe($id, $saiu))
+                    throw new ErroValidacao('Quem tem lançamentos no grupo não pode sair dele.');
+            }
+            $doc['criado'] = $atual['criado'] ?? ($doc['criado'] ?? null);
+        } elseif (!$c->admin && !in_array($c->pessoaId, $membros, true)) {
+            throw new ErroValidacao('Você precisa participar do grupo que cria.');
+        }
+        if (!$c->admin && !in_array($c->pessoaId, $membros, true)) throw new ErroValidacao('Você não pode sair de um grupo por aqui.');
+        $this->db->transaction(fn() => $this->grupos->salvar($doc, $atual ? null : $c->usuarioId));
+        return $this->grupos->porId($id);
+    }
+}

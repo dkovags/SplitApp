@@ -12,7 +12,7 @@ Divisão de despesas no estilo do Splitwise, publicada em `splitapp.kovags.com` 
   ao editar, a cotação do lançamento é mantida.
 - **Ler comprovante:** na despesa, envie a foto ou o PDF do recibo, da nota ou da reserva. O app lê o texto
   (Tesseract.js para fotos e PDFs escaneados; pdf.js para PDFs com texto) e preenche descrição, valor, moeda, data e
-  categoria, indicando o que não encontrou. O arquivo é gravado na tabela `splitapp_imagens` antes de a despesa ser
+  categoria, indicando o que não encontrou. O arquivo é gravado na tabela `splitapp.imagens` antes de a despesa ser
   salva (fotos comprimidas em JPEG; PDFs de até ~1,1 MB como PDF, os maiores como imagem da 1ª página) e fica
   disponível em "Ver comprovante".
 - **Importar do Splitwise:** lê os prints da tela Saldos de um grupo (pode ser print com rolagem; imagens altas são
@@ -47,14 +47,20 @@ Divisão de despesas no estilo do Splitwise, publicada em `splitapp.kovags.com` 
 - **Visual:** inspirado em cédulas e câmbio. O saldo (Início e topo de cada grupo) aparece numa "cédula" verde-petróleo
   com guilhoché ao fundo; cada moeda tem uma cor própria (etiqueta). Fontes: Bricolage Grotesque (títulos e valores) e
   Instrument Sans (texto), pelo Google Fonts. Modo claro e escuro.
-- **Prints guardados:** prints da importação do Splitwise e da conversão ficam em `public.splitapp_imagens` (JPEG de até
+- **Prints guardados:** prints da importação do Splitwise e da conversão ficam na tabela `splitapp.imagens` (JPEG de até
   1080 px) e abrem na importação ou na despesa; dá para anexar prints a uma importação já feita.
 - **Vários usuários:** pessoas cadastradas com e-mail Google entram pelo Google e veem só os grupos de que participam
   (e os lançamentos sem grupo em que aparecem): lançam despesas e acertos, criam grupos e geram relatórios; configuram só
   os grupos que criaram. O histórico de alterações só o dono vê. Cada pessoa tem Pix, mostrado no acerto.
-- **Dados:** tabelas `splitapp_pessoas`, `splitapp_grupos`, `splitapp_regs`, `splitapp_lotes`, `splitapp_ativ` e
-  `splitapp_imagens`, com RLS pelas funções `splitapp_*_de(uid, …)` (dono = kovags@gmail.com; convidado = pessoa com o
-  mesmo e-mail). `public.splitapp` guarda só as preferências de cada usuário (moeda, relatórios); `dados_v1` é o backup
-  do formato antigo, de antes da migração. A gravação é por item: só o que mudou vai para o banco.
-- **Teste local:** `python3 -m http.server` na raiz e abrir `http://localhost:8000/?local=1` (tabelas no
-  navegador com as mesmas regras de leitura; `&email=fulano@gmail.com` entra como convidado; só funciona em localhost).
+- **Arquitetura em camadas:** interface no GitHub Pages (`index.html` + `assets/`: apresentação, domínio e sessão), API
+  em PHP no `kovags.com/api/splitapp` (controllers → serviços → domínio → repositórios) e banco no Neon (schema
+  `splitapp`, normalizado). As regras (permissões, validação dos lançamentos, saldos, consolidação) ficam na API.
+  Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md); publicação e virada em [`backend/README.md`](backend/README.md).
+- **Login:** pelo Google, feito pela API (OAuth com PKCE); a sessão fica num *cookie* `HttpOnly` do `kovags.com`.
+  Entram o dono (kovags@gmail.com) e quem estiver cadastrado como pessoa com o mesmo e-mail.
+- **Dados:** schema `splitapp` no Neon (pessoas, grupos e membros, lançamentos com pagadores e participantes,
+  comentários, consolidações, importações, imagens, histórico, preferências, usuários e sessões). As tabelas antigas
+  (`public.splitapp_*`, usadas via *Data API* com RLS) ficam intactas até a virada estar confirmada. A gravação continua
+  por item: só o que mudou vai para a API.
+- **Teste local:** só a interface, sem servidor: `python3 -m http.server` na raiz e abrir `http://localhost:8000/?local=1`
+  (dados no navegador; `&email=fulano@gmail.com` entra como convidado). Com a API local: ver `backend/README.md`.
