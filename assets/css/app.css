@@ -149,3 +149,13 @@ pre.ocr{white-space:pre-wrap;font-size:12px;max-height:160px;overflow:auto;backg
 .rel h2{margin-top:28px}
 @media print{html,body{background:#fff!important}.quebra{break-before:page}h2,h3{break-after:avoid}.item{break-inside:avoid}header.top,.tabbar,.fab,#relForm,.semimp{display:none!important}main{padding:0;max-width:none}body{background:#fff;color:#000}.rolar,.card,.kpi{border-color:#bbb;break-inside:avoid}}
 @media(prefers-reduced-motion:no-preference){.cedula{animation:surge .5s cubic-bezier(.2,.7,.2,1) both}@keyframes surge{from{opacity:0;transform:translateY(8px)}}}
+
+/* app instalado (tela cheia): respeita o recorte da câmera e a barra de status do iPhone */
+header.top{padding-top:env(safe-area-inset-top)}#gate{padding-top:max(24px,env(safe-area-inset-top))}
+#gate .marca-portal{top:max(20px,calc(env(safe-area-inset-top) + 8px))}
+/* convite para instalar (assets/js/instalar.js) */
+#instalar{position:fixed;z-index:30;left:12px;right:12px;top:calc(66px + env(safe-area-inset-top));display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--sup);color:var(--tinta);border:1px solid var(--linha);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#instalar img{flex:none;border-radius:10px}#instalar p{margin:0;flex:1;font-size:14px;line-height:1.35}
+.instalar-botoes{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+@media(min-width:760px){#instalar{left:auto;right:max(24px,calc(50vw - 400px));top:calc(70px + env(safe-area-inset-top));max-width:420px}}
+@media print{#instalar{display:none!important}}
