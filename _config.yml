@@ -1,0 +1,5 @@
+# GitHub Pages: publica só a interface (index.html e assets/); a API PHP roda no kovags.com.
+exclude:
+  - backend
+  - docs
+  - README.md

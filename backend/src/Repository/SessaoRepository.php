@@ -1,0 +1,47 @@
+<?php
+declare(strict_types=1);
+
+namespace SplitApp\Repository;
+
+use SplitApp\Infra\Db\Database;
+
+final class SessaoRepository
+{
+    public function __construct(private readonly Database $db)
+    {
+    }
+
+    public function criar(string $tokenHash, string $usuarioId, int $dias, ?string $ip, ?string $agente): void
+    {
+        $this->db->execute("delete from splitapp.sessoes where expira_em < now()");
+        $this->db->execute(
+            "insert into splitapp.sessoes (token_hash, usuario_id, expira_em, ip, agente) values (?, ?::uuid, now() + (? || ' days')::interval, ?, ?)",
+            [$tokenHash, $usuarioId, (string)$dias, $ip, $agente ? mb_substr($agente, 0, 300) : null]);
+    }
+
+    /** @return array{id:string,email:string,nome:?string}|null */
+    public function usuarioDaSessao(string $tokenHash): ?array
+    {
+        return $this->db->one(
+            'select u.id, u.email, u.nome from splitapp.sessoes s join splitapp.usuarios u on u.id = s.usuario_id
+             where s.token_hash = ? and s.expira_em > now()', [$tokenHash]);
+    }
+
+    public function apagar(string $tokenHash): void
+    {
+        $this->db->execute('delete from splitapp.sessoes where token_hash = ?', [$tokenHash]);
+    }
+
+    public function guardarEstadoOAuth(string $estadoHash, string $verificador, string $volta): void
+    {
+        $this->db->execute("delete from splitapp.oauth_estados where expira_em < now()");
+        $this->db->execute("insert into splitapp.oauth_estados (estado_hash, verificador, volta, expira_em) values (?, ?, ?, now() + interval '10 minutes')",
+            [$estadoHash, $verificador, $volta]);
+    }
+
+    /** Uso único: apaga e devolve. @return array{verificador:string,volta:string}|null */
+    public function consumirEstadoOAuth(string $estadoHash): ?array
+    {
+        return $this->db->one('delete from splitapp.oauth_estados where estado_hash = ? and expira_em > now() returning verificador, volta', [$estadoHash]);
+    }
+}
