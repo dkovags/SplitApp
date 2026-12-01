@@ -35,7 +35,7 @@ final class GoogleOAuth
         ]);
     }
 
-    /** @return array{email:string,nome:?string,foto:?string,sub:string} */
+    /** @return array{email:string,nome:?string,foto:?string,sub:string,id_token:string} */
     public function trocarCodigo(string $codigo, string $verificador): array
     {
         $ch = curl_init(self::TOKEN);
@@ -65,6 +65,7 @@ final class GoogleOAuth
         if (($c['aud'] ?? '') !== $this->clientId) throw new \RuntimeException('Audiência inválida.');
         if (($c['exp'] ?? 0) < time()) throw new \RuntimeException('id_token expirado.');
         if (empty($c['email']) || ($c['email_verified'] ?? false) !== true) throw new \RuntimeException('E-mail do Google não verificado.');
-        return ['email' => strtolower($c['email']), 'nome' => $c['name'] ?? null, 'foto' => $c['picture'] ?? null, 'sub' => (string)$c['sub']];
+        return ['email' => strtolower($c['email']), 'nome' => $c['name'] ?? null, 'foto' => $c['picture'] ?? null, 'sub' => (string)$c['sub'],
+            'id_token' => (string)$j['id_token']];
     }
 }

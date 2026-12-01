@@ -16,7 +16,7 @@ backend/
 │   ├── Domain/             Divisao, CalculadoraSaldos, Assinatura, RegrasLancamento
 │   ├── Repository/         acesso ao schema splitapp e Visibilidade
 │   └── Infra/              Db (PDO e HTTP do Neon), Google (OAuth)
-├── migrations/             001 schema, 002 cópia dos dados antigos, 003 papel da API
+├── migrations/             001 schema, 002 cópia dos dados antigos, 003 papel da API, 004 token do registro de acessos
 ├── bin/migrar.php          aplica uma migração
 └── tests/                  rodar.php (unitários e paridade), api_ponta_a_ponta.sh
 ```
@@ -40,7 +40,7 @@ Contra um banco de teste: `API=http://localhost:8080 DONO=... CONVIDADO=... GRUP
 
 1. **Banco** (console do Neon, projeto `diztudo`):
    * Roles → New role → `splitapp_api` (guarde a senha).
-   * Com o dono do banco: `php bin/migrar.php migrations/001_schema.sql` e `migrations/003_papel_api.sql`
+   * Com o dono do banco: `php bin/migrar.php migrations/001_schema.sql`, `migrations/003_papel_api.sql` e `migrations/004_token_registro.sql`
      (ou cole os arquivos no SQL Editor do Neon).
 2. **Google Cloud Console** → APIs e serviços → Credenciais → Criar ID do cliente OAuth (Aplicativo da Web):
    * URI de redirecionamento autorizado: `https://kovags.com/api/splitapp/auth/google/retorno`

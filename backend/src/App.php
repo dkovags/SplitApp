@@ -78,6 +78,7 @@ final class App
         $r->add('POST', '/auth/dev', [$authC, 'dev'], true);
         $r->add('POST', '/auth/sair', [$authC, 'sair'], true);
         $r->add('GET', '/eu', [$authC, 'eu']);
+        $r->add('GET', '/auth/registro', [$authC, 'registro']);
         $r->add('GET', '/estado', [$dados, 'estado']);
         $r->add('GET', '/saldos', [$dados, 'saldos']);
         $r->add('GET', '/grupos/{id}/saldos', [$dados, 'saldosGrupo']);

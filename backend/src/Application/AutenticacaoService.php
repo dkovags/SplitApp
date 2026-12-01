@@ -61,7 +61,7 @@ final class AutenticacaoService
         }
         if (!$this->temAcesso($g['email'])) return ['token' => null, 'volta' => $e['volta'], 'erro' => 'nao-cadastrado:' . $g['email']];
         $uid = $this->usuarios->registrarLogin($g['email'], $g['nome'], $g['foto'], $g['sub']);
-        return ['token' => $this->abrirSessao($uid, $ip, $agente), 'volta' => $e['volta'], 'erro' => null];
+        return ['token' => $this->abrirSessao($uid, $ip, $agente, $g['id_token'] ?? null), 'volta' => $e['volta'], 'erro' => null];
     }
 
     /** Só em app.ambiente = dev: entra com qualquer e-mail cadastrado, sem Google (testes locais). */
@@ -73,11 +73,21 @@ final class AutenticacaoService
         return $this->abrirSessao($this->usuarios->registrarLogin($email, null, null, null), $ip, 'dev');
     }
 
-    private function abrirSessao(string $usuarioId, ?string $ip, ?string $agente): string
+    /** $tokenRegistro: ID token do Google do login, entregue uma vez ao app para o registro de acessos do portal. */
+    private function abrirSessao(string $usuarioId, ?string $ip, ?string $agente, ?string $tokenRegistro = null): string
     {
         $token = self::aleatorio();
-        $this->sessoes->criar(hash('sha256', $token), $usuarioId, (int)$this->config->get('sessao.dias', 30), $ip, $agente);
+        $this->sessoes->criar(hash('sha256', $token), $usuarioId, (int)$this->config->get('sessao.dias', 30), $ip, $agente, $tokenRegistro);
         return $token;
+    }
+
+    /**
+     * ID token do Google do login desta sessão, para o app mandar ao registro de acessos (kovags.com/registro.php),
+     * que confere o e-mail no Google. Uso único: depois da primeira leitura volta null.
+     */
+    public function tokenRegistro(?string $token): ?string
+    {
+        return $token ? $this->sessoes->consumirTokenRegistro(hash('sha256', $token)) : null;
     }
 
     private function dono(): string

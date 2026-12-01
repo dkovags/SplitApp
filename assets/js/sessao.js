@@ -135,6 +135,11 @@ function abrirApp(db, ini, c) {
   window.addEventListener('beforeunload', e => { if (m.pendente()) { m.flush(); e.preventDefault() } });
   $('gate').hidden = true; $('app').hidden = false; window.SplitAppIniciar(window.REMOTO)
 }
+async function registrarEntrada(email) {
+  let token = null;
+  try { token = (await api('GET', '/auth/registro')).token || null } catch (e) { }
+  try { if (window.registrar) window.registrar('entrou no SplitApp', token ? { usuario: email, token_google: token } : { usuario: email }) } catch (e) { }
+}
 function pedirLogin(txt) { $('app').hidden = true; $('gate').hidden = false; gmsg.textContent = txt; gbtn.hidden = false; gbtn.disabled = false }
 
 // ------------------------------------------------------------------ modo local (só localhost): tabelas no navegador
@@ -188,7 +193,9 @@ if (emLocalhost && qs.has('local')) {
     try { c = await remoto.carregar() } catch (e) { falha = e }
     if (!c) pedirLogin(falha && falha.status === 401 ? 'Acesso restrito. Entre com a sua conta Google.' : 'Não consegui carregar os dados. Tente de novo.');
     else {
-      try { if (window.registrar) window.registrar('entrou no SplitApp', { usuario: c.eu.email }) } catch (e) { }
+      // registro de acessos do portal: no primeiro carregamento depois do login vai junto o ID token do Google,
+      // para o servidor do portal conferir o e-mail; nos seguintes, só o e-mail informado (não verificado)
+      registrarEntrada(c.eu.email);
       abrirApp(remoto, { email: c.eu.email, uid: c.eu.uid, admin: c.eu.admin }, c)
     }
   }

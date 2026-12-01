@@ -11,12 +11,24 @@ final class SessaoRepository
     {
     }
 
-    public function criar(string $tokenHash, string $usuarioId, int $dias, ?string $ip, ?string $agente): void
+    public function criar(string $tokenHash, string $usuarioId, int $dias, ?string $ip, ?string $agente, ?string $tokenRegistro = null): void
     {
         $this->db->execute("delete from splitapp.sessoes where expira_em < now()");
         $this->db->execute(
-            "insert into splitapp.sessoes (token_hash, usuario_id, expira_em, ip, agente) values (?, ?::uuid, now() + (? || ' days')::interval, ?, ?)",
-            [$tokenHash, $usuarioId, (string)$dias, $ip, $agente ? mb_substr($agente, 0, 300) : null]);
+            "insert into splitapp.sessoes (token_hash, usuario_id, expira_em, ip, agente, token_registro) values (?, ?::uuid, now() + (? || ' days')::interval, ?, ?, ?)",
+            [$tokenHash, $usuarioId, (string)$dias, $ip, $agente ? mb_substr($agente, 0, 300) : null,
+                $tokenRegistro !== null && strlen($tokenRegistro) < 4096 ? $tokenRegistro : null]);
+    }
+
+    /** Devolve o token de registro da sessão e o apaga (uso único). */
+    public function consumirTokenRegistro(string $tokenHash): ?string
+    {
+        $l = $this->db->one(
+            'with v as (select token_hash, token_registro from splitapp.sessoes
+                        where token_hash = ? and expira_em > now() and token_registro is not null)
+             update splitapp.sessoes s set token_registro = null from v where s.token_hash = v.token_hash
+             returning v.token_registro', [$tokenHash]);
+        return $l['token_registro'] ?? null;
     }
 
     /** @return array{id:string,email:string,nome:?string}|null */

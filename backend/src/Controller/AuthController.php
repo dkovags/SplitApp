@@ -52,6 +52,12 @@ final class AuthController
         return $resp;
     }
 
+    /** GET /auth/registro → {token}: ID token do login para o registro de acessos do portal (uma vez por sessão) */
+    public function registro(Request $r, Contexto $c): Response
+    {
+        return Response::json(['token' => $this->auth->tokenRegistro($this->cookies->ler($r))]);
+    }
+
     /** GET /eu */
     public function eu(Request $r, Contexto $c): Response
     {

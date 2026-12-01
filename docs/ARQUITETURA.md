@@ -103,6 +103,10 @@ erDiagram
   só o `sha256` do *token*. Sair apaga a sessão.
 * CSRF: toda escrita exige o cabeçalho `X-SplitApp: 1` (que força o *preflight* do CORS) e, quando há `Origin`, que ela
   esteja em `app.origens`. CORS só libera as origens configuradas.
+* Registro de acessos do portal: o app continua chamando `registrar` (`kovags.com/portal/registro.js`). No login, a API
+  guarda na sessão o ID token do Google e o entrega uma única vez ao app (`GET /auth/registro`), que o envia ao
+  `registro.php` como `token_google`; o portal confere o token no Google (audiência em `google_clientes_terceiros`) e grava
+  o e-mail como verificado. Nos carregamentos seguintes vai só o e-mail informado.
 * A API usa um papel de banco próprio (`splitapp_api`, migração `003`) com acesso só ao schema `splitapp`.
 * Arquivos: só JPEG, PNG, WebP e PDF, até 6 MB, com conferência da assinatura do arquivo; leitura só por quem enviou,
   pelo dono ou por membros do grupo.
@@ -115,6 +119,7 @@ erDiagram
 | `GET /auth/google/retorno` | conclui o login, cria a sessão e volta ao app |
 | `POST /auth/sair` | encerra a sessão |
 | `GET /eu` | quem está logado |
+| `GET /auth/registro` | ID token do login para o registro de acessos do portal (uma vez por sessão) |
 | `GET /estado` | tudo o que o usuário pode ver (pessoas, grupos, lançamentos, importações, histórico se for o dono, preferências) |
 | `GET /saldos`, `GET /grupos/{id}/saldos` | saldos calculados no servidor, assinatura e situação da consolidação |
 | `PUT /pessoas/{id}`, `DELETE /pessoas/{id}` | cadastra ou altera; remove (só o dono) |
