@@ -56,6 +56,7 @@ mudou. Se a API recusar algo (regra violada ou falta de permissão), o app mostr
 | Quem edita pessoa, muda e-mail, configura grupo, remove pessoa | só na tela (`pode`) + RLS parcial | `Application/Politica` (a tela mantém o `pode` só para esconder botões) |
 | Pagamentos e partes somam o valor; partes conferem com o modo de divisão; moeda e data válidas; envolvidos são membros do grupo | só na tela | `Domain/RegrasLancamento` |
 | Comentários não podem ser alterados depois de gravados; autor registrado | não havia | `LancamentoService` |
+| Histórico (Atividade): o dono vê tudo; convidados veem o que fizeram, o dos grupos de que participam e o dos lançamentos que veem | só o dono | `Repository/AtividadeRepository::visiveis` |
 | Quem tem lançamentos não sai do grupo nem é removido | só na tela | `CadastroService` |
 | Consolidação: quem pode, câmbio de todas as moedas, assinatura, histórico | só na tela | `ConsolidacaoService` (endpoint próprio) |
 | Saldos (quem deve a quem) | só na tela | `Domain/CalculadoraSaldos` (`GET /saldos`); a tela calcula igual para responder na hora |
@@ -120,7 +121,7 @@ erDiagram
 | `POST /auth/sair` | encerra a sessão |
 | `GET /eu` | quem está logado |
 | `GET /auth/registro` | ID token do login para o registro de acessos do portal (uma vez por sessão) |
-| `GET /estado` | tudo o que o usuário pode ver (pessoas, grupos, lançamentos, importações, histórico se for o dono, preferências) |
+| `GET /estado` | tudo o que o usuário pode ver (pessoas, grupos, lançamentos, importações, histórico filtrado, preferências) |
 | `GET /saldos`, `GET /grupos/{id}/saldos` | saldos calculados no servidor, assinatura e situação da consolidação |
 | `PUT /pessoas/{id}`, `DELETE /pessoas/{id}` | cadastra ou altera; remove (só o dono) |
 | `PUT /grupos/{id}` | cria ou configura grupo |
