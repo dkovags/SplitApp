@@ -1,5 +1,5 @@
 #!/bin/bash
-# Publica o backend sozinho: rodado pelo cron do cPanel a cada 5 minutos, busca a branch main no GitHub e,
+# Publica o backend sozinho: rodado pela tarefa das notificações (bin/notificar.php, a cada 10 minutos), busca a branch main no GitHub e,
 # se houver versão nova, copia src, bin, public e .htaccess para public_html/api/splitapp.
 # config/ (config.php, vapid.json) nunca é tocada. Saída no log indicado na linha do cron.
 # Tudo fica dentro de main(): o bash lê o arquivo inteiro antes de rodar, então o git pode trocar este script no meio.
