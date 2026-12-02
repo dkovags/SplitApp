@@ -443,7 +443,7 @@ function formDespesa(r,gidIni,pidIni){
    '<h3>Quem pagou</h3><div class="seg" id="dPagModo"><button type="button" data-m="um">Uma pessoa</button><button type="button" data-m="varios">Várias pessoas</button></div><div id="dPag"></div>'+
    '<h3>Como dividir</h3><div class="seg" id="dModo">'+[['igual','Igualmente'],['exato','Valores'],['pct','Percentual'],['cotas','Cotas'],['ajuste','Com ajuste']].map(([k,t])=>'<button type="button" data-m="'+k+'">'+t+'</button>').join('')+'</div><div id="dDiv"></div><p class="small" id="dResumo"></p>'+
    '<div class="l2"><div><label for="dRep">Repetir</label><select id="dRep"><option value="">Não repete</option><option value="semanal">Toda semana</option><option value="mensal">Todo mês</option><option value="anual">Todo ano</option></select></div><div></div></div>'+
-   '<label for="dNota">Observação</label><textarea id="dNota">'+esc(ed?r.nota||'':'')+'</textarea><p class="erro" id="dErro" role="alert"></p>',
+   '<label for="dNota">Observação</label><textarea id="dNota">'+esc(ed?r.nota||'':'')+'</textarea><div id="dDup" class="aviso dup" hidden role="alert"></div><p class="erro" id="dErro" role="alert"></p>',
    '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="dOk">'+(ed?'Salvar':'Adicionar')+'</button>');
   const moeda=$('#dMoeda');moeda.value=ed?r.moeda:moedaPadrao(f.grupo);
   if(ed&&r.rep)$('#dRep').value=r.rep;
@@ -512,6 +512,9 @@ function formDespesa(r,gidIni,pidIni){
   $('#dPag').oninput=resumo;$('#dPag').onchange=resumo;$('#dDiv').oninput=resumo;$('#dDiv').onchange=resumo;
   $('#dValor').oninput=()=>{resumo();W.atual()};moeda.onchange=()=>{resumo();W.atual()};
   let anexoSalvo=null;
+  const dupZera=()=>{if(!f.dupVisto)return;f.dupVisto=null;$('#dDup').hidden=true;$('#dOk').textContent='Adicionar'};
+  ['#dDesc','#dValor','#dData'].forEach(q=>$(q).addEventListener('input',dupZera));
+  [moeda,$('#dGrupo'),$('#dPag'),$('#dDiv')].forEach(el=>el.addEventListener('change',dupZera));$('#dPart').addEventListener('click',dupZera);
   $('#dOk').onclick=async()=>{
     lerEntradas();const err=$('#dErro');err.textContent='';
     const t=valor(),desc=$('#dDesc').value.trim();
@@ -521,6 +524,10 @@ function formDespesa(r,gidIni,pidIni){
     let pag;if(f.pagModo==='um')pag={[f.pagUm]:t};else{pag=limpa(f.pagVals);const s=Object.values(pag).reduce((a,b)=>a+b,0);if(s!==t){err.textContent='A soma de quem pagou ('+fmt(s,moeda.value)+') não bate com o total.';return}}
     const cv=await W.ler();if(cv.erro){err.textContent=cv.erro;return}
     const rep=$('#dRep').value,data=$('#dData').value||hoje();
+    // inclusão nova: avisa se parece com um lançamento que já existe; o segundo toque grava mesmo assim
+    if(!ed&&!f.dupVisto){const novo={tipo:'desp',grupo:f.grupo,desc,valor:t,moeda:moeda.value,data,pag,part:p.partes};
+      const sus=await filtrarOutraMoeda(suspeitasDuplicidade(novo,D.regs),novo);
+      if(sus.length){f.dupVisto=sus;mostrarDuplicidade('#dDup','#dOk',sus,'Adicionar mesmo assim');return}}
     // o comprovante é gravado no banco antes de fechar; se falhar, a despesa não some e dá para tentar de novo
     if(anexoNovo&&!anexoSalvo){const bt=$('#dOk');bt.disabled=true;bt.textContent='Guardando o comprovante…';
       try{anexoSalvo=await guardarArquivo(anexoNovo,f.grupo)}
@@ -533,8 +540,28 @@ function formDespesa(r,gidIni,pidIni){
     if(rep){if(reg.rep!==rep||!reg.repProx)reg.repProx=proxData(data,rep);reg.rep=rep}else{delete reg.rep;delete reg.repProx}
     if(!ed)D.regs.push(reg);
     if(anexoSalvo)reg.anexo=anexoSalvo;
-    log((ed?'Despesa editada: ':'Despesa adicionada: ')+desc+' ('+fmt(t,reg.moeda)+(reg.conv?' → '+fmt(reg.conv.total,reg.conv.para):'')+')'+(f.grupo?' em '+grupo(f.grupo).nome:''),reg.id);
+    log((ed?'Despesa editada: ':'Despesa adicionada: ')+desc+' ('+fmt(t,reg.moeda)+(reg.conv?' → '+fmt(reg.conv.total,reg.conv.para):'')+')'+(f.grupo?' em '+grupo(f.grupo).nome:'')+(!ed&&f.dupVisto?avisoIgnorado(f.dupVisto):''),reg.id);
     gerarRecorrentes();salvar();fechar();render()}}
+
+/* ------------------------------ aviso de possível duplicidade ------------------------------ */
+// mostra, no próprio formulário, o(s) lançamento(s) anterior(es) parecido(s); o botão passa a "... mesmo assim"
+function quandoLancado(ms){const d=new Date(ms);return d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function mostrarDuplicidade(caixa,botao,sus,rotulo){
+  const nomes=o=>Object.keys(o||{}).map(nome).join(', ');
+  const item=s=>{const r=s.r;
+    const quem=r.tipo==='pag'?esc(nome(r.de))+' pagou a '+esc(nomeObj(r.para)):'Pago por '+esc(nomes(r.pag))+' · dividido entre '+esc(nomes(r.part));
+    const origem=(r.origem==='Splitwise'?'Importado do Splitwise':'Lançado')+(r.criado?' em '+quandoLancado(r.criado):'');
+    return'<li><b>'+esc(r.tipo==='pag'?'Pagamento':r.desc)+'</b> · '+fmt(r.valor,r.moeda)+' · '+dataBR(r.data)+'<br><span class="small">'+quem+'</span><br><span class="small mute">'+esc(origem)+'</span><br><span class="small">'+esc(s.motivo)+'</span></li>'};
+  const forte=sus.some(s=>s.nivel==='forte');
+  const el=$(caixa);el.innerHTML='<b>'+(forte?'Indício de duplicidade.':'Possível duplicidade.')+'</b> '+(sus.length>1?'Já existem lançamentos parecidos':'Já existe um lançamento parecido')+':<ul class="dupLista">'+sus.map(item).join('')+'</ul><span class="small">Se não for o mesmo, toque em <b>'+esc(rotulo)+'</b>. Se for, cancele.</span>';
+  el.hidden=false;$(botao).textContent=rotulo;el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+const avisoIgnorado=sus=>' · gravado apesar do aviso de possível duplicidade com "'+(sus[0].r.tipo==='pag'?'pagamento de '+fmt(sus[0].r.valor,sus[0].r.moeda):sus[0].r.desc)+'" ('+dataBR(sus[0].r.data)+')';
+// suspeita em outra moeda: confere pela cotação do dia (até 2,5 s); sem cotação, mantém o aviso
+async function filtrarOutraMoeda(sus,novo){const out=[];
+  for(const s of sus){let tx=null;
+    if(s.outraMoeda)try{tx=(await Promise.race([cotacao(novo.moeda,s.r.moeda),new Promise((_,n)=>setTimeout(n,2500))])).taxa}catch(e){}
+    if(confereOutraMoeda(s,novo,tx))out.push(s)}
+  return out}
 
 /* ------------------------------ acerto (pagamento) ------------------------------ */
 function formAcerto(opt){
@@ -550,7 +577,7 @@ function formAcerto(opt){
   abrir('Registrar pagamento','<label for="aGrupo">Grupo</label><select id="aGrupo"><option value="">Sem grupo</option>'+D.grupos.filter(g=>!g.arquivado||g.id===gid).map(g=>'<option value="'+g.id+'"'+(g.id===gid?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select>'+
     '<div class="l2"><div><label for="aDe">Quem pagou</label><select id="aDe"></select></div><div><label for="aPara">Para quem</label><select id="aPara"></select></div></div>'+
     '<div class="l3"><div><label for="aValor">Valor</label><input id="aValor" class="valor" inputmode="decimal" autocomplete="off" value="'+(v?paraCampo(v):'')+'"></div><div><label for="aMoeda">Moeda</label><select id="aMoeda">'+opcoesMoeda(null,moedasUsadas())+'</select></div></div>'+
-    '<div id="aPix"></div>'+'<label for="aData">Data</label><input type="date" id="aData" value="'+hoje()+'"><label for="aNota">Observação</label><input id="aNota" placeholder="Ex.: Pix"><p class="erro" id="aErro" role="alert"></p>',
+    '<div id="aPix"></div>'+'<label for="aData">Data</label><input type="date" id="aData" value="'+hoje()+'"><label for="aNota">Observação</label><input id="aNota" placeholder="Ex.: Pix"><div id="aDup" class="aviso dup" hidden role="alert"></div><p class="erro" id="aErro" role="alert"></p>',
     '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="aOk">Registrar pagamento</button>');
   const sDe=$('#aDe'),sPara=$('#aPara'),moeda=$('#aMoeda');
   const enche=()=>{const ids=pessoasCtx();sDe.innerHTML=ops(ids);sPara.innerHTML=ops(ids);if(ids.includes(de))sDe.value=de;if(ids.includes(para))sPara.value=para;else sPara.value=ids.find(x=>x!==sDe.value)||ids[0]};
@@ -561,13 +588,17 @@ function formAcerto(opt){
   W.atual();
   $('#aGrupo').onchange=e=>{gid=e.target.value||null;de=sDe.value;para=sPara.value;enche();pixPara();W.atual()};
   moeda.onchange=W.atual;$('#aValor').oninput=W.atual;
+  let dupVisto=null;
+  const dupZera=()=>{if(!dupVisto)return;dupVisto=null;$('#aDup').hidden=true;$('#aOk').textContent='Registrar pagamento'};
+  ['#aValor','#aData','#aNota'].forEach(q=>$(q).addEventListener('input',dupZera));[sDe,sPara,moeda,$('#aGrupo')].forEach(el=>el.addEventListener('change',dupZera));
   $('#aOk').onclick=()=>{const err=$('#aErro');const val=lerCentavos($('#aValor').value);
     if(sDe.value===sPara.value){err.textContent='Escolha duas pessoas diferentes.';return}if(!isFinite(val)||val<=0){err.textContent='Informe o valor.';return}
     const cv=W.ler();if(cv.erro){err.textContent=cv.erro;return}
     const reg={id:uid(),tipo:'pag',grupo:gid,de:sDe.value,para:sPara.value,valor:val,moeda:moeda.value,data:$('#aData').value||hoje(),nota:$('#aNota').value.trim(),criado:Date.now(),coments:[]};
+    if(!dupVisto){const sus=suspeitasDuplicidade(reg,D.regs);if(sus.length){dupVisto=sus;mostrarDuplicidade('#aDup','#aOk',sus,'Registrar mesmo assim');return}}
     if(cv.conv)reg.conv=cv.conv;D.regs.push(reg);
     if(reg.conv&&W.arquivo&&W.origem==='print')guardarImagem(W.arquivo,'conversao',reg.grupo).then(id=>{reg.conv.img=id;salvar()}).catch(()=>{});
-    log(nome(reg.de)+' pagou '+fmt(val,reg.moeda)+' a '+nomeObj(reg.para)+(gid?' em '+grupo(gid).nome:''),reg.id);salvar();fechar();render()}}
+    log(nome(reg.de)+' pagou '+fmt(val,reg.moeda)+' a '+nomeObj(reg.para)+(gid?' em '+grupo(gid).nome:'')+(dupVisto?avisoIgnorado(dupVisto):''),reg.id);salvar();fechar();render()}}
 
 /* ------------------------------ converter saldos do grupo ------------------------------ */
 function formConverterGrupo(gid){

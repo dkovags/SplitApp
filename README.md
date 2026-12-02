@@ -52,6 +52,9 @@ Divisão de despesas no estilo do Splitwise, publicada em `splitapp.kovags.com` 
 - **Vários usuários:** pessoas cadastradas com e-mail Google entram pelo Google e veem só os grupos de que participam
   (e os lançamentos sem grupo em que aparecem): lançam despesas e acertos, criam grupos e geram relatórios; configuram só
   os grupos que criaram. Na Atividade, o dono vê o histórico completo; convidados veem o dos grupos de que participam. Cada pessoa tem Pix, mostrado no acerto.
+- **Aviso de duplicidade:** ao incluir uma despesa ou um pagamento parecido com um que já existe (mesmo valor e mesmo
+  pagador, descrição parecida, ou o mesmo gasto em outra moeda), o formulário mostra o lançamento anterior e só grava no
+  segundo toque ("Adicionar mesmo assim"); a Atividade registra que o aviso foi ignorado.
 - **Arquitetura em camadas:** interface no GitHub Pages (`index.html` + `assets/`: apresentação, domínio e sessão), API
   em PHP no `kovags.com/api/splitapp` (controllers → serviços → domínio → repositórios) e banco no Neon (schema
   `splitapp`, normalizado). As regras (permissões, validação dos lançamentos, saldos, consolidação) ficam na API.

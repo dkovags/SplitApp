@@ -59,11 +59,19 @@ mudou. Se a API recusar algo (regra violada ou falta de permissão), o app mostr
 | Histórico (Atividade): o dono vê tudo; convidados veem o que fizeram, o dos grupos de que participam e o dos lançamentos que veem | só o dono | `Repository/AtividadeRepository::visiveis` |
 | Quem tem lançamentos não sai do grupo nem é removido | só na tela | `CadastroService` |
 | Consolidação: quem pode, câmbio de todas as moedas, assinatura, histórico | só na tela | `ConsolidacaoService` (endpoint próprio) |
+| Aviso de possível duplicidade numa inclusão nova (despesa ou pagamento): mostra o lançamento anterior parecido e pede um segundo toque | não havia | `suspeitasDuplicidade` em `assets/js/dominio.js` (só no navegador; compara com o que o usuário já vê) |
 | Saldos (quem deve a quem) | só na tela | `Domain/CalculadoraSaldos` (`GET /saldos`); a tela calcula igual para responder na hora |
 
 O cálculo de saldos, a divisão e a assinatura são o mesmo algoritmo nos dois lados. `backend/tests/gerar_paridade.mjs`
 roda o código do navegador em casos sintéticos e `backend/tests/rodar.php` confere que o PHP chega ao mesmo resultado,
 centavo por centavo (868 verificações).
+
+Regras do aviso de duplicidade (mesmo grupo, lançamentos não excluídos): **forte** quando o valor é o mesmo (até 1
+unidade ou 0,5% de diferença), com o mesmo pagador e as mesmas pessoas na divisão, a até 60 dias; **possível** quando a
+descrição é parecida (aceita erro de digitação), com o mesmo pagador e as mesmas pessoas e valor a até 5%; quando a
+descrição é parecida em outra moeda e a cotação do dia confirma valor a até 15%; ou quando o valor é o mesmo a até 3 dias,
+com o mesmo pagador ou descrição parecida. Pagamento: mesmo pagador, mesmo recebedor e mesmo valor a até 7 dias.
+Números diferentes na descrição ("1/2" e "2/2") afastam a semelhança. Gravar mesmo assim fica registrado na Atividade.
 
 Ficam no navegador, de propósito: cotação do Wise (o usuário vê e confirma o câmbio antes de consolidar), OCR de prints
 e comprovantes, leitura do Splitwise e a montagem dos relatórios. O servidor recebe o câmbio, mas confere a permissão,
