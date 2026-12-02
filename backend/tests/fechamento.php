@@ -60,6 +60,16 @@ $c('fechamento congelado ignora lançamentos novos', $r2['final'] === $r['final'
 $c('e-mail atual lido na hora do envio', $r2['pessoas']['a']['email'] === 'ana@x.com');
 $sem = new FechamentoService(null, new PessoaRepository($db), 'dono@x.com', 'https://splitapp.kovags.com/');
 $c('sem correio, não envia', $sem->enviar($g, $regs, $cons, null) === null);
+// pagamentos depois do fechamento: o e-mail desconta e mostra o que ainda falta
+$regsP = [...$regs, ['id' => 'p9', 'tipo' => 'pag', 'grupo' => 'g1', 'data' => '2026-12-02', 'moeda' => 'BRL', 'valor' => 25000, 'de' => 'b', 'para' => 'a', 'criado' => $cons['em'] + 5]];
+$rp = $s->montar($g, $regsP, $cons);
+$c('fechamento da época não muda', $rp['final'] === $r['final']);
+$c('Bruno quitou', ($rp['restante']['b'] ?? 0) === 0 && !array_filter($rp['planoRestante'], fn($x) => $x['de'] === 'b'));
+[$asB, , $txB] = $s->mensagem($rp, 'b');
+$c('assunto de quem já pagou', $asB === 'Fechamento de Viagem: você está quite');
+$c('lista o pagamento feito', str_contains($txB, 'Pagamentos feitos depois do fechamento') && str_contains($txB, '02/12/2026 Bruno → Ana: R$ 250,00'));
+[$asA] = $s->mensagem($rp, 'a');
+$c('quem recebe vê só o que falta', $asA === 'Fechamento de Viagem: você recebe R$ 100,00');
 foreach ($cx as $i => $m) file_put_contents("/tmp/fechamento-$i.html", $m['html']);
 echo $porPara['bruno@x.com']['texto'];
 echo "$ok ok, $f falharam\n"; exit($f ? 1 : 0);
