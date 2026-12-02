@@ -164,3 +164,4 @@ header.top{padding-top:env(safe-area-inset-top)}#gate{padding-top:max(24px,env(s
 .encerrar{margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--linha);text-align:center}.encerrar p{margin:6px 0 0}
 .dup .dupLista{margin:6px 0 8px;padding-left:18px}.dup .dupLista li{margin:6px 0;line-height:1.35}
 .buscaLanc{width:100%;margin:2px 0 6px}.buscaN{margin:4px 0 8px}
+.item small .por{font-weight:600;color:inherit}
