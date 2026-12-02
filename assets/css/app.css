@@ -169,3 +169,4 @@ header.top{padding-top:env(safe-area-inset-top)}#gate{padding-top:max(24px,env(s
 .notif .notifTopo{display:flex;gap:8px;align-items:baseline}.notif .linha{display:flex}
 .rpBotoes{display:flex;gap:8px;width:100%}.rpBotoes .btn{flex:1 1 0;margin:0;white-space:nowrap}
 .fab[hidden]{display:none}
+.dfGrade{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.dfGrade .btn{width:100%;white-space:nowrap;padding-left:8px;padding-right:8px}.dfGrade .btn:only-child{grid-column:1/-1}@media(min-width:600px){.dfGrade{display:flex;justify-content:flex-end;width:auto}.dfGrade .btn{width:auto}}
