@@ -60,11 +60,9 @@ final class FechamentoService
             $doc = $this->pessoas->porId($id);
             $pessoas[$id] = ['nome' => $doc['nome'] ?? $id, 'email' => $doc['email'] ?? '', 'pix' => $doc['pix'] ?? ''];
         }
-        $final = [];
-        foreach ($pessoas as $id => $_) {
-            $final[$id] = 0;
-            foreach ($liq[$id] ?? [] as $m => $v) if ($v) $final[$id] += (int)round($v * $vet((string)$m));
-        }
+        $final = array_fill_keys(array_keys($pessoas), 0); $exato = $final;
+        foreach ($pessoas as $id => $_) foreach ($liq[$id] ?? [] as $m => $v) if ($v) { $final[$id] += (int)round($v * $vet((string)$m)); $exato[$id] += $v * $vet((string)$m); }
+        self::fecharCentavos($final, $exato);
         $liq = array_map(fn($ms) => array_filter($ms), array_intersect_key($liq, $pessoas));
         return $base + ['pessoas' => $pessoas, 'liq' => $liq, 'final' => $final, 'plano' => self::plano($final)];
     }
@@ -76,6 +74,16 @@ final class FechamentoService
         $ps = [];
         foreach ($r['pessoas'] as $id => $p) $ps[$id] = ['nome' => $p['nome'], 'pix' => $p['pix']];
         return ['pessoas' => (object)$ps, 'liq' => (object)array_map(fn($ms) => (object)$ms, $r['liq']), 'final' => (object)$r['final'], 'plano' => $r['plano']];
+    }
+
+    /** o centavo que sobra do arredondamento (a soma tem de ser zero) vai para quem ficou mais longe do exato, igual ao app */
+    public static function fecharCentavos(array &$final, array $exato): void
+    {
+        $r = -array_sum($final);
+        if ($r === 0 || !$final) return;
+        $ks = array_map('strval', array_keys($final));
+        usort($ks, fn($a, $b) => $r > 0 ? (($exato[$b] - $final[$b]) <=> ($exato[$a] - $final[$a])) : (($exato[$a] - $final[$a]) <=> ($exato[$b] - $final[$b])));
+        for ($i = 0; $r !== 0; $i++) { $d = $r > 0 ? 1 : -1; $final[$ks[$i % count($ks)]] += $d; $r -= $d; }
     }
 
     /** menor número de pagamentos: maior devedor paga ao maior credor (o mesmo do app) */
