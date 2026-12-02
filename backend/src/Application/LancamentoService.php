@@ -31,6 +31,9 @@ final class LancamentoService
         $pol = new Politica($c);
         $doc['id'] = $id;
         $antigo = $this->lancamentos->porId($id);
+        $agora = (int)(microtime(true) * 1000);   // criação, alteração e comentários levam a hora do servidor, não a do aparelho
+        $doc['alterado'] = $agora;
+        if (!$antigo) $doc['criado'] = $agora;
 
         if ($antigo) {
             $grupoAntigo = $antigo['grupo'] !== null ? $this->grupos->porId($antigo['grupo']) : null;
@@ -62,7 +65,7 @@ final class LancamentoService
             $txt = trim((string)(is_object($x) ? ($x->txt ?? '') : ''));
             if ($txt === '') continue;
             if (mb_strlen($txt) > 2000) throw new ErroValidacao('Comentário longo demais.');
-            $novos[] = ['txt' => $txt, 'em' => is_object($x) && is_int($x->em ?? null) ? $x->em : (int)(microtime(true) * 1000)];
+            $novos[] = ['txt' => $txt, 'em' => $agora];
         }
 
         $this->db->transaction(fn() => $this->lancamentos->salvar($doc, $novos, count($existentes), $c->usuarioId));

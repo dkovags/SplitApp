@@ -59,6 +59,7 @@ mudou. Se a API recusar algo (regra violada ou falta de permissão), o app mostr
 | Histórico (Atividade): o dono vê tudo; convidados veem o que fizeram, o dos grupos de que participam e o dos lançamentos que veem | só o dono | `Repository/AtividadeRepository::visiveis` |
 | Quem tem lançamentos não sai do grupo nem é removido | só na tela | `CadastroService` |
 | Consolidação: quem pode, câmbio de todas as moedas, assinatura, histórico | só na tela | `ConsolidacaoService` (endpoint próprio) |
+| Hora de criação, alteração, comentários e histórico: sempre a do servidor (fuso de São Paulo na tela); o app acerta o próprio relógio pelo `agora` do `GET /estado` | hora do aparelho | `LancamentoService`, `ContaService::registrarAtividades`, `ConsultaService::estado`; `agoraMs`/`hoje` em `dominio.js` |
 | Aviso de possível duplicidade numa inclusão nova (despesa ou pagamento): mostra o lançamento anterior parecido e pede um segundo toque | não havia | `suspeitasDuplicidade` em `assets/js/dominio.js` (só no navegador; compara com o que o usuário já vê) |
 | Saldos (quem deve a quem) | só na tela | `Domain/CalculadoraSaldos` (`GET /saldos`); a tela calcula igual para responder na hora |
 

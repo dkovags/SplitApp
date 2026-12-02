@@ -30,6 +30,7 @@ final class ConsultaService
     {
         return [
             'eu' => $c->paraApi(),
+            'agora' => (int)(microtime(true) * 1000),   // o app acerta o próprio relógio por este
             'pessoas' => $this->pessoas->visiveis($c),
             'grupos' => $this->grupos->visiveis($c),
             'lancamentos' => $this->lancamentos->visiveis($c),

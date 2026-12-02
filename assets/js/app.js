@@ -24,7 +24,7 @@ function iniciar(rem){
 }
 function salvar(){REM.salvar('dados',D)}
 // grupo: para os convidados verem a atividade do grupo (sem ele, a API usa o grupo do lançamento citado em ref)
-function log(txt,ref,grupo){D.ativ.unshift({em:Date.now(),txt,ref:ref||null,grupo:grupo||null});if(D.ativ.length>400)D.ativ.length=400}
+function log(txt,ref,grupo){D.ativ.unshift({em:agoraMs(),txt,ref:ref||null,grupo:grupo||null});if(D.ativ.length>400)D.ativ.length=400}
 
 const pessoa=id=>id===EU?D.meuPerfil:D.pessoas.find(p=>p.id===id);
 const grupo=id=>D.grupos.find(g=>g.id===id);
@@ -44,7 +44,7 @@ function proxData(d,rep){const[y,m,dd]=d.split('-').map(Number);const dt=new Dat
   return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
 function gerarRecorrentes(){let mudou=false;const h=hoje();
   for(const r of D.regs.slice()){if(r.excluido||!r.rep||!r.repProx)continue;let guarda=0;
-    while(r.repProx<=h&&guarda++<120){const c=JSON.parse(JSON.stringify(r));c.id=uid();c.data=r.repProx;delete c.rep;delete c.repProx;c.criado=Date.now();c.coments=[];c.origemRep=r.id;
+    while(r.repProx<=h&&guarda++<120){const c=JSON.parse(JSON.stringify(r));c.id=uid();c.data=r.repProx;delete c.rep;delete c.repProx;c.criado=agoraMs();c.coments=[];c.origemRep=r.id;
       D.regs.push(c);log('Despesa recorrente lançada: '+r.desc,c.id);r.repProx=proxData(r.repProx,r.rep);mudou=true}}
   return mudou}
 
@@ -175,7 +175,7 @@ function vGrupo(C,gid,aba){
   let h='<a class="voltar" href="#/grupos">← Grupos</a>'+cedula((g.tipo||'Grupo')+' em '+g.moeda,g.nome,g.membros.map(nome).map(esc).join(', '),l,rod);
   h+='<div class="acoes linha"><button class="btn sofab" data-a="novaDesp" data-g="'+gid+'">Adicionar despesa</button>'+(pode.configGrupo(g)&&(ADMIN||!consolidacaoValida(g))?'<button class="btn alt" data-a="consolidar" data-g="'+gid+'">'+(g.consolidacao&&consolidacaoValida(g)?'Ver consolidação':'<span class="lg">Consolidar lançamentos</span><span class="ct">Consolidar</span>')+'</button>':'')+'<button class="btn alt" data-a="acertar" data-g="'+gid+'"><span class="lg">Registrar pagamento</span><span class="ct">Pagamento</span></button>'+
     (ADMIN&&g.consolidacao?'<button class="btn del" data-a="reabrir" data-g="'+gid+'">Reabrir saldo calculado</button>':'')+'</div>';
-  if(g.consolidacao){const ok=consolidacaoValida(g),c=g.consolidacao,qd=new Date(c.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  if(g.consolidacao){const ok=consolidacaoValida(g),c=g.consolidacao,qd=new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
     h+='<p class="small" style="margin:-4px 0 10px"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Lançamentos consolidados':'Consolidação desatualizada')+'</b> · câmbio congelado em '+qd+' ('+c.moeda+')'+(ok?'':'; houve lançamentos ou alterações depois. Os relatórios voltam a ser provisórios até consolidar de novo.')+'</p>'}
   else h+='<p class="small mute" style="margin:-4px 0 10px">Lançamentos não consolidados: os relatórios deste grupo são provisórios.</p>';
   h+='<div class="seg" role="tablist">'+[['despesas','Lançamentos'],['saldos','Saldos'],['resumo','Resumo'],...(pode.configGrupo(g)?[['config','Configurar']]:[])].map(([k,t])=>'<button aria-pressed="'+(aba===k)+'" data-a="aba" data-g="'+gid+'" data-aba="'+k+'">'+t+'</button>').join('')+'</div>';
@@ -216,7 +216,7 @@ function vAmigo(C,pid){
 function vAtividade(){
   let h='<h1>'+(pode.historico()?'Atividade':'Buscar')+'</h1><label for="busca">Buscar lançamentos</label><input type="search" id="busca" placeholder="Descrição, pessoa ou valor">';
   h+='<div id="resBusca"></div>';
-  if(pode.historico())h+='<h2>Histórico</h2><div class="lista">'+(D.ativ.length?D.ativ.slice(0,150).map(a=>'<'+(a.ref?'button data-a="verReg" data-id="'+a.ref+'"':'div')+' class="item"><span class="t"><b style="font-weight:500">'+esc(a.txt)+'</b><small>'+new Date(a.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'</small></span></'+(a.ref?'button':'div')+'>').join(''):'<div class="vazio">Sem atividade.</div>')+'</div>';
+  if(pode.historico())h+='<h2>Histórico</h2><div class="lista">'+(D.ativ.length?D.ativ.slice(0,150).map(a=>'<'+(a.ref?'button data-a="verReg" data-id="'+a.ref+'"':'div')+' class="item"><span class="t"><b style="font-weight:500">'+esc(a.txt)+'</b><small>'+new Date(a.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+'</small></span></'+(a.ref?'button':'div')+'>').join(''):'<div class="vazio">Sem atividade.</div>')+'</div>';
   if(window.SplitAppInstalado&&window.SplitAppInstalado()&&window.SplitAppEncerrar&&!REM.local)h+='<div class="encerrar"><button class="btn alt sm" id="encerrar" type="button">Encerrar sessão</button><p class="small mute">Para entrar com outra conta Google neste aparelho.</p></div>';
   main.innerHTML=h;
   if($('#encerrar'))$('#encerrar').onclick=()=>{if(confirm('Encerrar a sessão neste aparelho? Para voltar, será preciso entrar de novo com a conta Google.'))window.SplitAppEncerrar()};
@@ -271,7 +271,7 @@ function formGrupo(){
   const add=()=>{const n=$('#gNova').value.trim();if(!n)return;let p=D.pessoas.find(x=>x.nome.toLowerCase()===n.toLowerCase());if(!p){p={id:uid(),nome:n,criadoPor:REM.uid};D.pessoas.push(p);log('Pessoa adicionada: '+n)}sel.add(p.id);$('#gNova').value='';$('#gChips').innerHTML=chips();$('#gNova').focus()};
   $('#gAdd').onclick=add;$('#gNova').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
   $('#gOk').onclick=()=>{const n=$('#gNome').value.trim();if(!n){$('#gErro').textContent='Dê um nome ao grupo.';return}if(sel.size<2){$('#gErro').textContent='Inclua pelo menos mais uma pessoa.';return}
-    const g={id:uid(),nome:n,tipo:$('#gTipo').value,moeda:$('#gMoeda').value,membros:[...sel],simplificar:true,criado:Date.now(),criadoPor:REM.uid};D.grupos.push(g);log('Grupo criado: '+n,null,g.id);salvar();fechar();irPara('#/g/'+g.id)}}
+    const g={id:uid(),nome:n,tipo:$('#gTipo').value,moeda:$('#gMoeda').value,membros:[...sel],simplificar:true,criado:agoraMs(),criadoPor:REM.uid};D.grupos.push(g);log('Grupo criado: '+n,null,g.id);salvar();fechar();irPara('#/g/'+g.id)}}
 
 /* ------------------------------ conversão (print, manual, referência) ------------------------------ */
 // widget reutilizável; obter() devolve {de, para, valor}
@@ -319,7 +319,7 @@ function convWidget(px,obter){
     try{const[q]=await wiseCotar([{de:o.para,para:o.de,valor:o.valor/100,lado:'destino'}]);
       if(!q||!q.ok||!q.taxa)throw new Error(q&&q.erro||'sem cotação');
       // câmbio comercial do Wise em tempo real + a tarifa dos prints do Wise para a moeda comprada
-      const com=1/q.taxa,pc=tarifaPct(o.de),vet=com/(1-pc),tot=Math.round(o.valor*vet),hora=new Date(q.criado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+      const com=1/q.taxa,pc=tarifaPct(o.de),vet=com/(1-pc),tot=Math.round(o.valor*vet),hora=new Date(q.criado).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
       taxa.value=fmtTaxa(+vet.toFixed(6));W.totalFixo=tot;$('#'+px+'Tot').value=paraCampo(tot);W.origem='Wise';
       W.detalhe='Câmbio comercial do Wise 1 '+o.de+' = '+fmtTaxa(+com.toFixed(6))+' '+o.para+' + tarifas e impostos de '+fmtPct(pc)+' (prints do Wise) = '+fmt(tot,o.para)+' · '+hora;
       $('#'+px+'Origem').textContent='Origem: Wise. '+W.detalhe;atual()}
@@ -419,7 +419,7 @@ function conversorDespesa(o){
   let cot=null,chave='',pedido=0;            // cotação atual e para qual par ela vale
   const guardada=o.ed&&o.r.conv?o.r.conv:null;
   const alvo=()=>{const g=o.grupo()&&grupo(o.grupo());return g?g.moeda:null};
-  const hora=h=>new Date(h).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  const hora=h=>new Date(h).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
   const texto=(de,para,c,v)=>'1 '+de+' = '+fmtTaxa(+c.taxa.toFixed(6))+' '+para+' ('+c.fonte+' '+fmtTaxa(+c.com.toFixed(6))+' + '+fmtPct(c.pc)+' de tarifas e impostos), '+hora(c.hora)+(v>0?' · total '+fmt(Math.round(v*c.taxa),para):'');
   async function cotar(){const de=o.moeda(),para=alvo(),v=o.valor();const k=de+'>'+para;if(cot&&chave===k)return mostrar();
     const n=++pedido;st.textContent='Consultando o Wise…';
@@ -431,7 +431,7 @@ function conversorDespesa(o){
     tit.textContent='Converter para '+para+' (moeda do grupo)';
     if(!on.checked){st.textContent='Câmbio do Wise de agora, já com tarifas e impostos. A despesa passa a contar em '+para+' e o valor em '+de+' fica registrado.';return}
     cotar()}
-  if(guardada){on.checked=true;cot={com:guardada.com||guardada.taxa,pc:guardada.pct!=null?guardada.pct:0,taxa:guardada.taxa,fonte:guardada.origem||'manual',hora:guardada.em||o.r.alterado||Date.now(),guardada:true};chave=o.r.moeda+'>'+guardada.para}
+  if(guardada){on.checked=true;cot={com:guardada.com||guardada.taxa,pc:guardada.pct!=null?guardada.pct:0,taxa:guardada.taxa,fonte:guardada.origem||'manual',hora:guardada.em||o.r.alterado||agoraMs(),guardada:true};chave=o.r.moeda+'>'+guardada.para}
   on.onchange=atual;
   return{atual,arquivo:null,origem:'',
     async ler(){const de=o.moeda(),para=alvo(),v=o.valor();if(box.hidden||!on.checked||!para||de===para)return{conv:null};
@@ -550,8 +550,8 @@ function formDespesa(r,gidIni,pidIni){
       try{anexoSalvo=await guardarArquivo(anexoNovo,f.grupo)}
       catch(e){bt.disabled=false;bt.textContent=ed?'Salvar':'Adicionar';err.textContent='Não consegui guardar o comprovante ('+(e&&e.message||'erro de rede')+'). Toque em Salvar para tentar de novo.';return}
       bt.disabled=false;bt.textContent=ed?'Salvar':'Adicionar'}
-    const reg=ed?r:{id:uid(),tipo:'desp',criado:Date.now(),coments:[]};
-    Object.assign(reg,{grupo:f.grupo,desc,valor:t,moeda:moeda.value,data,cat:$('#dCat').value,pag,part:p.partes,div:{modo:f.modo,e:div.e},nota:$('#dNota').value.trim(),alterado:Date.now()});
+    const reg=ed?r:{id:uid(),tipo:'desp',criado:agoraMs(),coments:[]};
+    Object.assign(reg,{grupo:f.grupo,desc,valor:t,moeda:moeda.value,data,cat:$('#dCat').value,pag,part:p.partes,div:{modo:f.modo,e:div.e},nota:$('#dNota').value.trim(),alterado:agoraMs()});
     if(cv.conv){const img=reg.conv&&reg.conv.img;reg.conv=cv.conv;if(img&&!W.arquivo)reg.conv.img=img}else delete reg.conv;
     if(reg.conv&&W.arquivo&&W.origem==='print')guardarImagem(W.arquivo,'conversao',reg.grupo).then(id=>{reg.conv.img=id;salvar()}).catch(()=>{});
     if(rep){if(reg.rep!==rep||!reg.repProx)reg.repProx=proxData(data,rep);reg.rep=rep}else{delete reg.rep;delete reg.repProx}
@@ -562,7 +562,7 @@ function formDespesa(r,gidIni,pidIni){
 
 /* ------------------------------ aviso de possível duplicidade ------------------------------ */
 // mostra, no próprio formulário, o(s) lançamento(s) anterior(es) parecido(s); o botão passa a "... mesmo assim"
-function quandoLancado(ms){const d=new Date(ms);return d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function quandoLancado(ms){const d=new Date(ms);return d.toLocaleDateString('pt-BR',{timeZone:FUSO})+' às '+d.toLocaleTimeString('pt-BR',{timeZone:FUSO,hour:'2-digit',minute:'2-digit'})}
 function mostrarDuplicidade(caixa,botao,sus,rotulo){
   const nomes=o=>Object.keys(o||{}).map(nome).join(', ');
   const item=s=>{const r=s.r;
@@ -611,7 +611,7 @@ function formAcerto(opt){
   $('#aOk').onclick=()=>{const err=$('#aErro');const val=lerCentavos($('#aValor').value);
     if(sDe.value===sPara.value){err.textContent='Escolha duas pessoas diferentes.';return}if(!isFinite(val)||val<=0){err.textContent='Informe o valor.';return}
     const cv=W.ler();if(cv.erro){err.textContent=cv.erro;return}
-    const reg={id:uid(),tipo:'pag',grupo:gid,de:sDe.value,para:sPara.value,valor:val,moeda:moeda.value,data:$('#aData').value||hoje(),nota:$('#aNota').value.trim(),criado:Date.now(),coments:[]};
+    const reg={id:uid(),tipo:'pag',grupo:gid,de:sDe.value,para:sPara.value,valor:val,moeda:moeda.value,data:$('#aData').value||hoje(),nota:$('#aNota').value.trim(),criado:agoraMs(),coments:[]};
     if(!dupVisto){const sus=suspeitasDuplicidade(reg,D.regs);if(sus.length){dupVisto=sus;mostrarDuplicidade('#aDup','#aOk',sus,'Registrar mesmo assim');return}}
     if(cv.conv)reg.conv=cv.conv;D.regs.push(reg);
     if(reg.conv&&W.arquivo&&W.origem==='print')guardarImagem(W.arquivo,'conversao',reg.grupo).then(id=>{reg.conv.img=id;salvar()}).catch(()=>{});
@@ -632,7 +632,7 @@ function formConverterGrupo(gid){
   $('#kDe').onchange=upd;$('#kPara').onchange=upd;upd();
   $('#kOk').onclick=()=>{const de=$('#kDe').value,para=$('#kPara').value;if(de===para){$('#kErro').textContent='Escolha moedas diferentes.';return}
     const cv=W.ler();if(cv.erro||!cv.conv){$('#kErro').textContent=cv.erro||'Informe a taxa.';return}
-    const reg={id:uid(),tipo:'conv',grupo:gid,de,para,taxa:cv.conv.total&&tot()?cv.conv.total/tot():cv.conv.taxa,origem:cv.conv.origem,detalhe:cv.conv.detalhe,data:hoje(),criado:Date.now(),coments:[]};
+    const reg={id:uid(),tipo:'conv',grupo:gid,de,para,taxa:cv.conv.total&&tot()?cv.conv.total/tot():cv.conv.taxa,origem:cv.conv.origem,detalhe:cv.conv.detalhe,data:hoje(),criado:agoraMs(),coments:[]};
     D.regs.push(reg);log('Saldos de '+g.nome+' convertidos de '+de+' para '+para+' (1 '+de+' = '+fmtTaxa(reg.taxa)+' '+para+')',reg.id);salvar();fechar();render()}}
 
 /* ------------------------------ importar prints do Splitwise ------------------------------ */
@@ -686,11 +686,11 @@ function formImportarSw(gidIni){
     const ids={[S.eu]:EU};
     for(const n of S.nomes){if(n===S.eu)continue;let v=S.map[n];
       if(!v||v==='+'){const ex=D.pessoas.find(p=>normNome(p.nome)===normNome(n));if(ex)v=ex.id;else{v=uid();D.pessoas.push({id:v,nome:n,criadoPor:REM.uid});log('Pessoa adicionada: '+n)}}ids[n]=v}
-    if(!gid){const g={id:uid(),nome:$('#iNome').value.trim(),tipo:'Viagem',moeda:$('#iMoeda').value,membros:[...new Set(Object.values(ids))],simplificar:false,criado:Date.now(),criadoPor:REM.uid};
+    if(!gid){const g={id:uid(),nome:$('#iNome').value.trim(),tipo:'Viagem',moeda:$('#iMoeda').value,membros:[...new Set(Object.values(ids))],simplificar:false,criado:agoraMs(),criadoPor:REM.uid};
       if(!g.membros.includes(EU))g.membros.unshift(EU);D.grupos.push(g);gid=g.id;log('Grupo criado na importação: '+g.nome,null,g.id)}
     else{const g=grupo(gid);for(const id of Object.values(ids))if(!g.membros.includes(id))g.membros.push(id);
       if($('#iSubst')&&$('#iSubst').checked)D.regs.forEach(r=>{if(r.grupo===gid&&r.tipo==='saldo'&&!r.excluido)r.excluido=true})}
-    const lote=uid(),agora=Date.now(),data=hoje();let n=0;
+    const lote=uid(),agora=agoraMs(),data=hoje();let n=0;
     J.itens.forEach((x,i)=>{if(!marc.has(i))return;const de=ids[x.de],para=ids[x.para];if(!de||!para||de===para)return;
       D.regs.push({id:uid(),tipo:'saldo',grupo:gid,de,para,valor:x.valor,moeda:x.moeda,data,origem:'Splitwise',lote,criado:agora+n,coments:[]});n++});
     D.lotes=D.lotes||{};D.lotes[lote]={origem:'Splitwise',grupo:gid,criado:agora,imgs:[]};
@@ -708,7 +708,7 @@ function verLote(lote){
       '<div class="acoes"><label class="btn sm alt" for="lArq" style="margin:0">Anexar prints</label><input type="file" id="lArq" accept="image/*" multiple hidden></div><p class="small" id="lSt" role="status"></p>';
     $('.db').prepend(box);box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>verImagem(b.dataset.img,()=>verLote(lote)));
     $('#lArq').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
-      D.lotes=D.lotes||{};const Lx=D.lotes[lote]=D.lotes[lote]||{origem:rs[0].origem||'Splitwise',grupo:rs[0].grupo||null,criado:rs[0].criado||Date.now(),imgs:[]};Lx.imgs=Lx.imgs||[];let ok=0;
+      D.lotes=D.lotes||{};const Lx=D.lotes[lote]=D.lotes[lote]||{origem:rs[0].origem||'Splitwise',grupo:rs[0].grupo||null,criado:rs[0].criado||agoraMs(),imgs:[]};Lx.imgs=Lx.imgs||[];let ok=0;
       for(let i=0;i<fs.length;i++){$('#lSt').textContent='Guardando print '+(i+1)+' de '+fs.length+'…';try{Lx.imgs.push(await guardarImagem(fs[i],'splitwise',Lx.grupo));ok++}catch(err){}}
       if(ok){log(ok+' print'+(ok>1?'s':'')+' anexado'+(ok>1?'s':'')+' à importação do Splitwise',null,Lx.grupo);salvar()}
       if(ok<fs.length)$('#lSt').textContent='Não consegui guardar '+(fs.length-ok)+' print(s).';else verLote(lote)} }
@@ -731,7 +731,7 @@ function vRelatorio(gIni){
     '<details id="rTarBox"><summary>Tarifas e impostos do Wise usados (dos seus prints)</summary><div id="rTar"></div></details>'+
     '<div class="acoes"><button class="btn" id="rGerar">Gerar relatório</button></div></div><div id="relRes" class="rel"></div>';
   const salvos=(D.relatorios||[]);
-  if(salvos.length)h+='<div class="semimp"><h2>Relatórios guardados</h2><div class="lista">'+salvos.map((x,i)=>'<button class="item" data-rel="'+i+'"><span class="t"><b>'+esc(x.titulo)+'</b><small>'+new Date(x.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' · '+(x.status&&x.status.definitivo?'definitivo':'provisório: recalculado com o câmbio corrente ao abrir')+'</small></span></button>').join('')+'</div></div>';
+  if(salvos.length)h+='<div class="semimp"><h2>Relatórios guardados</h2><div class="lista">'+salvos.map((x,i)=>'<button class="item" data-rel="'+i+'"><span class="t"><b>'+esc(x.titulo)+'</b><small>'+new Date(x.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+' · '+(x.status&&x.status.definitivo?'definitivo':'provisório: recalculado com o câmbio corrente ao abrir')+'</small></span></button>').join('')+'</div></div>';
   main.innerHTML=h;
   const pes=()=>{const ids=pessoasDo($('#rEsc').value);if(REL.pessoa!=='todos'&&!ids.includes(REL.pessoa))REL.pessoa='todos';
     $('#rPes').innerHTML='<option value="todos">Todas</option>'+ids.map(id=>'<option value="'+id+'"'+(id===REL.pessoa?' selected':'')+'>'+esc(nome(id))+'</option>').join('')};
@@ -807,7 +807,7 @@ async function gerarRelatorio(par){
     const bases=[];
     for(const[cid,st]of ctxs)if(fixo[cid]){const ms=new Set();for(const p in st.liq)for(const m in st.liq[p])if(st.liq[p][m]&&m!==T)ms.add(m);
       bases.push({tipo:'consolidado',titulo:'Câmbio consolidado: '+nomeCtx(cid),em:fixo[cid].em,por:fixo[cid].por,cambio:fixo[cid].cambio,moedas:[...ms].sort()})}
-    if(Object.keys(volume).length)bases.push({tipo:'momento',titulo:'Câmbio corrente (provisório)',em:Date.now(),cambio:momento,moedas:Object.keys(volume).sort()});
+    if(Object.keys(volume).length)bases.push({tipo:'momento',titulo:'Câmbio corrente (provisório)',em:agoraMs(),cambio:momento,moedas:Object.keys(volume).sort()});
     // 2) saldos convertidos grupo a grupo, cada um pelo seu câmbio
     let pessoas=par.pessoa==='todos'?todos:[par.pessoa];
     const ordem=a=>a===EU?'':nm(a);pessoas.sort((a,b)=>ordem(a).localeCompare(ordem(b),'pt-BR'));
@@ -826,7 +826,7 @@ async function gerarRelatorio(par){
     let plano=[...planoMoeda,...planoPagamentos(liqT).map(x=>({...x,moeda:T,deNome:nm(x.de),paraNome:nm(x.para),pix:infoP(x.para).pix||'',email:infoP(x.para).email||''}))];
     if(par.pessoa!=='todos')plano=plano.filter(x=>x.de===par.pessoa||x.para===par.pessoa);
     const provis=ctxs.filter(([cid])=>!fixo[cid]&&!consolidadosIgnorados.includes(nomeCtx(cid))).map(([cid])=>nomeCtx(cid));
-    const R={v:4,par,titulo:(par.pessoa==='todos'?'Todos':nm(par.pessoa))+' · '+(esc0==='todos'?'todos os grupos':grupo(esc0).nome)+' · em '+T,em:Date.now(),
+    const R={v:4,par,titulo:(par.pessoa==='todos'?'Todos':nm(par.pessoa))+' · '+(esc0==='todos'?'todos os grupos':grupo(esc0).nome)+' · em '+T,em:agoraMs(),
       escopo:esc0==='todos'?'Todos os grupos':grupo(esc0).nome,moeda:T,bases,pctMedia,moedas,proprias,
       status:{definitivo,provisorios:provis,desatualizados:desatual,consolidados:definitivo?ctxs.map(([cid])=>nomeCtx(cid)):[],ignorados:consolidadosIgnorados},
       emissor:{nome:emissor,email:REM.email||''},
@@ -838,7 +838,7 @@ async function gerarRelatorio(par){
   finally{b.disabled=false;b.textContent='Gerar relatório'}}
 function htmlRelatorio(R,guardado){
   if(R.v!==4)return'<p class="aviso">Relatório guardado num formato antigo. Gere de novo.</p>';
-  const T=R.moeda,hora=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+  const T=R.moeda,hora=t=>t?new Date(t).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'}):'';
   const cls=v=>v>0?'pos':v<0?'neg':'';
   const sinal=(v,m)=>v==null?'–':'<span class="'+cls(v)+'">'+(v<0?'−':'')+fmt(Math.abs(v),m)+'</span>';
   const tx=v=>v==null?'–':fmtTaxa(+v.toFixed(v<0.1?6:4));
@@ -895,8 +895,8 @@ function ligarRelatorio(R,i){
   $('#relRes').querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{const a=b.dataset.ra;
     if(a==='imprimir')window.print();
     else if(a==='csv'){const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"',n=c=>c==null?'':(c/100).toFixed(2).replace('.',','),t=v=>v==null?'':String(+v.toFixed(8)).replace('.',',');
-      const ls=[q(R.status&&R.status.definitivo?'CÁLCULO DEFINITIVO':'CÁLCULO PROVISÓRIO')+';'+q('Emitido por '+(R.emissor?R.emissor.nome:'')+' em '+new Date(R.em).toLocaleString('pt-BR')),'',['Base','Moeda','Comercial ('+R.moeda+')','Tarifas e impostos (%)','Câmbio efetivo ('+R.moeda+')','Fonte','Data e hora'].map(q).join(';')];
-      for(const bs of R.bases)for(const m of bs.moedas){const c=bs.cambio[m]||{};ls.push([bs.titulo,m,t(c.comercial),c.tarifaPct!=null?(c.tarifaPct*100).toFixed(3).replace('.',','):'',t(c.vet),c.fonte,new Date(bs.tipo==='consolidado'?bs.em:(c.hora||bs.em)).toLocaleString('pt-BR')].map(q).join(';'))}
+      const ls=[q(R.status&&R.status.definitivo?'CÁLCULO DEFINITIVO':'CÁLCULO PROVISÓRIO')+';'+q('Emitido por '+(R.emissor?R.emissor.nome:'')+' em '+new Date(R.em).toLocaleString('pt-BR',{timeZone:FUSO})),'',['Base','Moeda','Comercial ('+R.moeda+')','Tarifas e impostos (%)','Câmbio efetivo ('+R.moeda+')','Fonte','Data e hora'].map(q).join(';')];
+      for(const bs of R.bases)for(const m of bs.moedas){const c=bs.cambio[m]||{};ls.push([bs.titulo,m,t(c.comercial),c.tarifaPct!=null?(c.tarifaPct*100).toFixed(3).replace('.',','):'',t(c.vet),c.fonte,new Date(bs.tipo==='consolidado'?bs.em:(c.hora||bs.em)).toLocaleString('pt-BR',{timeZone:FUSO})].map(q).join(';'))}
       ls.push('');ls.push(['Pessoa','Moeda','Saldo na moeda','Em '+R.moeda].map(q).join(';'));
       for(const l of R.linhas)ls.push([l.nome,l.moeda,n(l.saldo),n(l.conv)].map(q).join(';'));
       ls.push('');ls.push(['Paga','Recebe','Moeda','Valor','Pix de quem recebe'].map(q).join(';'));
@@ -909,7 +909,7 @@ function ligarRelatorio(R,i){
 // Só quem criou o grupo ou o dono: obtém o câmbio de cada moeda e o congela (com data e hora) para o cálculo definitivo
 function formConsolidar(gid){
   const g=grupo(gid);if(!g||!pode.configGrupo(g))return;
-  const c=g.consolidacao,ok=consolidacaoValida(g),hora=t=>new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  const c=g.consolidacao,ok=consolidacaoValida(g),hora=t=>new Date(t).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
   const tab=(cb,T)=>{const ms=Object.keys(cb).filter(m=>m!==T).sort();return ms.length?'<div class="rolar"><table class="tab"><thead><tr><th>Moeda</th><th>Comercial</th><th>Tarifas</th><th>Câmbio efetivo</th></tr></thead><tbody>'+
     ms.map(m=>{const x=cb[m];return'<tr><td>'+m+'</td><td>'+(x.comercial?fmtTaxa(+x.comercial.toFixed(6)):'–')+'<br><span class="small mute">'+esc(x.fonte||'')+'</span></td><td>'+(x.tarifaPct!=null?fmtPct(x.tarifaPct):'–')+'</td><td><b>'+(x.vet?fmtTaxa(+x.vet.toFixed(6))+' '+T:'–')+'</b></td></tr>'}).join('')+'</tbody></table></div>':'<p class="small mute">Todos os saldos estão na moeda de consolidação.</p>'};
   abrir('Consolidar lançamentos',
@@ -951,12 +951,12 @@ function verReg(id){
   else h+='<b>Conversão de saldos</b><p>'+(g?esc(g.nome)+': ':'')+'dívidas em '+r.de+' convertidas para '+r.para+' em '+dataBR(r.data)+'.</p><p class="n">1 '+r.de+' = '+fmtTaxa(r.taxa)+' '+r.para+(r.origem?' · origem: '+esc(r.origem):'')+'</p>';
   if(r.anexo)h+='<div class="acoes"><button class="btn sm alt" data-a="verAnexo" data-id="'+r.id+'">Ver comprovante</button></div>';
   if(r.nota)h+='<h3>Observação</h3><p>'+esc(r.nota)+'</p>';
-  h+='<h3>Comentários</h3>'+((r.coments||[]).map(c=>'<div class="coment">'+esc(c.txt)+'<br><span class="mute small">'+new Date(c.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'</span></div>').join('')||'<p class="small mute">Nenhum.</p>')+
+  h+='<h3>Comentários</h3>'+((r.coments||[]).map(c=>'<div class="coment">'+esc(c.txt)+'<br><span class="mute small">'+new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+'</span></div>').join('')||'<p class="small mute">Nenhum.</p>')+
     '<div class="l3"><input id="cTxt" placeholder="Escrever comentário" autocomplete="off"><button class="btn alt" id="cOk" type="button">Enviar</button></div>';
   if(r.excluido)h='<p class="aviso">Este lançamento foi excluído e não conta nos saldos.</p>'+h;
   abrir(r.tipo==='desp'?'Despesa':r.tipo==='pag'?'Pagamento':r.tipo==='saldo'?'Saldo importado':'Conversão',h,
     r.excluido?'<button class="btn" id="rRest">Restaurar</button>':'<button class="btn del" id="rDel">Excluir</button><span class="sp"></span>'+(r.tipo==='desp'?'<button class="btn" id="rEd">Editar</button>':'<button class="btn alt" data-a="fechar">Fechar</button>'));
-  const envia=()=>{const t=$('#cTxt').value.trim();if(!t)return;r.coments=r.coments||[];r.coments.push({txt:t,em:Date.now()});salvar();verReg(id)};
+  const envia=()=>{const t=$('#cTxt').value.trim();if(!t)return;r.coments=r.coments||[];r.coments.push({txt:t,em:agoraMs()});salvar();verReg(id)};
   $('#cOk').onclick=envia;$('#cTxt').onkeydown=e=>{if(e.key==='Enter')envia()};
   const tit=r.tipo==='desp'?r.desc:r.tipo==='pag'?'pagamento de '+nome(r.de):r.tipo==='saldo'?'saldo importado ('+nome(r.de)+' → '+nome(r.para)+')':'conversão de saldos';
   if($('#rDel'))$('#rDel').onclick=()=>{if(!confirm('Excluir este lançamento? Ele pode ser restaurado depois.'))return;r.excluido=true;log('Excluído: '+tit,r.id);salvar();fechar();render()};
