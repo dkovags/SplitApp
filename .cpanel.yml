@@ -1,0 +1,8 @@
+# Implantação pelo cPanel (Git Version Control › Gerenciar › Pull or Deploy › "Deploy HEAD Commit").
+# Copia o backend para public_html/api/splitapp; config/ (config.php, vapid.json) não é tocada.
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/kovagsco/public_html/api/splitapp/
+    - /bin/cp -R backend/src backend/bin backend/public $DEPLOYPATH
+    - /bin/cp backend/.htaccess $DEPLOYPATH
