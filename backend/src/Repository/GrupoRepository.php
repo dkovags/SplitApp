@@ -97,9 +97,10 @@ final class GrupoRepository
         $this->db->execute('update splitapp.consolidacoes set reaberta_ms = ? where grupo_id = ? and reaberta_ms is null',
             [$c['em'], $grupoId]);
         $this->db->execute(
-            'insert into splitapp.consolidacoes (grupo_id, em_ms, por_usuario, por_nome, por_email, moeda, cambio, assinatura, lancamentos)
-             values (?, ?, ?::uuid, ?, ?, ?, ?::jsonb, ?, ?)',
-            [$grupoId, $c['em'], $usuarioId, $c['por']['nome'], $c['por']['email'], $c['moeda'], $c['cambio'], $c['assinatura'], $c['lancamentos']]);
+            'insert into splitapp.consolidacoes (grupo_id, em_ms, por_usuario, por_nome, por_email, moeda, cambio, assinatura, lancamentos, extra)
+             values (?, ?, ?::uuid, ?, ?, ?, ?::jsonb, ?, ?, ?::jsonb)',
+            [$grupoId, $c['em'], $usuarioId, $c['por']['nome'], $c['por']['email'], $c['moeda'], $c['cambio'], $c['assinatura'], $c['lancamentos'],
+                (object)(isset($c['fechamento']) ? ['fechamento' => $c['fechamento']] : [])]);
     }
 
     public function reabrirConsolidacao(string $grupoId, int $emMs): void

@@ -51,6 +51,15 @@ $c('link do grupo', str_contains($porPara['dono@x.com']['html'], 'https://splita
 $c('responder para quem consolidou', $porPara['ana@x.com']['responderPara'] === 'dono@x.com');
 $c('hora de São Paulo', str_contains($porPara['ana@x.com']['texto'], '2026'));
 $c('escapa HTML', !str_contains($s->mensagem(array_merge($r, ['grupo' => '<b>x</b>']), 'a')[1], '<b>x</b>'));
+// registro gravado na consolidação: depois de mudar os lançamentos, o fechamento continua com os valores da época
+$reg = json_decode(json_encode($s->registro($g, $regs, $cons)));
+$c('registro sem e-mails', !str_contains(json_encode($reg), '@'));
+$regs2 = [$regs[0]];
+$r2 = $s->montar($g, $regs2, $cons + ['fechamento' => $reg]);
+$c('fechamento congelado ignora lançamentos novos', $r2['final'] === $r['final'] && $r2['plano'] === $r['plano']);
+$c('e-mail atual lido na hora do envio', $r2['pessoas']['a']['email'] === 'ana@x.com');
+$sem = new FechamentoService(null, new PessoaRepository($db), 'dono@x.com', 'https://splitapp.kovags.com/');
+$c('sem correio, não envia', $sem->enviar($g, $regs, $cons, null) === null);
 foreach ($cx as $i => $m) file_put_contents("/tmp/fechamento-$i.html", $m['html']);
 echo $porPara['bruno@x.com']['texto'];
 echo "$ok ok, $f falharam\n"; exit($f ? 1 : 0);

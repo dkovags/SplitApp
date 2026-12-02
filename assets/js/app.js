@@ -270,8 +270,8 @@ function vGrupo(C,gid,aba){
   const comQuem=new Set(meus.map(x=>x.de===EU?x.para:x.de)).size;
   const rod=st.rel.length?(meus.length?meus.length+' saldo'+(meus.length>1?'s':'')+' seu'+(meus.length>1?'s':'')+' com '+comQuem+' pessoa'+(comQuem>1?'s':''):'Nenhum saldo seu')+(outros?' e '+outros+' entre as outras pessoas':'')+'. <a href="#/g/'+gid+'/saldos">Ver quem deve a quem</a>':'';
   let h='<a class="voltar" href="#/grupos">← Grupos</a>'+cedula((g.tipo||'Grupo')+' em '+g.moeda,g.nome,g.membros.map(nome).map(esc).join(', '),l,rod);
-  h+='<div class="acoes linha"><button class="btn sofab" data-a="novaDesp" data-g="'+gid+'">Adicionar despesa</button>'+(pode.configGrupo(g)&&(ADMIN||!consolidacaoValida(g))?'<button class="btn alt" data-a="consolidar" data-g="'+gid+'">'+(g.consolidacao&&consolidacaoValida(g)?'Ver consolidação':'<span class="lg">Consolidar lançamentos</span><span class="ct">Consolidar</span>')+'</button>':'')+'<button class="btn alt" data-a="acertar" data-g="'+gid+'"><span class="lg">Registrar acerto</span><span class="ct">Acerto</span></button>'+
-    (ADMIN&&g.consolidacao?'<button class="btn del" data-a="reabrir" data-g="'+gid+'">Reabrir saldo calculado</button>':'')+'</div>';
+  h+='<div class="acoes linha"><button class="btn sofab" data-a="novaDesp" data-g="'+gid+'">Adicionar despesa</button>'+(pode.configGrupo(g)&&(ADMIN||!consolidacaoValida(g))?'<button class="btn alt" data-a="consolidar" data-g="'+gid+'">'+(g.consolidacao&&consolidacaoValida(g)?'<span class="lg">Ver consolidação</span><span class="ct">Consolidação</span>':'<span class="lg">Consolidar lançamentos</span><span class="ct">Consolidar</span>')+'</button>':'')+'<button class="btn alt" data-a="acertar" data-g="'+gid+'"><span class="lg">Registrar acerto</span><span class="ct">Acerto</span></button>'+
+    (ADMIN&&g.consolidacao?'<button class="btn del" data-a="reabrir" data-g="'+gid+'"><span class="lg">Reabrir saldo calculado</span><span class="ct">Reabrir</span></button>':'')+'</div>';
   if(g.consolidacao){const ok=consolidacaoValida(g),c=g.consolidacao,qd=new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
     h+='<p class="small" style="margin:-4px 0 10px"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Lançamentos consolidados':'Consolidação desatualizada')+'</b> · câmbio congelado em '+qd+' ('+c.moeda+')'+(ok?'':'; houve lançamentos ou alterações depois. Os relatórios voltam a ser provisórios até consolidar de novo.')+'</p>'}
   else h+='<p class="small mute" style="margin:-4px 0 10px">Lançamentos não consolidados: os relatórios deste grupo são provisórios.</p>';
@@ -280,11 +280,13 @@ function vGrupo(C,gid,aba){
   if(aba==='despesas')h+=campoBusca('g:'+gid,regs,true);
   else if(aba==='saldos'){
     h+='<h2>Saldo de cada pessoa</h2><div class="lista">'+g.membros.map(p=>{const o=st.liq[p]||{};const ms=moedasDe(o);return'<div class="item">'+avatar(p)+'<span class="t"><b>'+esc(nome(p))+'</b></span><span class="v">'+(ms.length?ms.map(m=>'<span class="'+(o[m]>0?'pos':'neg')+'">'+(o[m]>0?'recebe ':'deve ')+'<b class="n">'+fmt(Math.abs(o[m]),m)+'</b></span>').join('<br>'):'<span class="mute">quite</span>')+'</span></div>'}).join('')+'</div>';
-    h+='<h2>Quem paga quem</h2>'+(st.rel.length?'<div class="lista">'+st.rel.map(x=>'<div class="item"><span class="t"><b>'+esc(nome(x.de))+' → '+esc(nome(x.para))+'</b><small>'+(g.simplificar!==false?'dívidas simplificadas':'dívidas entre pares')+'</small></span><span class="v"><b class="n">'+fmt(x.valor,x.moeda)+'</b><button class="btn sm alt" style="margin-top:4px" data-a="acertar" data-g="'+gid+'" data-de="'+x.de+'" data-para="'+x.para+'" data-v="'+x.valor+'" data-m="'+x.moeda+'">Registrar acerto</button></span></div>').join('')+'</div>':'<div class="card mute">Ninguém deve nada.</div>')}
+    h+='<h2>Quem paga quem</h2>'+(st.rel.length?'<div class="lista">'+st.rel.map(x=>'<div class="item"><span class="t"><b>'+esc(nome(x.de))+' → '+esc(nome(x.para))+'</b><small>'+(g.simplificar!==false?'dívidas simplificadas':'dívidas entre pares')+'</small></span><span class="v"><b class="n">'+fmt(x.valor,x.moeda)+'</b><button class="btn sm alt" style="margin-top:4px" data-a="acertar" data-g="'+gid+'" data-de="'+x.de+'" data-para="'+x.para+'" data-v="'+x.valor+'" data-m="'+x.moeda+'">Registrar acerto</button></span></div>').join('')+'</div>':'<div class="card mute">Ninguém deve nada.</div>');
+    h+=listaFechamentos(g);
+  }
   else if(aba==='pagamentos')h+=telaPagamentos(gid);
   else if(aba==='resumo')h+=resumoGrupo(regs.filter(r=>!r.excluido&&r.tipo==='desp'));
   else if(pode.configGrupo(g))h+=configGrupo(g);
-  main.innerHTML=h;ligarBusca();ligarPagamentos()}
+  main.innerHTML=h;ligarBusca();ligarPagamentos();ligarFechamentos(g)}
 function resumoGrupo(desp){
   if(!desp.length)return'<div class="card mute">Sem despesas para resumir.</div>';
   const porM={};for(const r of desp){const e=efetivo(r);const o=porM[e.moeda]=porM[e.moeda]||{total:0,meu:0,pago:0,cats:{}};o.total+=e.total;o.meu+=e.part[EU]||0;o.pago+=e.pag[EU]||0;o.cats[r.cat||'geral']=(o.cats[r.cat||'geral']||0)+e.total}
@@ -1041,6 +1043,35 @@ function ligarRelatorio(R,i){
       const bl=new Blob(['﻿'+ls.join('\r\n')],{type:'text/csv;charset=utf-8'});const a2=document.createElement('a');a2.href=URL.createObjectURL(bl);a2.download='splitapp-relatorio.csv';document.body.append(a2);a2.click();a2.remove()}
     else if(a==='guardar'){D.relatorios=D.relatorios||[];D.relatorios.unshift(R);if(D.relatorios.length>30)D.relatorios.length=30;log('Relatório guardado: '+R.titulo);salvar();b.disabled=true;b.textContent='Guardado'}
     else if(a==='apagar'&&i!=null){if(!confirm('Apagar este relatório guardado?'))return;D.relatorios.splice(i,1);salvar();render()}})}
+
+/* ------------------------------ fechamentos (guardados automaticamente na consolidação) ------------------------------ */
+// cada consolidação grava no servidor o fechamento da época (nomes, Pix, saldos e plano); todos do grupo veem a lista
+function fechamentosDo(g){return[...(g.consolidacao?[g.consolidacao]:[]),...(g.consolidacoesAnteriores||[])].sort((a,b)=>b.em-a.em)}
+function dadosFechamento(g,c){
+  if(c.fechamento)return c.fechamento;
+  if(c!==g.consolidacao||!consolidacaoValida(g))return null;   // consolidação antiga sem registro: não dá para refazer
+  const st=calc().ctx[g.id]||{liq:{}},T=c.moeda,vet=m=>m===T?1:+((c.cambio||{})[m]||{}).vet||0,final={},pessoas={},liq={};
+  for(const id of g.membros){const p=pessoa(id)||{};pessoas[id]={nome:nome(id),pix:p.pix||''};liq[id]=st.liq[id]||{};final[id]=0;for(const m in liq[id])if(liq[id][m])final[id]+=Math.round(liq[id][m]*vet(m))}
+  return{pessoas,liq,final,plano:planoPagamentos(final)}}
+function listaFechamentos(g){const fs=fechamentosDo(g);if(!fs.length)return'';
+  const hora=t=>new Date(t).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
+  return'<h2>Fechamentos</h2><div class="lista">'+fs.map((c,i)=>{const vig=c===g.consolidacao,ok=vig&&consolidacaoValida(g),d=dadosFechamento(g,c);
+    return'<button class="item" data-fech="'+i+'"'+(d?'':' disabled')+'><span class="t"><b>Fechamento de '+hora(c.em)+'</b><small>em '+esc(c.moeda)+(c.por&&(c.por.nome||c.por.email)?' · por '+esc(c.por.nome||c.por.email):'')+' · '+
+      (ok?'vigente':vig?'desatualizado: houve mudanças depois':'reaberto'+(c.reaberta?' em '+hora(c.reaberta):''))+(d?'':' · sem registro detalhado')+'</small></span>'+
+      (d&&d.final&&d.final[EU]?'<span class="v"><b class="n '+(d.final[EU]>0?'pos':'neg')+'">'+(d.final[EU]>0?'recebe ':'paga ')+fmt(Math.abs(d.final[EU]),c.moeda)+'</b></span>':'')+'</button>'}).join('')+'</div>'}
+function ligarFechamentos(g){if(!g)return;main.querySelectorAll('[data-fech]').forEach(b=>b.onclick=()=>verFechamento(g,fechamentosDo(g)[+b.dataset.fech]))}
+function verFechamento(g,c){const d=c&&dadosFechamento(g,c);if(!d)return;const T=c.moeda,nm=id=>(d.pessoas[id]&&d.pessoas[id].nome)||nome(id),pix=id=>(d.pessoas[id]&&d.pessoas[id].pix)||'';
+  const meus=d.plano.filter(x=>x.de===EU),recebo=d.plano.filter(x=>x.para===EU),soma=l=>l.reduce((a,x)=>a+x.valor,0);
+  const eu=d.pessoas[EU]?'<div class="card"><b>'+(meus.length?'Você paga '+fmt(soma(meus),T):recebo.length?'Você recebe '+fmt(soma(recebo),T):'Você está quite')+'</b>'+
+    (meus.length?meus.map(x=>'<br>'+fmt(x.valor,T)+' a '+esc(nm(x.para))+(pix(x.para)?' <span class="small mute">(Pix: '+esc(pix(x.para))+')</span>':'')).join(''):recebo.map(x=>'<br>'+fmt(x.valor,T)+' de '+esc(nm(x.de))).join(''))+'</div>':'';
+  const plano='<h3>Quem paga quem</h3>'+(d.plano.length?'<div class="lista">'+d.plano.map(x=>'<div class="item"><span class="t"><b>'+esc(nm(x.de))+' → '+esc(nm(x.para))+'</b>'+(pix(x.para)?'<small>Pix: '+esc(pix(x.para))+'</small>':'')+'</span><span class="v"><b class="n">'+fmt(x.valor,T)+'</b></span></div>').join('')+'</div>':'<div class="card mute">Ninguém deve nada.</div>');
+  const saldos='<h3>Saldo de cada um</h3><div class="lista">'+Object.keys(d.pessoas).map(id=>{const f=d.final[id]||0,o=d.liq[id]||{},ms=Object.keys(o).filter(m=>o[m]);
+    return'<div class="item"><span class="t"><b>'+esc(nm(id))+'</b>'+(ms.length?'<small>'+ms.map(m=>fmt(o[m],m)).join(' · ')+'</small>':'')+'</span><span class="v"><b class="n '+(f>0?'pos':f<0?'neg':'mute')+'">'+(f>0?'recebe ':f<0?'paga ':'quite ')+(f?fmt(Math.abs(f),T):'')+'</b></span></div>'}).join('')+'</div>';
+  const ms=Object.keys(c.cambio||{}).filter(m=>m!==T&&c.cambio[m].vet).sort();
+  const cambio=ms.length?'<h3>Câmbio congelado</h3><div class="rolar"><table class="tab"><thead><tr><th>Moeda</th><th>Comercial</th><th>Tarifas</th><th>Efetivo</th></tr></thead><tbody>'+ms.map(m=>{const x=c.cambio[m];return'<tr><td>'+m+'</td><td>'+(x.comercial?fmtTaxa(+(+x.comercial).toFixed(6)):'–')+'</td><td>'+(x.tarifaPct!=null?fmtPct(x.tarifaPct):'–')+'</td><td><b>'+fmtTaxa(+(+x.vet).toFixed(6))+'</b></td></tr>'}).join('')+'</tbody></table></div>':'';
+  abrir('Fechamento de '+new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'}),
+    '<p class="small mute">'+esc(g.nome)+' · em '+esc(T)+(c.lancamentos?' · '+c.lancamentos+' lançamentos':'')+(c.por&&(c.por.nome||c.por.email)?' · consolidado por '+esc(c.por.nome||c.por.email):'')+'</p>'+eu+plano+saldos+cambio,
+    '<button class="btn" data-a="fechar">Fechar</button>')}
 
 /* ------------------------------ consolidar lançamentos ------------------------------ */
 // Só quem criou o grupo ou o dono: obtém o câmbio de cada moeda e o congela (com data e hora) para o cálculo definitivo

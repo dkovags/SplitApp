@@ -56,6 +56,10 @@ final class ConsolidacaoService
         $cons = ['em' => $agora, 'por' => ['nome' => $nome ?: $c->email, 'email' => $c->email], 'moeda' => $moeda,
             'cambio' => $cambio, 'assinatura' => $assin, 'lancamentos' => $ativos];
         $taxas = [];
+        if ($this->fechamento) {
+            try { $cons['fechamento'] = $this->fechamento->registro($g, $regs, $cons); }
+            catch (\Throwable $e) { error_log('SplitApp registro do fechamento: ' . $e->getMessage()); }
+        }
         foreach (get_object_vars($cambio) as $m => $x) if ($m !== $moeda && is_object($x) && isset($x->vet)) $taxas[] = $m . ' ' . round((float)$x->vet, 6);
         $this->db->transaction(function () use ($gid, $cons, $c, $g, $moeda, $taxas, $agora) {
             $this->grupos->criarConsolidacao($gid, $cons, $c->usuarioId);
@@ -86,6 +90,7 @@ final class ConsolidacaoService
         if (!$this->fechamento) return null;
         try {
             $r = $this->fechamento->enviar($g, $regs, $g['consolidacao'], $c->email);
+            if ($r === null) return null;
         } catch (\Throwable $e) {
             error_log('SplitApp fechamento por e-mail: ' . $e->getMessage());
             $r = ['enviados' => 0, 'sem_email' => [], 'falhas' => [], 'erro' => 'Não consegui montar o e-mail.'];
