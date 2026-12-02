@@ -1012,6 +1012,8 @@ function htmlRelatorio(R,guardado){
   h+=S.definitivo?'<div class="card" style="border:2px solid var(--pos);background:color-mix(in srgb,var(--pos) 10%,var(--card))"><b class="pos" style="font-size:17px">CÁLCULO DEFINITIVO</b><br><span class="small">Lançamentos consolidados: câmbio congelado na consolidação ('+esc(S.consolidados.join(', '))+').</span></div>'
     :'<div class="card" style="border:2px solid var(--neg);background:color-mix(in srgb,var(--neg) 10%,var(--card))"><b class="neg" style="font-size:17px">CÁLCULO PROVISÓRIO</b><br><span class="small">Os lançamentos'+(S.provisorios&&S.provisorios.length?' de '+esc(S.provisorios.join(', ')):'')+' ainda não foram consolidados: os valores usam o câmbio do momento e vão mudar até a consolidação.'+
       (S.desatualizados&&S.desatualizados.length?' A consolidação de '+esc(S.desatualizados.join(', '))+' ficou desatualizada porque houve lançamentos ou alterações depois dela.':'')+(S.ignorados&&S.ignorados.length?' '+esc(S.ignorados.join(', '))+(S.ignorados.length>1?' estão consolidados':' está consolidado')+', mas como o relatório inclui lançamentos não consolidados, todos os valores usam o câmbio corrente.':'')+'</span></div>';
+  if(R.acertos&&R.acertos.length){const tot=R.acertos.reduce((a,x)=>a+x.valor,0);
+    h+='<div class="card" style="border:2px solid var(--marca)"><b>'+(R.acertos.length===1?'1 pagamento feito':R.acertos.length+' pagamentos feitos')+' depois do fechamento</b>, somando '+fmt(tot,T)+': '+R.acertos.map(a=>esc(a.deNome)+' → '+esc(a.paraNome)+' '+fmt(a.valor,T)).join('; ')+'. Os saldos da seção 2 são os do fechamento; a seção 3 mostra o que ainda falta.</div>'}
   if(R.recalculado)h+='<p class="small mute">Relatório guardado em '+hora(R.recalculado)+' como provisório'+(S.definitivo?' e refeito agora com o câmbio congelado na consolidação.':' e recalculado agora com o câmbio corrente.')+'</p>';
   // 1. câmbio
   h+='<h2>1. Câmbio de conversão</h2><p class="small">Quanto custa, em '+T+', cada unidade da moeda comprada no Wise, já com as tarifas e os impostos (câmbio efetivo, como o VET do app do Wise). Câmbio efetivo = câmbio comercial do Wise (ou do ExchangeRate-API, se o Wise não tiver a moeda) acrescido das tarifas e impostos do Wise na compra com Pix, conforme os prints do app do Wise; moedas sem print usam a média ('+pct(R.pctMedia)+').</p>';
@@ -1034,19 +1036,25 @@ function htmlRelatorio(R,guardado){
       bloco('A receber',rec,tr)+bloco('A pagar',pag,tp)+(aj?'<tr><td colspan="2" class="small mute">Arredondamento (para os saldos de todos somarem zero)</td><td>'+sinal(aj,T)+'</td></tr>':'')+'</tbody><tfoot><tr><td colspan="2">Saldo final</td><td>'+sinal(tr+tp+aj,T)+'</td></tr></tfoot></table></div>'}
   if(resumo.length>1)h+='<h3 style="font-size:17px;margin-top:18px">Resumo</h3><div class="rolar"><table class="tab"><thead><tr><th>Pessoa</th><th>A receber</th><th>A pagar</th><th>Saldo</th></tr></thead><tbody>'+
     resumo.map(x=>'<tr><td>'+esc(x.p.nome)+'</td><td>'+sinal(x.tr,T)+'</td><td>'+sinal(x.tp,T)+'</td><td><b>'+sinal(x.tr+x.tp+x.aj,T)+'</b></td></tr>').join('')+'</tbody></table></div>';
-  // 2a. acertos registrados depois do fechamento (relatório definitivo)
-  if(R.acertos&&R.acertos.length){const dt=d=>d?d.split('-').reverse().join('/'):'';
-    h+='<h3 style="font-size:17px;margin-top:18px">Pagamentos feitos depois do fechamento</h3><div class="rolar"><table class="tab"><thead><tr><th>Data</th><th>Quem pagou</th><th>Para quem</th><th>Valor</th></tr></thead><tbody>'+
+  // 3. pagamentos registrados depois do fechamento (relatório definitivo)
+  const temAc=!!(R.acertos&&R.acertos.length);
+  if(temAc){const dt=d=>d?d.split('-').reverse().join('/'):'';
+    h+='<div class="quebra" style="break-inside:avoid"><h2>3. Pagamentos feitos depois do fechamento</h2><p class="small">Acertos registrados depois da consolidação, na moeda dela. Eles não mudam o fechamento: só reduzem o que falta pagar.</p><div class="rolar"><table class="tab"><thead><tr><th>Data</th><th>Quem pagou</th><th>Para quem</th><th>Valor</th></tr></thead><tbody>'+
       R.acertos.map(a=>'<tr><td>'+dt(a.data)+'</td><td>'+esc(a.deNome)+'</td><td>'+esc(a.paraNome)+'</td><td>'+sinal(a.valor,T)+'</td></tr>').join('')+'</tbody></table></div>';
     const ids=R.pessoas.map(p=>p.id).filter(id=>(R.saldoFech||{})[id]!=null);
-    if(ids.length)h+='<div class="rolar"><table class="tab"><thead><tr><th>Pessoa</th><th>No fechamento</th><th>Ainda falta</th></tr></thead><tbody>'+
-      ids.map(id=>{const r=R.restante[id]||0;return'<tr><td>'+esc(R.pessoas.find(p=>p.id===id).nome)+'</td><td>'+sinal(R.saldoFech[id],T)+'</td><td><b>'+(r?sinal(r,T):'quite')+'</b></td></tr>'}).join('')+'</tbody></table></div>'}
+    if(ids.length)h+='<h3 style="font-size:17px;margin-top:14px">Saldo depois dos pagamentos</h3><div class="rolar"><table class="tab"><thead><tr><th>Pessoa</th><th>No fechamento</th><th>Pagamentos</th><th>Ainda falta</th></tr></thead><tbody>'+
+      ids.map(id=>{const r=R.restante[id]||0,f=R.saldoFech[id]||0;return'<tr><td>'+esc(R.pessoas.find(p=>p.id===id).nome)+'</td><td>'+sinal(f,T)+'</td><td>'+(r-f?sinal(r-f,T):'–')+'</td><td><b>'+(r?sinal(r,T):'quite')+'</b></td></tr>'}).join('')+'</tbody></table></div>';
+    h+='</div>'}
   // 3. plano de pagamento (última página na impressão)
   const pixDe=x=>'Pix de '+x.paraNome;
-  h+='<div class="quebra"><h2>3. Proposta de pagamento</h2><p class="small">O menor número de pagamentos que zera as contas'+(R.pessoas.length===1?' (aqui, só os que envolvem '+esc(R.pessoas[0].nome)+')':'')+'. '+
+  h+='<div class="quebra"><h2>'+(temAc?'4':'3')+'. Proposta de pagamento</h2><p class="small">O menor número de pagamentos que zera as contas'+(R.pessoas.length===1?' (aqui, só os que envolvem '+esc(R.pessoas[0].nome)+')':'')+'. '+
     (R.proprias&&R.proprias.length?(R.proprias.length>1?'As moedas '+R.proprias.join(', ')+' são acertadas nelas mesmas':'A moeda '+R.proprias[0]+' é acertada nela mesma')+' (sem conversão); as demais, convertidas, são acertadas em '+T+'. ':'Todos os saldos, convertidos, são acertados em '+T+'. ')+(R.acertos&&R.acertos.length?'Já descontados os pagamentos feitos depois do fechamento. ':'')+(R.status&&R.status.definitivo?'Os valores convertidos usam o câmbio congelado na consolidação.':'Os valores convertidos dependem do câmbio do momento.')+'</p>';
   const grupos=[...new Set(R.plano.map(x=>x.moeda))].sort((a,b)=>a===T?1:b===T?-1:a.localeCompare(b));
   if(!R.plano.length)h+='<div class="card mute">Nada a pagar.</div>';
+  // pagamentos já feitos depois do fechamento: aparecem aqui também, como pagos, antes do que ainda falta
+  if(temAc){const dt=d=>d?d.split('-').reverse().join('/'):'';
+    h+='<h3 style="font-size:16px;margin-top:16px">Já pago</h3>'+R.acertos.map(a=>'<div class="lista"><div class="item" style="background:color-mix(in srgb,var(--pos) 12%,var(--card))"><span class="t"><b>'+esc(a.deNome)+' pagou a '+esc(a.paraNome)+'</b><small>em '+dt(a.data)+' · depois do fechamento</small></span><span class="v"><b class="n pos">✓ '+fmt(a.valor,T)+'</b></span></div></div>').join('');
+    if(R.plano.length)h+='<h3 style="font-size:16px;margin-top:16px">Ainda falta pagar</h3>'}
   for(const m of grupos){const ps=R.plano.filter(x=>x.moeda===m);
     h+='<h3 style="font-size:16px;margin-top:16px">'+(m===T?'Em '+T+(R.proprias&&R.proprias.length?' (moedas convertidas)':''):'Em '+m+' (sem conversão)')+'</h3>';
     // cada devedor aparece uma vez; abaixo, a quem paga
@@ -1059,7 +1067,7 @@ function htmlRelatorio(R,guardado){
           '</span><span class="v"><b class="n">'+fmt(x.valor,m)+'</b></span></div>').join('')+'</div>'}}
   h+='</div>';
   return h+botoesRel(guardado)}
-function botoesRel(guardado){return'<div class="acoes semimp"><button class="btn" data-ra="imprimir">Imprimir ou salvar PDF</button><button class="btn alt" data-ra="csv">Exportar CSV</button>'+(guardado?'<button class="btn del" data-ra="apagar">Apagar</button>':'')+'</div>'}
+function botoesRel(guardado){return'<div class="acoes linha semimp"><button class="btn" data-ra="imprimir"><span class="lg">Imprimir ou salvar PDF</span><span class="ct">Salvar PDF</span></button><button class="btn alt" data-ra="csv"><span class="lg">Exportar CSV</span><span class="ct">Exportar CSV</span></button>'+(guardado?'<button class="btn del" data-ra="apagar">Apagar</button>':'')+'</div>'}
 function ligarRelatorio(R,i){
   $('#relRes').querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{const a=b.dataset.ra;
     if(a==='imprimir')window.print();
@@ -1121,10 +1129,10 @@ function formConsolidar(gid){
     ms.map(m=>{const x=cb[m];return'<tr><td>'+m+'</td><td>'+(x.comercial?fmtTaxa(+x.comercial.toFixed(6)):'–')+'<br><span class="small mute">'+esc(x.fonte||'')+'</span></td><td>'+(x.tarifaPct!=null?fmtPct(x.tarifaPct):'–')+'</td><td><b>'+(x.vet?fmtTaxa(+x.vet.toFixed(6))+' '+T:'–')+'</b></td></tr>'}).join('')+'</tbody></table></div>':'<p class="small mute">Todos os saldos estão na moeda de consolidação.</p>'};
   abrir('Consolidar lançamentos',
     '<p>A consolidação obtém agora o câmbio de cada moeda do grupo (Wise em tempo real mais as tarifas e impostos dos prints) e o <b>congela</b>, com data e hora. A partir daí, os relatórios deste grupo usam esse câmbio e saem como <b>definitivos</b>.</p>'+
-    '<p class="small mute">Ao consolidar, cada participante recebe por e-mail o relatório de fechamento, com quanto paga ou recebe e o Pix de quem recebe.</p><p class="small mute">Se depois alguém lançar, alterar ou excluir algo no grupo, a consolidação fica desatualizada e os relatórios voltam a ser provisórios até consolidar de novo.</p>'+
+    '<p class="small mute">Ao consolidar, cada participante recebe por e-mail o relatório de fechamento, com quanto paga ou recebe e o Pix de quem recebe.</p><p class="small mute">Depois de consolidado, o grupo fica fechado: só entram acertos, e os relatórios continuam definitivos. Para mudar lançamentos, o administrador reabre o grupo.</p>'+
     (c?'<div class="card"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Consolidado':'Consolidação desatualizada')+'</b> em '+hora(c.em)+(c.por?' por '+esc(c.por.nome||c.por.email||''):'')+' · em '+c.moeda+tab(c.cambio||{},c.moeda)+'</div>':'')+
     '<label for="kMoeda">Consolidar em</label><select id="kMoeda">'+opcoesMoeda((c&&c.moeda)||D.cfg.moeda||'BRL',moedasUsadas())+'</select><div id="kRes"></div><p class="erro" id="kErro" role="alert"></p>',
-    (c&&ADMIN?'<button class="btn del" id="kDesf">Reabrir saldo calculado</button><span class="sp"></span>':'')+'<button class="btn alt" data-a="fechar">'+(c&&ok&&!ADMIN?'Fechar':'Cancelar')+'</button>'+(c&&ok&&REM.reenviarFechamento?'<button class="btn alt" id="kMail">Reenviar por e-mail</button>':'')+(c&&ok&&!ADMIN?'':'<button class="btn" id="kOk">'+(c?'Consolidar de novo':'Obter câmbio e consolidar')+'</button>'));
+    '<div class="dfGrade">'+(c&&ok&&REM.reenviarFechamento?'<button class="btn alt" id="kMail">Reenviar e-mail</button>':'')+(c&&ok&&!ADMIN?'':'<button class="btn" id="kOk">'+(c?'Consolidar de novo':'Obter câmbio e consolidar')+'</button>')+(c&&ADMIN?'<button class="btn del" id="kDesf">Reabrir grupo</button>':'')+'<button class="btn alt" data-a="fechar">'+(c&&ok&&!ADMIN?'Fechar':'Cancelar')+'</button></div>');
   if($('#kOk'))$('#kOk').onclick=async()=>{const b=$('#kOk'),T=$('#kMoeda').value;b.disabled=true;b.textContent='Consultando o Wise…';$('#kErro').textContent='';
     try{const st=calc().ctx[gid],volume={},ms=new Set();
       for(const p in st.liq)for(const m in st.liq[p]){const v=st.liq[p][m];if(!v)continue;ms.add(m);if(m!==T&&v>0)volume[m]=(volume[m]||0)+v}
@@ -1137,7 +1145,7 @@ function formConsolidar(gid){
     catch(e){$('#kErro').textContent='Não consegui consolidar: '+(e.message||'erro').replace(/\.$/,'')+'.';b.disabled=false;b.textContent=c?'Consolidar de novo':'Obter câmbio e consolidar'}};
   if($('#kDesf'))$('#kDesf').onclick=()=>reabrirSaldo(gid);
   if($('#kMail'))$('#kMail').onclick=async()=>{const b=$('#kMail');if(!confirm('Reenviar o relatório de fechamento por e-mail a todos os participantes de '+g.nome+'?'))return;b.disabled=true;b.textContent='Enviando…';$('#kErro').textContent='';
-    try{const r=await REM.reenviarFechamento(gid);b.textContent='Enviado';alert(textoEnvio(r))}catch(e){$('#kErro').textContent='Não consegui enviar: '+(e.message||'erro').replace(/\.$/,'')+'.';b.disabled=false;b.textContent='Reenviar por e-mail'}}}
+    try{const r=await REM.reenviarFechamento(gid);b.textContent='Enviado';alert(textoEnvio(r))}catch(e){$('#kErro').textContent='Não consegui enviar: '+(e.message||'erro').replace(/\.$/,'')+'.';b.disabled=false;b.textContent='Reenviar e-mail'}}}
 // resumo do envio do relatório de fechamento por e-mail (o servidor manda a cada participante a situação dele)
 function textoEnvio(r){if(r.erro&&!r.enviados)return'Consolidado. O relatório por e-mail não foi enviado: '+r.erro;
   return'Relatório de fechamento enviado por e-mail a '+r.enviados+(r.enviados===1?' pessoa':' pessoas')+'.'+(r.sem_email&&r.sem_email.length?'\nSem e-mail cadastrado: '+r.sem_email.join(', ')+'.':'')+(r.falhas&&r.falhas.length?'\nFalhou para: '+r.falhas.join(', ')+'.':'')}
