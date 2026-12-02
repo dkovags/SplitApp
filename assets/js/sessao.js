@@ -26,6 +26,33 @@ function avisar(txt) {
 }
 window.SplitAppInstalado = appInstalado;
 
+// App Android instalado (APK ou Tela de Início): o Chrome só deixa a página fechar o app quando o histórico tem
+// uma única entrada. Por isso, trocar de tela substitui o endereço em vez de empilhar, e o botão voltar do Android
+// é tratado por um CloseWatcher, que volta para a tela anterior guardada aqui (sem ele, o voltar fecharia o app).
+const ANDROID = /Android/.test(navigator.userAgent);
+const navegacaoApp = appInstalado() && ANDROID && 'CloseWatcher' in window;
+if (navegacaoApp) {
+  const pilha = []; let vigia = null;
+  const armar = () => {
+    if (vigia || !pilha.length) return;
+    try { vigia = new CloseWatcher(); vigia.onclose = () => { vigia = null; location.replace(pilha.pop() || '#/'); armar(); }; }
+    catch (e) { vigia = null; }
+  };
+  window.SplitAppNavegar = h => {
+    const atual = location.hash || '#/';
+    if (!h || h === atual) return;
+    pilha.push(atual); if (pilha.length > 50) pilha.shift();
+    location.replace(h); armar();
+  };
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const h = a.getAttribute('href');
+    if (h === '#' || h.startsWith('#/')) { e.preventDefault(); window.SplitAppNavegar(h === '#' ? '#/' : h); }
+  }, true);
+}
+
 class ErroApi extends Error {
   constructor(status, msg, codigo) { super(msg); this.status = status; this.codigo = codigo }
   get definitivo() { return this.status >= 400 && this.status < 500 && this.status !== 401 && this.status !== 408 && this.status !== 429 }
@@ -196,7 +223,7 @@ if (emLocalhost && qs.has('local')) {
 } else {
   const erro = qs.get('login_erro');
   if (erro) { qs.delete('login_erro'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash) }
-  gbtn.addEventListener('click', () => { gbtn.disabled = true; gmsg.textContent = 'Abrindo o Google…'; location.href = API + '/auth/google?volta=' + enc(location.href) });
+  gbtn.addEventListener('click', () => { gbtn.disabled = true; gmsg.textContent = 'Abrindo o Google…'; const u = API + '/auth/google?volta=' + enc(location.href); if (navegacaoApp) location.replace(u); else location.href = u });
   // encerrar a sessão (no navegador é o botão Sair; no app instalado fica no fim da tela Atividade)
   window.SplitAppEncerrar = async () => { try { await window.REMOTO.flush() } catch (e) { } try { await api('POST', '/auth/sair') } catch (e) { } location.replace(location.pathname) };
   if (appInstalado()) {
@@ -204,8 +231,12 @@ if (emLocalhost && qs.has('local')) {
     const b = $('sair'); b.textContent = 'Fechar'; b.title = 'Fechar o app (você continua conectado)';
     b.addEventListener('click', async () => {
       try { await window.REMOTO.flush() } catch (e) { }
+      // o iPhone não deixa uma página fechar o app da Tela de Início: só explica o gesto
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) { avisar('Tudo salvo. Para fechar, deslize para cima a partir da borda de baixo da tela. Você continua conectado.'); return }
       window.close();
-      setTimeout(() => { if (!document.hidden) avisar('Para fechar, use o botão voltar ou a lista de apps. Você continua conectado.') }, 500);
+      // não fechou (ex.: logo depois do login, que deixa entradas no histórico): explica como fechar
+      setTimeout(() => { if (!document.hidden) avisar('Tudo salvo. Para fechar, use o botão voltar do Android. Você continua conectado.') }, 600);
     });
   } else $('sair').addEventListener('click', () => window.SplitAppEncerrar());
   if (erro && erro.startsWith('nao-cadastrado')) pedirLogin('A conta ' + (erro.split(':')[1] || '') + ' não está cadastrada no SplitApp. Peça para quem te convidou cadastrar este e-mail.');

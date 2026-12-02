@@ -76,6 +76,8 @@ function textoSaldo(o,curto){const ms=moedasDe(o);if(!ms.length)return'<span cla
   return ms.map(m=>{const v=o[m];return'<span class="'+(v>0?'pos':'neg')+'" style="display:block;margin:2px 0">'+(curto?'':(v>0?'te deve ':'você deve '))+'<b class="n" style="display:inline">'+fmt(Math.abs(v),m)+'</b></span>'}).join('')}
 
 /* ------------------------------ rotas ------------------------------ */
+// troca de tela; no app Android instalado não cria entrada no histórico (ver navegação em sessao.js)
+function irPara(h){if(window.SplitAppNavegar)window.SplitAppNavegar(h);else location.hash=h}
 function rota(){const h=location.hash.replace(/^#\/?/,'').split('/');
   if(h[0]==='g'&&h[1])return{v:'grupo',id:h[1],aba:h[2]||'despesas'};
   if(h[0]==='relatorio')return{v:'relatorio',g:h[1]==='g'?h[2]:null};if(h[0]==='a'&&h[1])return{v:'amigo',id:h[1]};
@@ -239,7 +241,7 @@ function formPessoa(p,depois,preGrupo){
     else{id=uid();D.pessoas.push({id,nome:n,email:em,pix,criadoPor:REM.uid});log('Pessoa adicionada: '+n+(em?' (com acesso)':''))}
     if(!eu)for(const g of gsP){const tem=g.membros.includes(id);if(selG.has(g.id)&&!tem){g.membros.push(id);log(n+' incluído(a) no grupo '+g.nome,null,g.id)}else if(!selG.has(g.id)&&tem&&!lancNoGrupo(id,g.id)){g.membros=g.membros.filter(m=>m!==id);log(n+' saiu do grupo '+g.nome,null,g.id)}}
     salvar();fechar();if(depois)depois(id);else render()};
-  const del=$('#pDel');if(del)del.onclick=()=>{D.pessoas=D.pessoas.filter(x=>x.id!==p.id);D.grupos.forEach(g=>g.membros=g.membros.filter(m=>m!==p.id));log('Pessoa removida: '+p.nome);salvar();fechar();location.hash='#/amigos';render()};
+  const del=$('#pDel');if(del)del.onclick=()=>{D.pessoas=D.pessoas.filter(x=>x.id!==p.id);D.grupos.forEach(g=>g.membros=g.membros.filter(m=>m!==p.id));log('Pessoa removida: '+p.nome);salvar();fechar();irPara('#/amigos');render()};
   $('#pNome').onkeydown=e=>{if(e.key==='Enter')$('#pOk').click()}}
 function formGrupo(){
   const sel=new Set([EU]);
@@ -252,7 +254,7 @@ function formGrupo(){
   const add=()=>{const n=$('#gNova').value.trim();if(!n)return;let p=D.pessoas.find(x=>x.nome.toLowerCase()===n.toLowerCase());if(!p){p={id:uid(),nome:n,criadoPor:REM.uid};D.pessoas.push(p);log('Pessoa adicionada: '+n)}sel.add(p.id);$('#gNova').value='';$('#gChips').innerHTML=chips();$('#gNova').focus()};
   $('#gAdd').onclick=add;$('#gNova').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
   $('#gOk').onclick=()=>{const n=$('#gNome').value.trim();if(!n){$('#gErro').textContent='Dê um nome ao grupo.';return}if(sel.size<2){$('#gErro').textContent='Inclua pelo menos mais uma pessoa.';return}
-    const g={id:uid(),nome:n,tipo:$('#gTipo').value,moeda:$('#gMoeda').value,membros:[...sel],simplificar:true,criado:Date.now(),criadoPor:REM.uid};D.grupos.push(g);log('Grupo criado: '+n,null,g.id);salvar();fechar();location.hash='#/g/'+g.id}}
+    const g={id:uid(),nome:n,tipo:$('#gTipo').value,moeda:$('#gMoeda').value,membros:[...sel],simplificar:true,criado:Date.now(),criadoPor:REM.uid};D.grupos.push(g);log('Grupo criado: '+n,null,g.id);salvar();fechar();irPara('#/g/'+g.id)}}
 
 /* ------------------------------ conversão (print, manual, referência) ------------------------------ */
 // widget reutilizável; obter() devolve {de, para, valor}
@@ -645,7 +647,7 @@ function formImportarSw(gidIni){
       D.regs.push({id:uid(),tipo:'saldo',grupo:gid,de,para,valor:x.valor,moeda:x.moeda,data,origem:'Splitwise',lote,criado:agora+n,coments:[]});n++});
     D.lotes=D.lotes||{};D.lotes[lote]={origem:'Splitwise',grupo:gid,criado:agora,imgs:[]};
     log(n+' saldos importados do Splitwise em '+grupo(gid).nome,null,gid);salvar();
-    (async()=>{const st=$('#salvo');for(const f of S.files){try{st.textContent='guardando prints…';D.lotes[lote].imgs.push(await guardarImagem(f,'splitwise',gid))}catch(e){}}salvar()})();fechar();location.hash='#/g/'+gid+'/saldos';render()};
+    (async()=>{const st=$('#salvo');for(const f of S.files){try{st.textContent='guardando prints…';D.lotes[lote].imgs.push(await guardarImagem(f,'splitwise',gid))}catch(e){}}salvar()})();fechar();irPara('#/g/'+gid+'/saldos');render()};
 }
 function verLote(lote){
   const rs=D.regs.filter(r=>r.lote===lote);if(!rs.length)return;const g=rs[0].grupo?grupo(rs[0].grupo):null,exc=rs.every(r=>r.excluido);
@@ -943,7 +945,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   else if(a==='copiarPix'){const t=ds.pix;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copiado'},()=>{prompt('Copie a chave Pix:',t)})}
   else if(a==='verImg')verImagem(ds.id,ds.volta?()=>verReg(ds.volta):null);
   else if(a==='verReg')verReg(ds.id);
-  else if(a==='aba')location.hash='#/g/'+ds.g+'/'+ds.aba;
+  else if(a==='aba')irPara('#/g/'+ds.g+'/'+ds.aba);
   else if(a==='exportar')exportar(ds.g);
   else if(a==='arquivar'){const g=grupo(ds.g);g.arquivado=!g.arquivado;log('Grupo '+(g.arquivado?'arquivado':'desarquivado')+': '+g.nome,null,g.id);salvar();render()}
   else if(a==='salvarGrupo'){const g=grupo(ds.g),n=$('#cgNome').value.trim();if(!n){$('#cgErro').textContent='Informe o nome.';return}
