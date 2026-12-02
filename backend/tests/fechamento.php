@@ -19,7 +19,7 @@ $db = new class($P) implements Database {
 $enviados = [];
 $correio = new class($enviados) implements Correio {
     public function __construct(public array &$caixa) {}
-    public function enviar(string $para, string $assunto, string $html, string $texto, ?string $responderPara = null): bool { $this->caixa[] = compact('para', 'assunto', 'html', 'texto', 'responderPara'); return $para !== 'bruno@x.com' || true; }
+    public function enviar(string $para, string $assunto, string $html, string $texto, ?string $responderPara = null, array $anexos = []): bool { $this->caixa[] = compact("para", "assunto", "html", "texto", "responderPara", "anexos"); return $para !== 'bruno@x.com' || true; }
 };
 $s = new FechamentoService($correio, new PessoaRepository($db), 'dono@x.com', 'https://splitapp.kovags.com/');
 $ok = 0; $f = 0; $c = function ($n, $v) use (&$ok, &$f) { $v ? $ok++ : $f++; echo ($v ? 'ok    ' : 'FALHOU') . " $n\n"; };
@@ -70,6 +70,8 @@ $c('assunto de quem já pagou', $asB === 'Fechamento de Viagem: você está quit
 $c('lista o pagamento feito', str_contains($txB, 'Pagamentos feitos depois do fechamento') && str_contains($txB, '02/12/2026 Bruno → Ana: R$ 250,00'));
 [$asA] = $s->mensagem($rp, 'a');
 $c('quem recebe vê só o que falta', $asA === 'Fechamento de Viagem: você recebe R$ 100,00');
+$c('PDF anexado ao e-mail', ($cx[0]['anexos'][0]['tipo'] ?? '') === 'application/pdf' && str_starts_with($cx[0]['anexos'][0]['dados'], '%PDF-1.4') && str_ends_with($cx[0]['anexos'][0]['dados'], "%%EOF\n") && $cx[0]['anexos'][0]['nome'] === 'fechamento-viagem.pdf');
+$c('PDF com pagamentos posteriores', str_starts_with($s->pdf($rp), '%PDF'));
 foreach ($cx as $i => $m) file_put_contents("/tmp/fechamento-$i.html", $m['html']);
 echo $porPara['bruno@x.com']['texto'];
 echo "$ok ok, $f falharam\n"; exit($f ? 1 : 0);
