@@ -129,7 +129,7 @@ function vAmigos(C){
   h+='<div class="lista">'+linha(D.meuPerfil,true)+ps.map(p=>linha(p)).join('')+'</div>';
   if(!ps.length)h+='<div class="vazio">Ninguém cadastrado ainda.</div>';
   main.innerHTML=h}
-function pixHTML(p){return p&&p.pix?'<div class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1"><span class="small mute">'+(p.id===EU?'Seu PIX':'Pix de '+esc(p.nome))+'</span><br><b class="n" style="word-break:break-all">'+esc(p.pix)+'</b></span><button class="btn sm alt" data-a="copiarPix" data-pix="'+esc(p.pix)+'">Copiar</button></div>':''}
+function pixHTML(p){return p&&p.pix?'<div class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1"><span class="small mute">Pix de '+esc(p.id===EU&&D.meuPerfil&&D.meuPerfil.nome?D.meuPerfil.nome:p.nome)+'</span><br><b class="n" style="word-break:break-all">'+esc(p.pix)+'</b></span><button class="btn sm alt" data-a="copiarPix" data-pix="'+esc(p.pix)+'">Copiar</button></div>':''}
 
 function linhaReg(r,ctxMoeda){
   const d=(r.data||'').split('-');const dt='<span class="dt">'+['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][(+d[1]||1)-1]+'<b>'+(+d[2]||'')+'</b></span>';
