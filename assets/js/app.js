@@ -184,7 +184,7 @@ function telaPagamentos(gid){const g=grupo(gid),st=RPAG[gid]||(RPAG[gid]={pessoa
   return'<div class="rpFiltros"><label for="rpPessoa">Quem pagou</label><select id="rpPessoa" data-g="'+gid+'"><option value="">Todo o grupo</option>'+g.membros.map(m=>'<option value="'+m+'"'+(st.pessoa===m?' selected':'')+'>'+esc(nome(m))+'</option>').join('')+'</select>'+
     '<label class="rpCheck"><input type="checkbox" id="rpDup"'+(st.dup?' checked':'')+'> Identificar possíveis duplicidades</label>'+
     '<label class="rpCheck"'+(st.dup?'':' hidden')+' id="rpSoL"><input type="checkbox" id="rpSo"'+(st.so?' checked':'')+'> Mostrar só os suspeitos</label>'+
-    '<button class="btn alt sm" type="button" id="rpCsv">Baixar planilha (CSV)</button></div><div id="rpCorpo" data-g="'+gid+'">'+corpoPagamentos(gid)+'</div>'}
+    '<button class="btn alt sm" type="button" id="rpPdf">Gerar PDF</button><button class="btn alt sm" type="button" id="rpCsv">Baixar planilha (CSV)</button><span class="small neg" id="rpErro" role="alert"></span></div><div id="rpCorpo" data-g="'+gid+'">'+corpoPagamentos(gid)+'</div>'}
 function corpoPagamentos(gid){const g=grupo(gid),st=RPAG[gid];let ls=linhasPagamentos(gid,st.pessoa),dup={out:{},falta:[]};
   if(st.dup){dup=suspeitasDoRelatorio(gid,ls);if(st.so)ls=ls.filter(l=>dup.out[l.r.id]);
     if(dup.falta.length)Promise.all(dup.falta.map(k=>{const[a,b]=k.split('>');return Promise.race([cotacao(a,b),new Promise((_,n)=>setTimeout(n,3000))]).then(c=>{COTAS[k]=c.taxa},()=>{COTAS[k]=null})}))
@@ -206,6 +206,9 @@ function ligarPagamentos(){const sel=$('#rpPessoa');if(!sel)return;const gid=sel
   sel.onchange=()=>{st.pessoa=sel.value;corpo()};
   $('#rpDup').onchange=e=>{st.dup=e.target.checked;if(!st.dup)st.so=false;$('#rpSo').checked=st.so;$('#rpSoL').hidden=!st.dup;corpo()};
   $('#rpSo').onchange=e=>{st.so=e.target.checked;if(st.so&&!st.dup){st.dup=true;$('#rpDup').checked=true}corpo()};
+  $('#rpPdf').onclick=async()=>{const b=$('#rpPdf');b.disabled=true;b.textContent='Gerando…';$('#rpErro').textContent='';
+    try{await pdfDetalhamento(gid)}catch(e){$('#rpErro').textContent='Não consegui gerar o PDF ('+(e&&e.message||'sem conexão')+'). Tente de novo.'}
+    b.disabled=false;b.textContent='Gerar PDF'};
   $('#rpCsv').onclick=()=>{const g=grupo(gid);let ls=linhasPagamentos(gid,st.pessoa);const dup=st.dup?suspeitasDoRelatorio(gid,ls).out:{};if(st.dup&&st.so)ls=ls.filter(l=>dup[l.r.id]);
     const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',n=c=>(c/100).toFixed(2).replace('.',',');
     const linhas=[['Data','Tipo','Descrição','Pago por','Valor pago','Valor total','Moeda','Dividido entre',...(st.dup?['Possível duplicidade com']:[])].map(q).join(';')];
@@ -213,6 +216,43 @@ function ligarPagamentos(){const sel=$('#rpPessoa');if(!sel)return;const gid=sel
     for(const l of ls)linhas.push([l.r.data,l.r.tipo==='pag'?'acerto':'despesa',l.r.tipo==='pag'?'Acerto: '+nm(l.r.de)+' pagou a '+nm(l.r.para):l.desc,l.por.map(nm).join(' + '),n(l.valor),n(l.total),l.moeda,Object.keys(l.r.part||{}).map(nm).join(', '),...(st.dup?[(dup[l.r.id]||[]).map(x=>(x.r.desc||'acerto')+' ('+dataBR(x.r.data)+')').join('; ')]:[])].map(q).join(';'));
     const b=new Blob(['﻿'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);
     a.download='splitapp-pagamentos-'+(g.nome+(st.pessoa?'-'+nome(st.pessoa):'')).replace(/[^\w\-]+/g,'-').toLowerCase()+'.csv';document.body.append(a);a.click();a.remove()}}
+
+// PDF do Detalhamento: o mesmo conteúdo filtrado da tela (totais, lista e duplicidades), gerado no aparelho com o jsPDF
+let _jspdf=null;
+function carregarJsPdf(){return _jspdf=_jspdf||new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+  s.onload=()=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js';t.onload=()=>ok(window.jspdf.jsPDF);t.onerror=er;document.head.append(t)};
+  s.onerror=er;document.head.append(s)}).catch(e=>{_jspdf=null;throw e})}
+async function pdfDetalhamento(gid){const g=grupo(gid),st=RPAG[gid];
+  let ls=linhasPagamentos(gid,st.pessoa);const dup=st.dup?suspeitasDoRelatorio(gid,ls).out:{};if(st.dup&&st.so)ls=ls.filter(l=>dup[l.r.id]);
+  const jsPDF=window.__PDF_GERADOR||await carregarJsPdf();
+  const nm=m=>m===EU&&D.meuPerfil&&D.meuPerfil.nome?D.meuPerfil.nome:nome(m),txt=s=>String(s==null?'':s).replace(/[  ]/g,' ');
+  const tot={},porP={},soma=(o,m,v)=>{o[m]=(o[m]||0)+v};
+  for(const l of ls){soma(tot,l.moeda,l.valor);for(const[p,v]of Object.entries(l.pag))if(!st.pessoa||p===st.pessoa)soma(porP[p]=porP[p]||{},l.moeda,v)}
+  const moedas=o=>Object.keys(o).sort().map(m=>txt(fmt(o[m],m))).join('  ·  ')||'—';
+  const doc=new jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),M=40;let y=48;
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(txt('Detalhamento · '+g.nome),M,y);y+=18;
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);
+  const filtro='Quem pagou: '+(st.pessoa?nm(st.pessoa):'todo o grupo')+(st.dup?' · possíveis duplicidades identificadas':'')+(st.so?' · só os suspeitos':'');
+  doc.text(txt(filtro),M,y);y+=13;
+  doc.text(txt('Emitido em '+new Date(agoraMs()).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+(D.meuPerfil&&D.meuPerfil.nome?' por '+D.meuPerfil.nome:'')+' · '+ls.length+' lançamento'+(ls.length===1?'':'s')),M,y);y+=20;
+  doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(txt((st.pessoa?'Total pago por '+nm(st.pessoa):'Total pago pelo grupo')+': '+moedas(tot)),M,y,{maxWidth:W-2*M});y+=16;
+  if(!st.pessoa){doc.setFont('helvetica','normal');doc.setFontSize(10);for(const m of g.membros.filter(m=>porP[m])){doc.text(txt(nm(m)),M+10,y);doc.text(txt(moedas(porP[m])),W-M,y,{align:'right'});y+=13}}
+  const nSus=ls.filter(l=>dup[l.r.id]).length;
+  if(st.dup){y+=4;doc.setFontSize(10);doc.setTextColor(nSus?150:30,nSus?80:110,nSus?0:60);doc.text(nSus?nSus+' lançamento'+(nSus>1?'s':'')+' com possível duplicidade (destacados).':'Nenhuma possível duplicidade.',M,y);doc.setTextColor(0);y+=10}
+  const corpo=ls.map(l=>{const r=l.r,s=dup[r.id];
+    let d=r.tipo==='pag'?'Acerto: '+nm(r.de)+' pagou a '+nm(r.para):l.desc;
+    if(s)d+='\nPossível duplicidade com '+s.map(x=>'"'+(x.r.tipo==='pag'?'acerto de '+nm(x.r.de):x.r.desc)+'" ('+dataBR(x.r.data)+', '+txt(fmt(x.r.valor,x.r.moeda))+')').join('; ');
+    return[dataBR(r.data),txt(d),txt(l.por.map(nm).join(' + ')),txt(r.tipo==='pag'?'':Object.keys(r.part||{}).map(nm).join(', ')),txt(fmt(l.valor,l.moeda))+(st.pessoa&&l.total!==l.valor?'\nde '+txt(fmt(l.total,l.moeda)):'')]});
+  doc.autoTable({startY:y+6,margin:{left:M,right:M},head:[['Data','Descrição','Pago por','Dividido entre','Valor']],body:corpo.length?corpo:[['','Nenhum pagamento.','','','']],
+    styles:{font:'helvetica',fontSize:8.5,cellPadding:4,valign:'top',overflow:'linebreak'},headStyles:{fillColor:[16,72,70],textColor:255},
+    columnStyles:{0:{cellWidth:52},2:{cellWidth:78},3:{cellWidth:110},4:{cellWidth:72,halign:'right'}},
+    didParseCell:h=>{if(h.section==='body'&&ls[h.row.index]&&dup[ls[h.row.index].r.id]){h.cell.styles.fillColor=[251,239,214];if(h.column.index===1)h.cell.styles.textColor=[120,70,0]}},
+    didDrawPage:()=>{const n=doc.internal.getNumberOfPages();doc.setFontSize(8);doc.setTextColor(120);doc.text('SplitApp · splitapp.kovags.com · página '+n,W-M,doc.internal.pageSize.getHeight()-20,{align:'right'});doc.setTextColor(0)}});
+  const nomeArq='splitapp-detalhamento-'+(g.nome+(st.pessoa?'-'+nm(st.pessoa):'')+(st.so?'-suspeitos':'')).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\-]+/g,'-').toLowerCase()+'.pdf';
+  const blob=doc.output('blob'),arq=new File([blob],nomeArq,{type:'application/pdf'});
+  // no celular, a folha de compartilhar salva ou envia o PDF; no computador, baixa o arquivo
+  if(/Android|iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[arq]}))try{await navigator.share({files:[arq],title:'Detalhamento · '+g.nome});return}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nomeArq;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 
 function vGrupo(C,gid,aba){
   const g=grupo(gid);if(!g){main.innerHTML='<p>Grupo não encontrado.</p><a href="#/grupos">Voltar</a>';return}
@@ -226,7 +266,7 @@ function vGrupo(C,gid,aba){
   if(g.consolidacao){const ok=consolidacaoValida(g),c=g.consolidacao,qd=new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
     h+='<p class="small" style="margin:-4px 0 10px"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Lançamentos consolidados':'Consolidação desatualizada')+'</b> · câmbio congelado em '+qd+' ('+c.moeda+')'+(ok?'':'; houve lançamentos ou alterações depois. Os relatórios voltam a ser provisórios até consolidar de novo.')+'</p>'}
   else h+='<p class="small mute" style="margin:-4px 0 10px">Lançamentos não consolidados: os relatórios deste grupo são provisórios.</p>';
-  h+='<div class="seg" role="tablist">'+[['despesas','Lançamentos'],['saldos','Saldos'],['pagamentos','Quem pagou'],['resumo','Resumo'],...(pode.configGrupo(g)?[['config','Configurar']]:[])].map(([k,t])=>'<button aria-pressed="'+(aba===k)+'" data-a="aba" data-g="'+gid+'" data-aba="'+k+'">'+t+'</button>').join('')+'</div>';
+  h+='<div class="seg" role="tablist">'+[['despesas','Lançamentos'],['saldos','Saldos'],['pagamentos','Detalhamento'],['resumo','Resumo'],...(pode.configGrupo(g)?[['config','Configurar']]:[])].map(([k,t])=>'<button aria-pressed="'+(aba===k)+'" data-a="aba" data-g="'+gid+'" data-aba="'+k+'">'+t+'</button>').join('')+'</div>';
   const regs=D.regs.filter(r=>r.grupo===gid);
   if(aba==='despesas')h+=campoBusca('g:'+gid,regs,true);
   else if(aba==='saldos'){
