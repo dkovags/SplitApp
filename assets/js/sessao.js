@@ -237,7 +237,26 @@ if (emLocalhost && qs.has('local')) {
 } else {
   const erro = qs.get('login_erro');
   if (erro) { qs.delete('login_erro'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash) }
-  gbtn.addEventListener('click', () => { gbtn.disabled = true; gmsg.textContent = 'Abrindo o Google…'; const u = API + '/auth/google?volta=' + enc(location.href); if (navegacaoApp) location.replace(u); else location.href = u });
+  gbtn.addEventListener('click', () => {
+    gbtn.disabled = true; gmsg.textContent = 'Abrindo o Google…';
+    // app Android: o login vai numa janela à parte, para as páginas do Google não entrarem no histórico do app
+    // (com elas, o botão Fechar deixa de fechar). Ao voltar para o app, ele confere a sessão e recarrega no lugar.
+    if (navegacaoApp) {
+      const j = window.open(API + '/auth/google?volta=' + enc(location.origin + location.pathname + '?login=janela'), '_blank');
+      if (j) {
+        gmsg.textContent = 'Conclua o login na janela do Google e volte para cá.'; gbtn.disabled = false;
+        let fim = Date.now() + 10 * 60000, ocupado = false;
+        const conferir = async () => {
+          if (document.hidden || ocupado || Date.now() > fim) return; ocupado = true;
+          try { if (await remoto.carregar()) { location.replace(location.pathname + location.hash); return } } catch (e) { }
+          ocupado = false;
+        };
+        document.addEventListener('visibilitychange', conferir); window.addEventListener('focus', conferir); setInterval(conferir, 3000);
+        return;
+      }
+    }
+    const u = API + '/auth/google?volta=' + enc(location.href); if (navegacaoApp) location.replace(u); else location.href = u;
+  });
   // encerrar a sessão (no navegador é o botão Sair; no app instalado fica no fim da tela Atividade)
   window.SplitAppEncerrar = async () => { try { await window.REMOTO.flush() } catch (e) { } try { await api('POST', '/auth/sair') } catch (e) { } location.replace(location.pathname) };
   if (appInstalado()) {
@@ -253,7 +272,13 @@ if (emLocalhost && qs.has('local')) {
       setTimeout(() => { if (!document.hidden) avisar('Tudo salvo. Para fechar, use o botão voltar do Android. Você continua conectado.') }, 600);
     });
   } else $('sair').addEventListener('click', () => window.SplitAppEncerrar());
-  if (erro && erro.startsWith('nao-cadastrado')) pedirLogin('A conta ' + (erro.split(':')[1] || '') + ' não está cadastrada no SplitApp. Peça para quem te convidou cadastrar este e-mail.');
+  if (qs.get('login') === 'janela') {
+    // esta é a janela do login (aberta pelo app Android): só avisa e tenta se fechar; o app recarrega sozinho
+    $('entrar').hidden = true;
+    gmsg.textContent = erro ? 'Não foi possível entrar (' + erro.replace(/-/g, ' ') + '). Feche esta janela e tente de novo no app.' : 'Pronto, você entrou. Pode fechar esta janela e voltar para o SplitApp.';
+    if (!erro) setTimeout(() => window.close(), 800);
+  }
+  else if (erro && erro.startsWith('nao-cadastrado')) pedirLogin('A conta ' + (erro.split(':')[1] || '') + ' não está cadastrada no SplitApp. Peça para quem te convidou cadastrar este e-mail.');
   else if (erro) pedirLogin('Não foi possível entrar (' + erro.replace(/-/g, ' ') + '). Tente de novo.');
   else {
     gmsg.textContent = 'Carregando…';
