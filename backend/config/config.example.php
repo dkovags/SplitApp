@@ -19,6 +19,11 @@ return [
         'client_secret' => 'GOCSPX-XXXX',
         'redirect_uri'  => 'https://kovags.com/api/splitapp/auth/google/retorno',
     ],
+    'email' => [                                         // relatório de fechamento enviado na consolidação
+        'ativo'     => true,
+        'remetente' => 'nao-responda@kovags.com',        // conta do domínio, para o e-mail não cair no spam
+        'nome'      => 'SplitApp',
+    ],
     'sessao' => [
         'cookie' => 'splitapp_sessao',
         'dias'   => 30,

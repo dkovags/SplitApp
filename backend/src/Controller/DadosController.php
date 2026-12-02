@@ -62,6 +62,11 @@ final class DadosController
             isset($d['nome']) ? mb_substr((string)$d['nome'], 0, 120) : null));
     }
 
+    public function reenviarFechamento(Request $r, Contexto $c): Response
+    {
+        return Response::json($this->consolidacao->reenviar($c, $r->rota['id']));
+    }
+
     public function reabrir(Request $r, Contexto $c): Response
     {
         return Response::json($this->consolidacao->reabrir($c, $r->rota['id']));
