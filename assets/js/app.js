@@ -877,8 +877,10 @@ function vRelatorio(gIni){
     '<label>Acertar na própria moeda</label><div class="chips" id="rProp"></div><p class="small mute" style="margin:4px 0 0">As moedas marcadas são acertadas entre quem deve e quem recebe nelas, sem conversão. As demais são convertidas e acertadas em uma moeda só, por Pix.</p>'+
     '<details id="rTarBox"><summary>Tarifas e impostos do Wise usados (dos seus prints)</summary><div id="rTar"></div></details>'+
     '<div class="acoes"><button class="btn" id="rGerar">Gerar relatório</button></div></div><div id="relRes" class="rel"></div>';
-  const salvos=(D.relatorios||[]);
-  if(salvos.length)h+='<div class="semimp"><h2>Relatórios guardados</h2><div class="lista">'+salvos.map((x,i)=>'<button class="item" data-rel="'+i+'"><span class="t"><b>'+esc(x.titulo)+'</b><small>'+new Date(x.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+' · '+(x.status&&x.status.definitivo?'definitivo':'provisório: recalculado com o câmbio corrente ao abrir')+'</small></span></button>').join('')+'</div></div>';
+  // fechamentos ficam guardados sozinhos a cada consolidação (de todos os grupos); não há mais "guardar relatório"
+  const fchs=D.grupos.flatMap(g=>fechamentosDo(g).map((c,i)=>({g,c,i}))).sort((a,b)=>b.c.em-a.c.em);
+  if(fchs.length)h+='<div class="semimp"><h2>Fechamentos</h2><p class="small mute">Guardados automaticamente a cada consolidação.</p><div class="lista">'+fchs.map(({g,c,i})=>{const vig=c===g.consolidacao,ok=vig&&consolidacaoValida(g),d=dadosFechamento(g,c);
+    return'<button class="item" data-fg="'+g.id+'" data-fi="'+i+'"'+(d?'':' disabled')+'><span class="t"><b>'+esc(g.nome)+' · '+new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+'</b><small>em '+esc(c.moeda)+' · '+(ok?'vigente':vig?'desatualizado':'reaberto')+(d?'':' · sem registro detalhado')+'</small></span></button>'}).join('')+'</div></div>';
   main.innerHTML=h;
   const pes=()=>{const ids=pessoasDo($('#rEsc').value);if(REL.pessoa!=='todos'&&!ids.includes(REL.pessoa))REL.pessoa='todos';
     $('#rPes').innerHTML='<option value="todos">Todas</option>'+ids.map(id=>'<option value="'+id+'"'+(id===REL.pessoa?' selected':'')+'>'+esc(nome(id))+'</option>').join('')};
@@ -899,6 +901,7 @@ function vRelatorio(gIni){
   moedaDoGrupo();pes();props();tars();$('#rEsc').onchange=()=>{REL.escopo=$('#rEsc').value;moedaDoGrupo();pes();props()};
   $('#rPes').onchange=()=>REL.pessoa=$('#rPes').value;$('#rMoe').onchange=()=>{REL.moeda=$('#rMoe').value;props()};
   $('#rGerar').onclick=()=>gerarRelatorio();
+  main.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{const g=grupo(b.dataset.fg);if(g)verFechamento(g,fechamentosDo(g)[+b.dataset.fi])});
   main.querySelectorAll('[data-rel]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.rel,x=(D.relatorios||[])[i];if(!x)return;
     if(x.v===4&&x.par&&!(x.status&&x.status.definitivo)){$('#relRes').scrollIntoView();const R=await gerarRelatorio({...x.par,recalculado:x.em});if(R){ligarRelatorio(R,null)}return}
     $('#relRes').innerHTML=htmlRelatorio(x,true);ligarRelatorio(x,i);$('#relRes').scrollIntoView()})}
@@ -1056,7 +1059,7 @@ function htmlRelatorio(R,guardado){
           '</span><span class="v"><b class="n">'+fmt(x.valor,m)+'</b></span></div>').join('')+'</div>'}}
   h+='</div>';
   return h+botoesRel(guardado)}
-function botoesRel(guardado){return'<div class="acoes semimp"><button class="btn" data-ra="imprimir">Imprimir ou salvar PDF</button><button class="btn alt" data-ra="csv">Exportar CSV</button>'+(guardado?'<button class="btn del" data-ra="apagar">Apagar</button>':'<button class="btn alt" data-ra="guardar">Guardar relatório</button>')+'</div>'}
+function botoesRel(guardado){return'<div class="acoes semimp"><button class="btn" data-ra="imprimir">Imprimir ou salvar PDF</button><button class="btn alt" data-ra="csv">Exportar CSV</button>'+(guardado?'<button class="btn del" data-ra="apagar">Apagar</button>':'')+'</div>'}
 function ligarRelatorio(R,i){
   $('#relRes').querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{const a=b.dataset.ra;
     if(a==='imprimir')window.print();
@@ -1106,7 +1109,8 @@ function verFechamento(g,c){const d=c&&dadosFechamento(g,c);if(!d)return;const T
   const cambio=ms.length?'<h3>Câmbio congelado</h3><div class="rolar"><table class="tab"><thead><tr><th>Moeda</th><th>Comercial</th><th>Tarifas</th><th>Efetivo</th></tr></thead><tbody>'+ms.map(m=>{const x=c.cambio[m];return'<tr><td>'+m+'</td><td>'+(x.comercial?fmtTaxa(+(+x.comercial).toFixed(6)):'–')+'</td><td>'+(x.tarifaPct!=null?fmtPct(x.tarifaPct):'–')+'</td><td><b>'+fmtTaxa(+(+x.vet).toFixed(6))+'</b></td></tr>'}).join('')+'</tbody></table></div>':'';
   abrir('Fechamento de '+new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'}),
     '<p class="small mute">'+esc(g.nome)+' · em '+esc(T)+(c.lancamentos?' · '+c.lancamentos+' lançamentos':'')+(c.por&&(c.por.nome||c.por.email)?' · consolidado por '+esc(c.por.nome||c.por.email):'')+'</p>'+eu+plano+saldos+cambio,
-    '<button class="btn" data-a="fechar">Fechar</button>')}
+    (c===g.consolidacao&&consolidacaoValida(g)?'<button class="btn alt" id="fRel">Relatório completo</button>':'')+'<button class="btn" data-a="fechar">Fechar</button>');
+  if($('#fRel'))$('#fRel').onclick=()=>{fechar();REL.escopo=g.id;REL.pessoa='todos';REL.moeda=c.moeda;if(rota().v==='relatorio')render();else irPara('#/relatorio');setTimeout(()=>{const b=$('#rGerar');if(b)b.click()},250)}}
 
 /* ------------------------------ consolidar lançamentos ------------------------------ */
 // Só quem criou o grupo ou o dono: obtém o câmbio de cada moeda e o congela (com data e hora) para o cálculo definitivo
