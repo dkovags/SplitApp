@@ -1051,10 +1051,10 @@ function formConsolidar(gid){
     ms.map(m=>{const x=cb[m];return'<tr><td>'+m+'</td><td>'+(x.comercial?fmtTaxa(+x.comercial.toFixed(6)):'–')+'<br><span class="small mute">'+esc(x.fonte||'')+'</span></td><td>'+(x.tarifaPct!=null?fmtPct(x.tarifaPct):'–')+'</td><td><b>'+(x.vet?fmtTaxa(+x.vet.toFixed(6))+' '+T:'–')+'</b></td></tr>'}).join('')+'</tbody></table></div>':'<p class="small mute">Todos os saldos estão na moeda de consolidação.</p>'};
   abrir('Consolidar lançamentos',
     '<p>A consolidação obtém agora o câmbio de cada moeda do grupo (Wise em tempo real mais as tarifas e impostos dos prints) e o <b>congela</b>, com data e hora. A partir daí, os relatórios deste grupo usam esse câmbio e saem como <b>definitivos</b>.</p>'+
-    '<p class="small mute">Se depois alguém lançar, alterar ou excluir algo no grupo, a consolidação fica desatualizada e os relatórios voltam a ser provisórios até consolidar de novo.</p>'+
+    '<p class="small mute">Ao consolidar, cada participante recebe por e-mail o relatório de fechamento, com quanto paga ou recebe e o Pix de quem recebe.</p><p class="small mute">Se depois alguém lançar, alterar ou excluir algo no grupo, a consolidação fica desatualizada e os relatórios voltam a ser provisórios até consolidar de novo.</p>'+
     (c?'<div class="card"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Consolidado':'Consolidação desatualizada')+'</b> em '+hora(c.em)+(c.por?' por '+esc(c.por.nome||c.por.email||''):'')+' · em '+c.moeda+tab(c.cambio||{},c.moeda)+'</div>':'')+
     '<label for="kMoeda">Consolidar em</label><select id="kMoeda">'+opcoesMoeda((c&&c.moeda)||D.cfg.moeda||'BRL',moedasUsadas())+'</select><div id="kRes"></div><p class="erro" id="kErro" role="alert"></p>',
-    (c&&ADMIN?'<button class="btn del" id="kDesf">Reabrir saldo calculado</button><span class="sp"></span>':'')+'<button class="btn alt" data-a="fechar">'+(c&&ok&&!ADMIN?'Fechar':'Cancelar')+'</button>'+(c&&ok&&!ADMIN?'':'<button class="btn" id="kOk">'+(c?'Consolidar de novo':'Obter câmbio e consolidar')+'</button>'));
+    (c&&ADMIN?'<button class="btn del" id="kDesf">Reabrir saldo calculado</button><span class="sp"></span>':'')+'<button class="btn alt" data-a="fechar">'+(c&&ok&&!ADMIN?'Fechar':'Cancelar')+'</button>'+(c&&ok&&REM.reenviarFechamento?'<button class="btn alt" id="kMail">Reenviar por e-mail</button>':'')+(c&&ok&&!ADMIN?'':'<button class="btn" id="kOk">'+(c?'Consolidar de novo':'Obter câmbio e consolidar')+'</button>'));
   if($('#kOk'))$('#kOk').onclick=async()=>{const b=$('#kOk'),T=$('#kMoeda').value;b.disabled=true;b.textContent='Consultando o Wise…';$('#kErro').textContent='';
     try{const st=calc().ctx[gid],volume={},ms=new Set();
       for(const p in st.liq)for(const m in st.liq[p]){const v=st.liq[p][m];if(!v)continue;ms.add(m);if(m!==T&&v>0)volume[m]=(volume[m]||0)+v}
@@ -1063,9 +1063,14 @@ function formConsolidar(gid){
       if(falta.length)throw new Error('sem cotação para '+falta.join(', ')+'. Tente de novo em instantes');
       const quem=(D.meuPerfil&&D.meuPerfil.nome&&D.meuPerfil.nome!=='Você')?D.meuPerfil.nome:(REM.email||'');
       // o servidor confere a permissão e as moedas, calcula a assinatura e registra no histórico
-      b.textContent='Gravando…';await REM.consolidar(gid,{moeda:T,cambio,nome:quem});fechar();render()}
+      b.textContent='Gravando…';const g2=await REM.consolidar(gid,{moeda:T,cambio,nome:quem});const em=g2&&g2.fechamentoEmail;if(g2)delete g2.fechamentoEmail;fechar();render();if(em)alert(textoEnvio(em))}
     catch(e){$('#kErro').textContent='Não consegui consolidar: '+(e.message||'erro').replace(/\.$/,'')+'.';b.disabled=false;b.textContent=c?'Consolidar de novo':'Obter câmbio e consolidar'}};
-  if($('#kDesf'))$('#kDesf').onclick=()=>reabrirSaldo(gid)}
+  if($('#kDesf'))$('#kDesf').onclick=()=>reabrirSaldo(gid);
+  if($('#kMail'))$('#kMail').onclick=async()=>{const b=$('#kMail');if(!confirm('Reenviar o relatório de fechamento por e-mail a todos os participantes de '+g.nome+'?'))return;b.disabled=true;b.textContent='Enviando…';$('#kErro').textContent='';
+    try{const r=await REM.reenviarFechamento(gid);b.textContent='Enviado';alert(textoEnvio(r))}catch(e){$('#kErro').textContent='Não consegui enviar: '+(e.message||'erro').replace(/\.$/,'')+'.';b.disabled=false;b.textContent='Reenviar por e-mail'}}}
+// resumo do envio do relatório de fechamento por e-mail (o servidor manda a cada participante a situação dele)
+function textoEnvio(r){if(r.erro&&!r.enviados)return'Consolidado. O relatório por e-mail não foi enviado: '+r.erro;
+  return'Relatório de fechamento enviado por e-mail a '+r.enviados+(r.enviados===1?' pessoa':' pessoas')+'.'+(r.sem_email&&r.sem_email.length?'\nSem e-mail cadastrado: '+r.sem_email.join(', ')+'.':'')+(r.falhas&&r.falhas.length?'\nFalhou para: '+r.falhas.join(', ')+'.':'')}
 // só o administrador: desfaz a consolidação; o câmbio congelado fica no histórico e os relatórios voltam a ser provisórios
 function reabrirSaldo(gid){const g=grupo(gid);if(!ADMIN||!g||!g.consolidacao)return;
   if(!confirm('Reabrir o saldo calculado de '+g.nome+'? O câmbio congelado deixa de valer e os relatórios voltam a ser provisórios, com o câmbio corrente.'))return;

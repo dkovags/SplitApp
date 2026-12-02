@@ -25,6 +25,7 @@ final class ConsolidacaoService
         private readonly GrupoRepository $grupos,
         private readonly LancamentoRepository $lancamentos,
         private readonly AtividadeRepository $atividades,
+        private readonly ?FechamentoService $fechamento = null,
     ) {
     }
 
@@ -61,7 +62,39 @@ final class ConsolidacaoService
             $this->atividades->registrar($c->usuarioId, 'Lançamentos de ' . $g['nome'] . ' consolidados em ' . $moeda
                 . ($taxas ? ' (câmbio congelado: ' . implode(', ', $taxas) . ')' : ''), null, $agora, $gid);
         });
-        return $this->grupos->porId($gid);
+        $g = $this->grupos->porId($gid);
+        $g['fechamentoEmail'] = $this->enviarFechamento($c, $g, $regs);
+        return $g;
+    }
+
+    /** Reenvia por e-mail o relatório da consolidação vigente (quem criou o grupo ou o administrador). */
+    public function reenviar(Contexto $c, string $gid): array
+    {
+        $pol = new Politica($c);
+        $g = $this->grupos->porId($gid);
+        if (!$pol->verGrupo($g)) throw HttpException::naoEncontrado('Grupo não encontrado.');
+        if (!$pol->configurarGrupo($g)) throw HttpException::proibido('Só quem criou o grupo ou o administrador reenvia o fechamento.');
+        $regs = $this->lancamentos->doGrupo($gid);
+        if (!isset($g['consolidacao']) || $g['consolidacao']['assinatura'] !== Assinatura::doGrupo($regs))
+            throw new ErroValidacao('O grupo não tem consolidação válida; consolide de novo antes de enviar.');
+        return $this->enviarFechamento($c, $g, $regs) ?? ['enviados' => 0, 'sem_email' => [], 'falhas' => [], 'erro' => 'E-mail não configurado.'];
+    }
+
+    /** o e-mail nunca derruba a consolidação: falhas viram aviso e ficam no histórico */
+    private function enviarFechamento(Contexto $c, array $g, array $regs): ?array
+    {
+        if (!$this->fechamento) return null;
+        try {
+            $r = $this->fechamento->enviar($g, $regs, $g['consolidacao'], $c->email);
+        } catch (\Throwable $e) {
+            error_log('SplitApp fechamento por e-mail: ' . $e->getMessage());
+            $r = ['enviados' => 0, 'sem_email' => [], 'falhas' => [], 'erro' => 'Não consegui montar o e-mail.'];
+        }
+        $txt = 'Relatório de fechamento de ' . $g['nome'] . ' enviado por e-mail a ' . $r['enviados'] . ($r['enviados'] === 1 ? ' pessoa' : ' pessoas')
+            . ($r['sem_email'] ? ' (sem e-mail: ' . implode(', ', $r['sem_email']) . ')' : '')
+            . ($r['falhas'] ? ' (falhou: ' . implode(', ', $r['falhas']) . ')' : '');
+        try { $this->atividades->registrar($c->usuarioId, $txt, null, (int)(microtime(true) * 1000), $g['id']); } catch (\Throwable $e) { }
+        return $r;
     }
 
     public function reabrir(Contexto $c, string $gid): array

@@ -90,6 +90,7 @@ const remoto = {
   lerImagem: async id => blobParaDataUrl(await api('GET', '/arquivos/' + enc(id))),
   consolidar: (gid, corpo) => api('POST', '/grupos/' + enc(gid) + '/consolidacao', corpo),
   reabrir: gid => api('DELETE', '/grupos/' + enc(gid) + '/consolidacao'),
+  reenviarFechamento: gid => api('POST', '/grupos/' + enc(gid) + '/consolidacao/email'),
   saldos: () => api('GET', '/saldos'),
   // notificações no celular (Web Push)
   push: {
@@ -103,7 +104,7 @@ const remoto = {
 
 // ------------------------------------------------------------------ estado em memória ⇄ recursos da API
 const RECURSOS = { pessoas: 'pessoas', grupos: 'grupos', regs: 'lancamentos', lotes: 'lotes' };
-const SO_SERVIDOR = ['consolidacao', 'consolidacoesAnteriores'];   // a consolidação tem endpoint próprio
+const SO_SERVIDOR = ['consolidacao', 'consolidacoesAnteriores', 'fechamentoEmail'];   // a consolidação tem endpoint próprio
 function itens(D) {
   const semServidor = g => { const o = Object.assign({}, g); SO_SERVIDOR.forEach(k => delete o[k]); return o };
   return {
@@ -182,6 +183,7 @@ function abrirApp(db, ini, c) {
   window.REMOTO = { dados, email: ini.email, admin: ini.admin, uid: ini.uid, eu: dados.meuPerfil ? dados.meuPerfil.id : 'eu', local: !!ini.local,
     flush: m.flush, salvar: () => m.salvar(), pendente: m.pendente, recarregar: m.recarregar,
     consolidar: m.consolidar, reabrir: m.reabrir, saldosServidor: () => db.saldos(),
+    reenviarFechamento: db.reenviarFechamento ? gid => db.reenviarFechamento(gid) : null,
     salvarImagem: im => db.salvarImagem(im), lerImagem: id => db.lerImagem(id), push: ini.local ? null : (db.push || null) };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') m.flush(); else if (window.SplitAppAtualizar && !m.pendente()) window.SplitAppAtualizar() });
   window.addEventListener('beforeunload', e => { if (m.pendente()) { m.flush(); e.preventDefault() } });

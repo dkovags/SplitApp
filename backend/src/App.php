@@ -7,6 +7,8 @@ use SplitApp\Application\AutenticacaoService;
 use SplitApp\Application\CadastroService;
 use SplitApp\Application\Config;
 use SplitApp\Application\ConsolidacaoService;
+use SplitApp\Application\FechamentoService;
+use SplitApp\Infra\Email\CorreioPhp;
 use SplitApp\Application\ConsultaService;
 use SplitApp\Application\ContaService;
 use SplitApp\Application\LancamentoService;
@@ -71,7 +73,7 @@ final class App
             new ConsultaService($pessoas, $grupos, $lancamentos, $lotes, $atividades, $preferencias),
             new CadastroService($db, $pessoas, $grupos, $lancamentos),
             new LancamentoService($db, $lancamentos, $grupos, $pessoas, $lotes, $imagens),
-            new ConsolidacaoService($db, $grupos, $lancamentos, $atividades),
+            new ConsolidacaoService($db, $grupos, $lancamentos, $atividades, self::fechamento($config, $pessoas)),
             new ContaService($atividades, $preferencias, $imagens, $grupos),
         );
 
@@ -93,6 +95,7 @@ final class App
         $r->add('PUT', '/grupos/{id}', [$dados, 'salvarGrupo']);
         $r->add('POST', '/grupos/{id}/consolidacao', [$dados, 'consolidar']);
         $r->add('DELETE', '/grupos/{id}/consolidacao', [$dados, 'reabrir']);
+        $r->add('POST', '/grupos/{id}/consolidacao/email', [$dados, 'reenviarFechamento']);
         $r->add('PUT', '/lancamentos/{id}', [$dados, 'salvarLancamento']);
         $r->add('PUT', '/lotes/{id}', [$dados, 'salvarLote']);
         $r->add('POST', '/atividades', [$dados, 'registrarAtividades']);
@@ -113,6 +116,15 @@ final class App
         $arq = (string)$config->get('push.arquivo_chaves', dirname(__DIR__) . '/config/vapid.json');
         return new NotificacaoService(new PushRepository($db), new PessoaRepository($db), new WebPush($arq, $url),
             (string)$config->exigir('app.dono_email'), $url);
+    }
+
+    /** relatório de fechamento por e-mail (mail() da hospedagem); 'email.ativo' => false desliga */
+    private static function fechamento(Config $config, PessoaRepository $pessoas): ?FechamentoService
+    {
+        if ($config->get('email.ativo', !$config->dev()) === false) return null;
+        $url = rtrim((string)$config->get('app.url_frontend', 'https://splitapp.kovags.com/'), '/') . '/';
+        return new FechamentoService(new CorreioPhp((string)$config->get('email.remetente', 'nao-responda@kovags.com'),
+            (string)$config->get('email.nome', 'SplitApp')), $pessoas, (string)$config->exigir('app.dono_email'), $url);
     }
 
     public static function conectar(Config $config): Database
