@@ -185,7 +185,7 @@ function telaPagamentos(gid){const g=grupo(gid),st=RPAG[gid]||(RPAG[gid]={pessoa
   return'<div class="rpFiltros"><label for="rpPessoa">Quem pagou</label><select id="rpPessoa" data-g="'+gid+'"><option value="">Todo o grupo</option>'+g.membros.map(m=>'<option value="'+m+'"'+(st.pessoa===m?' selected':'')+'>'+esc(nome(m))+'</option>').join('')+'</select>'+
     '<label class="rpCheck"><input type="checkbox" id="rpDup"'+(st.dup?' checked':'')+'> Identificar possíveis duplicidades</label>'+
     '<label class="rpCheck"'+(st.dup?'':' hidden')+' id="rpSoL"><input type="checkbox" id="rpSo"'+(st.so?' checked':'')+'> Mostrar só os suspeitos</label>'+
-    '<button class="btn alt sm" type="button" id="rpPdf">Gerar PDF</button><button class="btn alt sm" type="button" id="rpCsv">Baixar planilha (CSV)</button><span class="small neg" id="rpErro" role="alert"></span></div><div id="rpCorpo" data-g="'+gid+'">'+corpoPagamentos(gid)+'</div>'}
+    '<div class="rpBotoes"><button class="btn alt sm" type="button" id="rpPdf">Gerar PDF</button><button class="btn alt sm" type="button" id="rpCsv">Gerar planilha (CSV)</button></div><span class="small neg" id="rpErro" role="alert"></span></div><div id="rpCorpo" data-g="'+gid+'">'+corpoPagamentos(gid)+'</div>'}
 function corpoPagamentos(gid){const g=grupo(gid),st=RPAG[gid];let ls=linhasPagamentos(gid,st.pessoa),dup={out:{},falta:[]};
   if(st.dup){dup=suspeitasDoRelatorio(gid,ls);if(st.so)ls=ls.filter(l=>dup.out[l.r.id]);
     if(dup.falta.length)Promise.all(dup.falta.map(k=>{const[a,b]=k.split('>');return Promise.race([cotacao(a,b),new Promise((_,n)=>setTimeout(n,3000))]).then(c=>{COTAS[k]=c.taxa},()=>{COTAS[k]=null})}))
@@ -194,7 +194,7 @@ function corpoPagamentos(gid){const g=grupo(gid),st=RPAG[gid];let ls=linhasPagam
   for(const l of ls){soma(tot,l.moeda,l.valor);for(const[p,v]of Object.entries(l.pag))if(!st.pessoa||p===st.pessoa)soma(porP[p]=porP[p]||{},l.moeda,v)}
   const moedas=o=>Object.keys(o).sort().map(m=>fmt(o[m],m)).join(' · ')||'—',nSus=ls.filter(l=>dup.out[l.r.id]).length;
   let h='<div class="card rpTot"><div><b>'+(st.pessoa?'Pago por '+esc(nome(st.pessoa)):'Pago pelo grupo')+(st.so?' (só suspeitos)':'')+'</b> <span class="mute small">'+ls.length+' lançamento'+(ls.length===1?'':'s')+'</span></div><div class="n rpSoma">'+moedas(tot)+'</div>';
-  if(!st.pessoa&&ls.length)h+='<div class="rpPessoas">'+g.membros.filter(m=>porP[m]).map(m=>'<div><span>'+esc(nome(m))+'</span><span class="n">'+moedas(porP[m])+'</span></div>').join('')+'</div>';
+  if(!st.pessoa&&ls.length)h+='<div class="rpPessoas">'+g.membros.filter(m=>porP[m]).map(m=>'<div><b>'+esc(nome(m))+'</b><span class="n">'+moedas(porP[m])+'</span></div>').join('')+'</div>';
   if(st.dup)h+='<p class="small '+(nSus?'neg':'pos')+'" style="margin:8px 0 0">'+(nSus?nSus+' lançamento'+(nSus>1?'s':'')+' com possível duplicidade, marcados abaixo.':'Nenhuma possível duplicidade.')+(dup.falta.length?' Conferindo o câmbio das moedas diferentes…':'')+'</p>';
   h+='</div>';
   if(!ls.length)return h+'<div class="lista"><div class="vazio">Nenhum pagamento.</div></div>';
