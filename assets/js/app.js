@@ -275,9 +275,9 @@ function vAtividade(){
     $('#resBusca').innerHTML='<h2>Resultados ('+rs.length+')</h2>'+listaRegs(rs.slice(0,100))}}
 
 /* ------------------------------ diálogo ------------------------------ */
-function abrir(tit,corpo,rodape){dlg.innerHTML='<div class="dh"><button class="x" data-a="fechar" aria-label="Fechar">×</button><h2 id="dlgTit">'+tit+'</h2></div><div class="db">'+corpo+'</div>'+(rodape?'<div class="df">'+rodape+'</div>':'');
+function abrir(tit,corpo,rodape){dlg.onpaste=null;dlg.innerHTML='<div class="dh"><button class="x" data-a="fechar" aria-label="Fechar">×</button><h2 id="dlgTit">'+tit+'</h2></div><div class="db">'+corpo+'</div>'+(rodape?'<div class="df">'+rodape+'</div>':'');
   if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-function fechar(){if(dlg.open)dlg.close();dlg.innerHTML=''}
+function fechar(){if(dlg.open)dlg.close();dlg.innerHTML='';dlg.onpaste=null}
 dlg.addEventListener('cancel',e=>{e.preventDefault();fechar()});
 
 /* ------------------------------ pessoas e grupos ------------------------------ */
@@ -498,7 +498,7 @@ function formDespesa(r,gidIni,pidIni){
   if(f.grupo&&membros(f.grupo))f.part=[...new Set([...membros(f.grupo),...f.part])];
   const gsel=D.grupos.filter(g=>!g.arquivado||g.id===f.grupo);
   abrir(ed?'Editar despesa':'Nova despesa',
-   '<div class="conv" id="compBox" style="margin-top:10px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>Comprovante</b><br><span class="small mute" id="compSt">'+(ed&&r.anexo?'Anexado: '+esc(r.anexo.nome||'comprovante'):'Envie a foto ou o PDF e os dados são preenchidos.')+'</span></span>'+
+   '<div class="conv" id="compBox" style="margin-top:10px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>Comprovante</b><br><span class="small mute" id="compSt">'+(ed&&r.anexo?'Anexado: '+esc(r.anexo.nome||'comprovante'):'Envie a foto ou o PDF (ou cole a imagem com Ctrl+V) e os dados são preenchidos.')+'</span></span>'+
    (ed&&r.anexo?'<button type="button" class="btn sm alt" id="compVer">Ver</button>':'')+'<label class="btn sm" for="compArq" style="margin:0">'+(ed&&r.anexo?'Trocar':'Foto ou PDF')+'</label><input type="file" id="compArq" accept="image/*,application/pdf" hidden></div><div id="compRes"></div></div>'+
    '<label for="dGrupo">Grupo</label><select id="dGrupo"><option value="">Sem grupo</option>'+gsel.map(g=>'<option value="'+g.id+'"'+(g.id===f.grupo?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select>'+
    '<div id="dPartWrap"><label>Com quem</label><div class="chips" id="dPart"></div><div class="l3" style="margin-top:8px"><input id="dNova" placeholder="Pessoa nova" autocomplete="off"><button class="btn alt" type="button" id="dAdd">Adicionar</button></div></div>'+
@@ -554,7 +554,14 @@ function formDespesa(r,gidIni,pidIni){
   // comprovante: lê, preenche e guarda junto com a despesa
   let anexoNovo=null;
   if($('#compVer'))$('#compVer').onclick=()=>verAnexo(r.anexo);
-  $('#compArq').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;
+  // colar (Ctrl+V / Cmd+V, ou "Colar" no celular): uma imagem ou PDF na área de transferência vira o comprovante;
+  // texto colado num campo segue normal
+  dlg.onpaste=e=>{const it=[...((e.clipboardData&&e.clipboardData.items)||[])].find(i=>i.kind==='file'&&/^image\/|^application\/pdf$/.test(i.type));
+    const fl=it&&it.getAsFile();if(!fl)return;e.preventDefault();
+    const ext=fl.type==='application/pdf'?'pdf':(fl.type.split('/')[1]||'png').replace('jpeg','jpg');
+    usarComprovante(fl.name&&fl.name!=='image.png'?fl:new File([fl],'comprovante-colado-'+hoje()+'.'+ext,{type:fl.type}))};
+  $('#compArq').onchange=e=>{const fl=e.target.files[0];e.target.value='';if(fl)usarComprovante(fl)};
+  async function usarComprovante(fl){
     const st=$('#compSt'),res=$('#compRes');anexoNovo=fl;anexoSalvo=null;st.textContent='Lendo '+fl.name+'… (a primeira leitura demora alguns segundos)';res.innerHTML='';
     try{const texto=await textoComprovante(fl);const a=analisarComprovante(texto);const feito=[],faltou=[];
       const marca=id=>{const el=$(id);el.style.outline='2px solid var(--latao)';setTimeout(()=>el.style.outline='',2500)};
