@@ -35,5 +35,12 @@
     const s = await (await registro()).pushManager.getSubscription();
     if (s) { try { await api().cancelar(s.endpoint) } catch (e) { } await s.unsubscribe() }
   }
+  // toque numa notificação com o app aberto: troca de tela substituindo a atual (o histórico continua com uma página só)
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+    const d = e.data || {};
+    if (d.tipo !== 'abrir' || !d.url) return;
+    let h = '#/'; try { h = new URL(d.url, location.href).hash || '#/' } catch (x) { }
+    if (window.SplitAppNavegar) window.SplitAppNavegar(h); else location.replace(h);
+  });
   window.SplitAppNotif = { estado, ativar, desativar, testar: () => api().testar() };
 })();

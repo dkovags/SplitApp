@@ -17,7 +17,8 @@ self.addEventListener('notificationclick', e => {
   const url = (e.notification.data && e.notification.data.url) || '/';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     const c = cs.find(x => new URL(x.url).origin === self.location.origin);
-    if (c) return c.focus().then(w => (w && 'navigate' in w ? w.navigate(url) : null)).catch(() => self.clients.openWindow(url));
+    // app já aberto: pede que ele mesmo troque de tela, sem criar página nova no histórico (senão o "Fechar" do app deixa de fechar)
+    if (c) { c.postMessage({ tipo: 'abrir', url }); return c.focus().catch(() => null) }
     return self.clients.openWindow(url);
   }));
 });
