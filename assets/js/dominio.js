@@ -312,6 +312,11 @@ if(typeof module!=='undefined')module.exports={analisarComprovante,juntarAnalise
 // se algo for lançado, alterado ou excluído depois da consolidação, ela muda
 const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
 // mesma conta do servidor (backend/src/Domain/Assinatura.php)
+// os saldos convertidos são arredondados moeda a moeda; o centavo que sobra (a soma de todos tem de ser zero) vai para
+// quem ficou mais longe do valor exato, assim o plano de pagamento bate com o saldo de cada um
+function fecharCentavos(final,exato){const ks=Object.keys(final);let r=-ks.reduce((a,k)=>a+final[k],0);const aj={};
+  const ord=ks.slice().sort((a,b)=>r>0?(exato[b]-final[b])-(exato[a]-final[a]):(exato[a]-final[a])-(exato[b]-final[b]));
+  for(let i=0;r!==0&&ord.length;i++){const k=ord[i%ord.length],d=r>0?1:-1;final[k]+=d;aj[k]=(aj[k]||0)+d;r-=d}return aj}
 // desde (fechamento, ms): acertos lançados depois dele são o pagamento do que foi apurado e não o desatualizam
 const acertoPosterior=(r,desde)=>r.tipo==='pag'&&(r.criado||0)>desde;
 function assinaturaDe(regs,desde){const txt=regs.filter(r=>!r.excluido&&!(desde!=null&&acertoPosterior(r,desde))).sort((a,b)=>a.id<b.id?-1:1).map(r=>{const{coments,...x}=r;return canon(x)}).join('|');

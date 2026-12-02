@@ -51,7 +51,7 @@ function gerarRecorrentes(){let mudou=false;const h=hoje();
 // contextos: cada grupo e o "sem grupo"
 function calc(){
   const ctx={};
-  for(const g of D.grupos){const st=estadoContexto(D.regs.filter(r=>r.grupo===g.id),g.simplificar!==false);ctx[g.id]=g.consolidacao&&consolidacaoValida(g)?estadoFechado(g)||st:st}
+  for(const g of D.grupos){const st=estadoContexto(D.regs.filter(r=>r.grupo===g.id),g.simplificar!==false);const f=g.consolidacao&&consolidacaoValida(g)&&estadoFechado(g);ctx[g.id]=f?{...f,bruto:st}:st}
   ctx._=estadoContexto(D.regs.filter(r=>!r.grupo),false);
   const amigos={},total={};
   for(const[cid,st]of Object.entries(ctx))for(const x of st.rel){let p=null,s=0;
@@ -935,7 +935,7 @@ async function gerarRelatorio(par){
   const emissor=(D.meuPerfil&&D.meuPerfil.nome&&D.meuPerfil.nome!=='Você')?D.meuPerfil.nome:(REM.email||'Você');
   const nm=id=>id===EU?emissor:nome(id);
   try{
-    const ctxs=(esc0==='todos'?Object.entries(C.ctx):[[esc0,C.ctx[esc0]]]).filter(([,st])=>Object.values(st.liq).some(o=>moedasDe(o).length));
+    const ctxs=(esc0==='todos'?Object.entries(C.ctx):[[esc0,C.ctx[esc0]]]).map(([cid,st])=>[cid,st.bruto||st]).filter(([,st])=>Object.values(st.liq).some(o=>moedasDe(o).length));
     const nomeCtx=cid=>cid==='_'?'Sem grupo':(grupo(cid)?grupo(cid).nome:'?');
     // grupos consolidados (na mesma moeda do relatório e sem lançamentos posteriores) usam o câmbio congelado
     const fixo={},desatual=[];
@@ -961,9 +961,11 @@ async function gerarRelatorio(par){
     let pessoas=par.pessoa==='todos'?todos:[par.pessoa];
     const ordem=a=>a===EU?'':nm(a);pessoas.sort((a,b)=>ordem(a).localeCompare(ordem(b),'pt-BR'));
     const linhas=[];
-    for(const p of todos)for(const m of moedasDe(liq[p])){let conv=0;
+    const exato={};
+    for(const p of todos)for(const m of moedasDe(liq[p])){let conv=0,ex=0;
       for(const[cid,st]of ctxs){const v=(st.liq[p]||{})[m];if(!v)continue;const c=m===T?{vet:1}:(fixo[cid]?fixo[cid].cambio[m]:momento[m]);
-        if(!c||!c.vet){conv=null;break}conv+=Math.round(v*c.vet)}
+        if(!c||!c.vet){conv=null;break}conv+=Math.round(v*c.vet);ex+=v*c.vet}
+      if(conv!=null&&!(par.proprias||[]).includes(m))exato[p]=(exato[p]||0)+ex;
       linhas.push({p,nome:nm(p),moeda:m,saldo:liq[p][m],conv})}
     // 3) plano: as moedas marcadas se acertam nelas mesmas; as demais (e a moeda do relatório) são convertidas e acertadas juntas
     const proprias=(par.proprias||[]).filter(m=>m!==T&&moedas.includes(m));
@@ -972,6 +974,7 @@ async function gerarRelatorio(par){
     for(const m of proprias){const nets={};for(const p of todos)if(liq[p][m])nets[p]=liq[p][m];
       planoPagamentos(nets).forEach(x=>planoMoeda.push({...x,moeda:m,deNome:nm(x.de),paraNome:nm(x.para),email:infoP(x.para).email||'',pix:''}))}
     const liqT={};for(const l of linhas)if(l.conv!=null&&!proprias.includes(l.moeda))liqT[l.p]=(liqT[l.p]||0)+l.conv;
+    const ajuste=fecharCentavos(liqT,exato);   // centavo do arredondamento, mostrado na linha de quem o recebeu
     let plano=[...planoMoeda,...planoPagamentos(liqT).map(x=>({...x,moeda:T,deNome:nm(x.de),paraNome:nm(x.para),pix:infoP(x.para).pix||'',email:infoP(x.para).email||''}))];
     if(par.pessoa!=='todos')plano=plano.filter(x=>x.de===par.pessoa||x.para===par.pessoa);
     const provis=ctxs.filter(([cid])=>!fixo[cid]&&!consolidadosIgnorados.includes(nomeCtx(cid))).map(([cid])=>nomeCtx(cid));
@@ -979,7 +982,7 @@ async function gerarRelatorio(par){
       escopo:esc0==='todos'?'Todos os grupos':grupo(esc0).nome,moeda:T,bases,pctMedia,moedas,proprias,
       status:{definitivo,provisorios:provis,desatualizados:desatual,consolidados:definitivo?ctxs.map(([cid])=>nomeCtx(cid)):[],ignorados:consolidadosIgnorados},
       emissor:{nome:emissor,email:REM.email||''},
-      pessoas:pessoas.map(p=>({id:p,nome:nm(p)})),linhas:linhas.filter(l=>pessoas.includes(l.p)),plano,
+      pessoas:pessoas.map(p=>({id:p,nome:nm(p)})),linhas:linhas.filter(l=>pessoas.includes(l.p)),ajuste,plano,
       foraDoPlano:[...new Set(linhas.filter(l=>l.conv==null).map(l=>l.moeda))]};
     if(par.recalculado)R.recalculado=par.recalculado;
     out.innerHTML=htmlRelatorio(R,false);ligarRelatorio(R,null);return R;
@@ -999,7 +1002,7 @@ function htmlRelatorio(R,guardado){
   h+=S.definitivo?'<div class="card" style="border:2px solid var(--pos);background:color-mix(in srgb,var(--pos) 10%,var(--card))"><b class="pos" style="font-size:17px">CÁLCULO DEFINITIVO</b><br><span class="small">Lançamentos consolidados: câmbio congelado na consolidação ('+esc(S.consolidados.join(', '))+').</span></div>'
     :'<div class="card" style="border:2px solid var(--neg);background:color-mix(in srgb,var(--neg) 10%,var(--card))"><b class="neg" style="font-size:17px">CÁLCULO PROVISÓRIO</b><br><span class="small">Os lançamentos'+(S.provisorios&&S.provisorios.length?' de '+esc(S.provisorios.join(', ')):'')+' ainda não foram consolidados: os valores usam o câmbio do momento e vão mudar até a consolidação.'+
       (S.desatualizados&&S.desatualizados.length?' A consolidação de '+esc(S.desatualizados.join(', '))+' ficou desatualizada porque houve lançamentos ou alterações depois dela.':'')+(S.ignorados&&S.ignorados.length?' '+esc(S.ignorados.join(', '))+(S.ignorados.length>1?' estão consolidados':' está consolidado')+', mas como o relatório inclui lançamentos não consolidados, todos os valores usam o câmbio corrente.':'')+'</span></div>';
-  if(R.recalculado)h+='<p class="small mute">Relatório guardado em '+hora(R.recalculado)+' e recalculado agora com o câmbio corrente, por ser provisório.</p>';
+  if(R.recalculado)h+='<p class="small mute">Relatório guardado em '+hora(R.recalculado)+' como provisório'+(S.definitivo?' e refeito agora com o câmbio congelado na consolidação.':' e recalculado agora com o câmbio corrente.')+'</p>';
   // 1. câmbio
   h+='<h2>1. Câmbio de conversão</h2><p class="small">Quanto custa, em '+T+', cada unidade da moeda comprada no Wise, já com as tarifas e os impostos (câmbio efetivo, como o VET do app do Wise). Câmbio efetivo = câmbio comercial do Wise (ou do ExchangeRate-API, se o Wise não tiver a moeda) acrescido das tarifas e impostos do Wise na compra com Pix, conforme os prints do app do Wise; moedas sem print usam a média ('+pct(R.pctMedia)+').</p>';
   const tabela=(cb,ms)=>'<div class="rolar"><table class="tab"><thead><tr><th>Moeda</th><th>Comercial</th><th>Tarifas e impostos</th><th>Câmbio efetivo</th></tr></thead><tbody>'+
@@ -1015,16 +1018,16 @@ function htmlRelatorio(R,guardado){
   const resumo=[];
   for(const p of R.pessoas){const ls=R.linhas.filter(l=>l.p===p.id);if(!ls.length)continue;
     const rec=ls.filter(l=>l.saldo>0),pag=ls.filter(l=>l.saldo<0);
-    const tr=rec.reduce((a,l)=>a+(l.conv||0),0),tp=pag.reduce((a,l)=>a+(l.conv||0),0);resumo.push({p,tr,tp});
+    const aj=(R.ajuste||{})[p.id]||0,tr=rec.reduce((a,l)=>a+(l.conv||0),0),tp=pag.reduce((a,l)=>a+(l.conv||0),0);resumo.push({p,tr,tp,aj});
     const bloco=(tit,arr,tot)=>arr.length?'<tr><th colspan="3" style="text-align:left;padding-top:10px">'+tit+'</th></tr>'+arr.map(l=>'<tr><td>'+l.moeda+'</td><td>'+sinal(Math.abs(l.saldo)*(l.saldo<0?-1:1),l.moeda)+'</td><td>'+sinal(l.conv,T)+'</td></tr>').join('')+'<tr><td colspan="2"><b>Total '+tit.toLowerCase()+'</b></td><td><b>'+sinal(tot,T)+'</b></td></tr>':'';
     h+='<h3 style="font-size:17px;margin-top:18px">'+esc(p.nome)+'</h3><div class="rolar"><table class="tab"><thead><tr><th>Moeda</th><th>Na moeda</th><th>Em '+T+'</th></tr></thead><tbody>'+
-      bloco('A receber',rec,tr)+bloco('A pagar',pag,tp)+'</tbody><tfoot><tr><td colspan="2">Saldo final</td><td>'+sinal(tr+tp,T)+'</td></tr></tfoot></table></div>'}
+      bloco('A receber',rec,tr)+bloco('A pagar',pag,tp)+(aj?'<tr><td colspan="2" class="small mute">Arredondamento (para os saldos de todos somarem zero)</td><td>'+sinal(aj,T)+'</td></tr>':'')+'</tbody><tfoot><tr><td colspan="2">Saldo final</td><td>'+sinal(tr+tp+aj,T)+'</td></tr></tfoot></table></div>'}
   if(resumo.length>1)h+='<h3 style="font-size:17px;margin-top:18px">Resumo</h3><div class="rolar"><table class="tab"><thead><tr><th>Pessoa</th><th>A receber</th><th>A pagar</th><th>Saldo</th></tr></thead><tbody>'+
-    resumo.map(x=>'<tr><td>'+esc(x.p.nome)+'</td><td>'+sinal(x.tr,T)+'</td><td>'+sinal(x.tp,T)+'</td><td><b>'+sinal(x.tr+x.tp,T)+'</b></td></tr>').join('')+'</tbody></table></div>';
+    resumo.map(x=>'<tr><td>'+esc(x.p.nome)+'</td><td>'+sinal(x.tr,T)+'</td><td>'+sinal(x.tp,T)+'</td><td><b>'+sinal(x.tr+x.tp+x.aj,T)+'</b></td></tr>').join('')+'</tbody></table></div>';
   // 3. plano de pagamento (última página na impressão)
   const pixDe=x=>'Pix de '+x.paraNome;
   h+='<div class="quebra"><h2>3. Proposta de pagamento</h2><p class="small">O menor número de pagamentos que zera as contas'+(R.pessoas.length===1?' (aqui, só os que envolvem '+esc(R.pessoas[0].nome)+')':'')+'. '+
-    (R.proprias&&R.proprias.length?(R.proprias.length>1?'As moedas '+R.proprias.join(', ')+' são acertadas nelas mesmas':'A moeda '+R.proprias[0]+' é acertada nela mesma')+' (sem conversão); as demais, convertidas, são acertadas em '+T+'. ':'Todos os saldos, convertidos, são acertados em '+T+'. ')+'Os valores convertidos dependem do câmbio do momento.</p>';
+    (R.proprias&&R.proprias.length?(R.proprias.length>1?'As moedas '+R.proprias.join(', ')+' são acertadas nelas mesmas':'A moeda '+R.proprias[0]+' é acertada nela mesma')+' (sem conversão); as demais, convertidas, são acertadas em '+T+'. ':'Todos os saldos, convertidos, são acertados em '+T+'. ')+(R.status&&R.status.definitivo?'Os valores convertidos usam o câmbio congelado na consolidação.':'Os valores convertidos dependem do câmbio do momento.')+'</p>';
   const grupos=[...new Set(R.plano.map(x=>x.moeda))].sort((a,b)=>a===T?1:b===T?-1:a.localeCompare(b));
   if(!R.plano.length)h+='<div class="card mute">Nada a pagar.</div>';
   for(const m of grupos){const ps=R.plano.filter(x=>x.moeda===m);
@@ -1061,7 +1064,10 @@ function dadosFechamento(g,c){
   if(c.fechamento)return c.fechamento;
   if(c!==g.consolidacao||!consolidacaoValida(g))return null;   // consolidação antiga sem registro: não dá para refazer
   const st=estadoContexto(D.regs.filter(r=>r.grupo===g.id&&!acertoPosterior(r,c.em)),g.simplificar!==false),T=c.moeda,vet=m=>m===T?1:+((c.cambio||{})[m]||{}).vet||0,final={},pessoas={},liq={};
-  for(const id of g.membros){const p=pessoa(id)||{};pessoas[id]={nome:nome(id),pix:p.pix||''};liq[id]=st.liq[id]||{};final[id]=0;for(const m in liq[id])if(liq[id][m])final[id]+=Math.round(liq[id][m]*vet(m))}
+  const exato={};
+  for(const id of g.membros){const p=pessoa(id)||{};pessoas[id]={nome:nome(id),pix:p.pix||''};liq[id]=st.liq[id]||{};final[id]=0;exato[id]=0;
+    for(const m in liq[id])if(liq[id][m]){final[id]+=Math.round(liq[id][m]*vet(m));exato[id]+=liq[id][m]*vet(m)}}
+  fecharCentavos(final,exato);
   return{pessoas,liq,final,plano:planoPagamentos(final)}}
 // saldo do grupo fechado: o fechamento (na moeda dele) menos os acertos registrados depois
 function estadoFechado(g){const c=g.consolidacao,d=dadosFechamento(g,c);if(!d)return null;const T=c.moeda,final={...d.final};
