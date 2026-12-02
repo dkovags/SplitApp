@@ -18,7 +18,12 @@ const CATS=[['geral','Geral','#7a8580','M4 7h16M4 12h16M4 17h10'],['alimentacao'
 const CORES=['#0f6b5c','#c4561a','#2b6cb0','#7b4fb0','#b98500','#c2378a','#5a8f29','#a14040','#2c7a7b','#6b5b95'];
 let EU='eu';  // a pessoa de quem entrou (o dono é 'eu'); definida no início
 
-const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+// hora e data sempre pelo relógio do servidor (o do aparelho pode estar errado) e no fuso de São Paulo
+const FUSO='America/Sao_Paulo';
+let RELOGIO=0;                                   // diferença entre o relógio do servidor e o do aparelho, em ms
+function acertarRelogio(msServidor){if(Number.isFinite(msServidor))RELOGIO=msServidor-Date.now()}
+const agoraMs=()=>Date.now()+RELOGIO;
+const hoje=()=>new Intl.DateTimeFormat('en-CA',{timeZone:FUSO,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(agoraMs()));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 

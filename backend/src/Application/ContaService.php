@@ -28,12 +28,14 @@ final class ContaService
     public function registrarAtividades(Contexto $c, array $itens): void
     {
         if (count($itens) > 100) throw new ErroValidacao('Atividades demais de uma vez.');
+        // a hora é sempre a do servidor (o relógio do aparelho pode estar errado); +1 ms por item mantém a ordem do lote
         $agora = (int)(microtime(true) * 1000);
+        $n = 0;
         foreach ($itens as $x) {
             if (!is_object($x)) continue;
             $txt = trim((string)($x->txt ?? ''));
             if ($txt === '') continue;
-            $em = is_int($x->em ?? null) && abs($x->em - $agora) < 86_400_000 ? $x->em : $agora;   // hora do cliente, se plausível
+            $em = $agora + $n++;
             $ref = isset($x->ref) && is_string($x->ref) ? mb_substr($x->ref, 0, 80) : null;
             $gid = isset($x->grupo) && is_string($x->grupo) && (new Politica($c))->verGrupo($this->grupos->porId($x->grupo)) ? $x->grupo : null;
             $this->atividades->registrar($c->usuarioId, mb_substr($txt, 0, 500), $ref, $em, $gid);

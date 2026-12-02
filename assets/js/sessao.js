@@ -111,6 +111,7 @@ function motor(db, ini) {
   const marcarBase = () => { const L = itens(D); for (const t in L) { base[t] = {}; for (const [id, x] of L[t]) base[t][id] = JSON.stringify(x) }
     base.prefs = JSON.stringify({ cfg: D.cfg, relatorios: D.relatorios || [] }); D.ativ.forEach(a => enviados.add(a)) };
   function montar(c) {
+    if (typeof acertarRelogio === 'function') acertarRelogio(c.agora);   // hora do servidor, não a do aparelho
     const eu = c.eu || {}, ps = c.pessoas || [];
     const meu = ps.find(p => p.id === eu.pessoa) || (ini.admin ? { id: 'eu', nome: 'Diego Kovags', email: DONO, pix: '' } : null);
     const prefs = c.preferencias || {};
@@ -133,8 +134,11 @@ function motor(db, ini) {
     for (const t of ['pessoas', 'grupos', 'regs', 'lotes']) {
       const atual = new Set();
       for (const [id, x] of L[t]) {
-        atual.add(id); const js = JSON.stringify(x); if (base[t][id] === js) continue;
-        const r = await tentar(() => db.gravar(RECURSOS[t], id, x), 'Não salvei ' + (x.nome || x.desc || 'um item'));
+        atual.add(id); let js = JSON.stringify(x); if (base[t][id] === js) continue;
+        // lançamento: o servidor carimba criação, alteração e comentários com a hora dele; o app adota o que voltou
+        const r = await tentar(async () => { const doc = await db.gravar(RECURSOS[t], id, x);
+          if (t === 'regs' && doc && typeof doc === 'object') for (const k of ['criado', 'alterado', 'coments']) if (doc[k] !== undefined) x[k] = doc[k];
+          js = JSON.stringify(x) }, 'Não salvei ' + (x.nome || x.desc || 'um item'));
         if (r === true) base[t][id] = js; else if (r === 'recusado') { base[t][id] = js; recusou = true } else falhou = true
       }
       if (t === 'pessoas' && ini.admin) for (const id of Object.keys(base[t])) if (!atual.has(id)) {
