@@ -1067,7 +1067,7 @@ function htmlRelatorio(R,guardado){
           '</span><span class="v"><b class="n">'+fmt(x.valor,m)+'</b></span></div>').join('')+'</div>'}}
   h+='</div>';
   return h+botoesRel(guardado)}
-function botoesRel(guardado){return'<div class="acoes semimp"><button class="btn" data-ra="imprimir">Imprimir ou salvar PDF</button><button class="btn alt" data-ra="csv">Exportar CSV</button>'+(guardado?'<button class="btn del" data-ra="apagar">Apagar</button>':'')+'</div>'}
+function botoesRel(guardado){return'<div class="acoes linha semimp"><button class="btn" data-ra="imprimir"><span class="lg">Imprimir ou salvar PDF</span><span class="ct">Salvar PDF</span></button><button class="btn alt" data-ra="csv"><span class="lg">Exportar CSV</span><span class="ct">Exportar CSV</span></button>'+(guardado?'<button class="btn del" data-ra="apagar">Apagar</button>':'')+'</div>'}
 function ligarRelatorio(R,i){
   $('#relRes').querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{const a=b.dataset.ra;
     if(a==='imprimir')window.print();
