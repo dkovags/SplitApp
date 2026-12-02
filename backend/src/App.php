@@ -32,6 +32,10 @@ use SplitApp\Repository\PessoaRepository;
 use SplitApp\Repository\PreferenciaRepository;
 use SplitApp\Repository\SessaoRepository;
 use SplitApp\Repository\UsuarioRepository;
+use SplitApp\Repository\PushRepository;
+use SplitApp\Application\NotificacaoService;
+use SplitApp\Controller\NotificacaoController;
+use SplitApp\Infra\Push\WebPush;
 
 /**
  * Monta as camadas (infra → repositórios → serviços → controllers), registra as rotas e trata cada
@@ -71,6 +75,8 @@ final class App
             new ContaService($atividades, $preferencias, $imagens, $grupos),
         );
 
+        $notif = new NotificacaoController(self::notificacoes($config, $db));
+
         $r = $this->router = new Router();
         $r->add('GET', '/saude', fn() => Response::json(['ok' => true]), true);
         $r->add('GET', '/auth/google', [$authC, 'google'], true);
@@ -93,6 +99,20 @@ final class App
         $r->add('PUT', '/preferencias', [$dados, 'salvarPreferencias']);
         $r->add('POST', '/arquivos', [$dados, 'guardarArquivo']);
         $r->add('GET', '/arquivos/{id}', [$dados, 'lerArquivo']);
+        $r->add('GET', '/notificacoes/chave', [$notif, 'chave']);
+        $r->add('POST', '/notificacoes/inscricao', [$notif, 'inscrever']);
+        $r->add('DELETE', '/notificacoes/inscricao', [$notif, 'cancelar']);
+        $r->add('POST', '/notificacoes/situacao', [$notif, 'situacao']);
+        $r->add('POST', '/notificacoes/teste', [$notif, 'testar']);
+    }
+
+    /** serviço de notificações (também usado pelo bin/notificar.php); as chaves VAPID ficam em config/vapid.json */
+    public static function notificacoes(Config $config, Database $db): NotificacaoService
+    {
+        $url = rtrim((string)$config->get('app.url_frontend', 'https://splitapp.kovags.com/'), '/') . '/';
+        $arq = (string)$config->get('push.arquivo_chaves', dirname(__DIR__) . '/config/vapid.json');
+        return new NotificacaoService(new PushRepository($db), new PessoaRepository($db), new WebPush($arq, $url),
+            (string)$config->exigir('app.dono_email'), $url);
     }
 
     public static function conectar(Config $config): Database

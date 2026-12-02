@@ -58,6 +58,9 @@ Divisão de despesas no estilo do Splitwise, publicada em `splitapp.kovags.com` 
 - **Relatório de pagamentos:** aba Detalhamento do grupo, com o que foi pago (despesas, pela parte de quem pagou, e
   acertos), de todo o grupo ou de uma pessoa, totais por moeda e por pessoa, marcação de possíveis duplicidades (mesma
   regra do aviso), filtro "só os suspeitos", PDF com o conteúdo filtrado e planilha CSV.
+- **Notificações no celular:** quem ativar (convite no Início ou quadro na Atividade) recebe, a cada 10 minutos, um resumo
+  por grupo do que as outras pessoas incluíram, alteraram ou excluíram. Android pelo app ou Chrome; iPhone com o app na
+  tela de início. Tocar no aviso abre o grupo.
 - **Aviso de duplicidade:** ao incluir uma despesa ou um pagamento parecido com um que já existe (mesmo valor e mesmo
   pagador, descrição parecida, ou o mesmo gasto em outra moeda), o formulário mostra o lançamento anterior e só grava no
   segundo toque ("Adicionar mesmo assim"); a Atividade registra que o aviso foi ignorado.
