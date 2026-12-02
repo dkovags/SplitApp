@@ -52,6 +52,9 @@ Divisão de despesas no estilo do Splitwise, publicada em `splitapp.kovags.com` 
 - **Vários usuários:** pessoas cadastradas com e-mail Google entram pelo Google e veem só os grupos de que participam
   (e os lançamentos sem grupo em que aparecem): lançam despesas e acertos, criam grupos e geram relatórios; configuram só
   os grupos que criaram. Na Atividade, o dono vê o histórico completo; convidados veem o dos grupos de que participam. Cada pessoa tem Pix, mostrado no acerto.
+- **Busca na descrição:** a aba Lançamentos de cada grupo e a lista de lançamentos de cada pessoa têm um campo que
+  filtra pela descrição enquanto se digita, sem diferenciar maiúsculas nem acentos (várias palavras: todas precisam
+  aparecer; "pagamento" acha os acertos). A busca da Atividade continua procurando também por pessoa e valor.
 - **Aviso de duplicidade:** ao incluir uma despesa ou um pagamento parecido com um que já existe (mesmo valor e mesmo
   pagador, descrição parecida, ou o mesmo gasto em outra moeda), o formulário mostra o lançamento anterior e só grava no
   segundo toque ("Adicionar mesmo assim"); a Atividade registra que o aviso foi ignorado.
