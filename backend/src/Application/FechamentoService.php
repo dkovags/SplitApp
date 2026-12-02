@@ -49,10 +49,11 @@ final class FechamentoService
             $f = json_decode(json_encode($cons['fechamento']), true);
             foreach ($f['pessoas'] as $id => &$p) $p['email'] = ($this->pessoas->porId((string)$id)['email'] ?? '');
             unset($p);
-            return $base + ['pessoas' => $f['pessoas'], 'liq' => $f['liq'] ?? [], 'final' => $f['final'], 'plano' => $f['plano']];
+            return self::comRestante($base + self::acertos($regs, (int)$cons['em'], $T) + ['pessoas' => $f['pessoas'], 'liq' => $f['liq'] ?? [], 'final' => $f['final'], 'plano' => $f['plano']]);
         }
         $vet = fn(string $m) => $m === $T ? 1.0 : (float)((is_object($cambio[$m] ?? null) ? $cambio[$m]->vet : ($cambio[$m]['vet'] ?? 0)) ?: 0);
         $em = (int)$cons['em'];   // o fechamento é o da época: acertos feitos depois ficam de fora
+        $base += self::acertos($regs, $em, $T);
         $regs = array_values(array_filter($regs, fn($r) => !\SplitApp\Domain\Assinatura::acertoPosterior($r, $em)));
         $liq = CalculadoraSaldos::calcular($regs, ($g['simplificar'] ?? true) !== false)['liq'];
         $pessoas = [];
@@ -64,7 +65,25 @@ final class FechamentoService
         foreach ($pessoas as $id => $_) foreach ($liq[$id] ?? [] as $m => $v) if ($v) { $final[$id] += (int)round($v * $vet((string)$m)); $exato[$id] += $v * $vet((string)$m); }
         self::fecharCentavos($final, $exato);
         $liq = array_map(fn($ms) => array_filter($ms), array_intersect_key($liq, $pessoas));
-        return $base + ['pessoas' => $pessoas, 'liq' => $liq, 'final' => $final, 'plano' => self::plano($final)];
+        return self::comRestante($base + ['pessoas' => $pessoas, 'liq' => $liq, 'final' => $final, 'plano' => self::plano($final)]);
+    }
+
+    /** acertos registrados depois do fechamento, na moeda dele */
+    private static function acertos(array $regs, int $em, string $T): array
+    {
+        $out = [];
+        foreach ($regs as $r) if (empty($r['excluido']) && \SplitApp\Domain\Assinatura::acertoPosterior($r, $em) && ($r['moeda'] ?? '') === $T)
+            $out[] = ['de' => $r['de'], 'para' => $r['para'], 'valor' => (int)$r['valor'], 'data' => $r['data'] ?? null];
+        usort($out, fn($a, $b) => strcmp((string)$a['data'], (string)$b['data']));
+        return ['acertos' => $out];
+    }
+
+    /** o que ainda falta depois dos acertos e o plano para isso */
+    private static function comRestante(array $r): array
+    {
+        $rest = $r['final'];
+        foreach ($r['acertos'] as $a) { $rest[$a['de']] = ($rest[$a['de']] ?? 0) + $a['valor']; $rest[$a['para']] = ($rest[$a['para']] ?? 0) - $a['valor']; }
+        return $r + ['restante' => $rest, 'planoRestante' => self::plano($rest)];
     }
 
     /** o que fica gravado na consolidação: nomes e Pix da época, saldos por moeda, saldo convertido e plano (sem e-mails) */
@@ -117,8 +136,10 @@ final class FechamentoService
         $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
         $T = $r['moeda']; $nome = fn($id) => $r['pessoas'][$id]['nome'] ?? $id;
         $quando = (new \DateTimeImmutable('@' . intdiv($r['em'], 1000)))->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('d/m/Y \à\s H:i');
-        $meus = array_values(array_filter($r['plano'], fn($x) => $x['de'] === $eu));
-        $recebo = array_values(array_filter($r['plano'], fn($x) => $x['para'] === $eu));
+        $pl = $r['planoRestante'] ?? $r['plano'];
+        $pagos = $r['acertos'] ?? [];
+        $meus = array_values(array_filter($pl, fn($x) => $x['de'] === $eu));
+        $recebo = array_values(array_filter($pl, fn($x) => $x['para'] === $eu));
         if ($meus) {
             $tot = array_sum(array_column($meus, 'valor'));
             $resumo = 'Você paga ' . self::dinheiro($tot, $T);
@@ -128,17 +149,20 @@ final class FechamentoService
             $resumo = 'Você recebe ' . self::dinheiro($tot, $T);
             $detalhe = array_map(fn($x) => self::dinheiro($x['valor'], $T) . ' de ' . $nome($x['de']), $recebo);
         } else {
-            $resumo = 'Você está quite'; $detalhe = ['Nada a pagar nem a receber.'];
+            $resumo = 'Você está quite'; $detalhe = [($r['final'][$eu] ?? 0) && $pagos ? 'Os pagamentos já registrados acertaram a sua parte.' : 'Nada a pagar nem a receber.'];
         }
+        if ($pagos && ($meus || $recebo)) $detalhe[] = 'Já descontados os pagamentos feitos depois do fechamento.';
         $assunto = 'Fechamento de ' . $r['grupo'] . ': ' . mb_strtolower(mb_substr($resumo, 0, 1)) . mb_substr($resumo, 1);
         $link = $this->urlApp . '#/g/' . rawurlencode($r['gid']) . '/saldos';
 
         $cor = '#0f3d3e';
         $td = 'padding:8px 10px;border-bottom:1px solid #e3e8e6;font-size:14px;vertical-align:top';
         $th = 'padding:8px 10px;border-bottom:2px solid ' . $cor . ';font-size:12px;text-align:left;color:' . $cor . ';text-transform:uppercase;letter-spacing:.03em';
-        $planoHtml = $r['plano'] ? implode('', array_map(fn($x) => '<tr><td style="' . $td . '">' . $h($nome($x['de'])) . '</td><td style="' . $td . '">' . $h($nome($x['para']))
+        $planoHtml = $pl ? implode('', array_map(fn($x) => '<tr><td style="' . $td . '">' . $h($nome($x['de'])) . '</td><td style="' . $td . '">' . $h($nome($x['para']))
             . ($r['pessoas'][$x['para']]['pix'] ? '<br><span style="color:#5d6762;font-size:12px">Pix: ' . $h($r['pessoas'][$x['para']]['pix']) . '</span>' : '') . '</td><td style="' . $td . ';text-align:right;white-space:nowrap"><b>'
-            . $h(self::dinheiro($x['valor'], $T)) . '</b></td></tr>', $r['plano'])) : '<tr><td style="' . $td . '" colspan="3">Ninguém deve nada.</td></tr>';
+            . $h(self::dinheiro($x['valor'], $T)) . '</b></td></tr>', $pl)) : '<tr><td style="' . $td . '" colspan="3">Ninguém deve mais nada.</td></tr>';
+        $dt = fn($d) => $d ? implode('/', array_reverse(explode('-', (string)$d))) : '';
+        $pagosHtml = implode('', array_map(fn($a) => '<tr><td style="' . $td . '">' . $h($dt($a['data'])) . '</td><td style="' . $td . '">' . $h($nome($a['de'])) . ' → ' . $h($nome($a['para'])) . '</td><td style="' . $td . ';text-align:right;white-space:nowrap">' . $h(self::dinheiro($a['valor'], $T)) . '</td></tr>', $pagos));
         $saldosHtml = '';
         foreach ($r['pessoas'] as $id => $p) {
             $partes = [];
@@ -163,17 +187,19 @@ final class FechamentoService
             . '<div style="background:#fff;border-radius:0 0 14px 14px;padding:18px 20px">'
             . '<div style="background:#eef4f2;border-radius:10px;padding:14px 16px;margin-bottom:18px"><div style="font-size:12px;color:#5d6762">' . $h($nome($eu)) . '</div><div style="font-size:20px;font-weight:bold;margin:2px 0 6px">' . $h($resumo) . '</div>'
             . implode('', array_map(fn($l) => '<div style="font-size:14px">' . $h($l) . '</div>', $detalhe)) . '</div>'
-            . '<div style="font-size:15px;font-weight:bold;margin-top:4px">Quem paga quem</div>'
+            . ($pagos ? '<div style="font-size:15px;font-weight:bold;margin-top:4px">Pagamentos feitos depois do fechamento</div>' . $tabela('<th style="' . $th . '">Data</th><th style="' . $th . '">Quem pagou a quem</th><th style="' . $th . ';text-align:right">Valor</th>', $pagosHtml) : '')
+            . '<div style="font-size:15px;font-weight:bold;margin-top:4px">' . ($pagos ? 'Quem ainda paga quem' : 'Quem paga quem') . '</div>'
             . $tabela('<th style="' . $th . '">Paga</th><th style="' . $th . '">Recebe</th><th style="' . $th . ';text-align:right">Valor</th>', $planoHtml)
-            . '<div style="font-size:15px;font-weight:bold">Saldo de cada um</div>'
+            . '<div style="font-size:15px;font-weight:bold">Saldo de cada um no fechamento</div>'
             . $tabela('<th style="' . $th . '">Pessoa (saldo por moeda)</th><th style="' . $th . ';text-align:right">Em ' . $h($T) . '</th>', $saldosHtml)
             . ($cambioHtml ? '<div style="font-size:15px;font-weight:bold">Câmbio congelado</div>' . $tabela('<th style="' . $th . '">Moeda</th><th style="' . $th . ';text-align:right">Comercial</th><th style="' . $th . ';text-align:right">Tarifas</th><th style="' . $th . ';text-align:right">Efetivo</th>', $cambioHtml) : '')
             . '<div style="text-align:center;margin:8px 0 4px"><a href="' . $h($link) . '" style="display:inline-block;background:' . $cor . ';color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:999px">Ver no SplitApp</a></div>'
             . '</div><div style="font-size:12px;color:#5d6762;text-align:center;margin-top:12px">Você recebeu este e-mail por participar do grupo ' . $h($r['grupo']) . ' no SplitApp. Os valores usam o câmbio congelado na consolidação.</div></div></body></html>';
 
         $texto = "SplitApp · fechamento de {$r['grupo']}\nConsolidado em $quando" . ($r['por'] ? " por {$r['por']}" : '') . " · em $T\n\n$resumo\n" . implode("\n", array_map(fn($l) => "  $l", $detalhe))
-            . "\n\nQuem paga quem:\n" . ($r['plano'] ? implode("\n", array_map(fn($x) => '  ' . $nome($x['de']) . ' → ' . $nome($x['para']) . ': ' . self::dinheiro($x['valor'], $T) . ($r['pessoas'][$x['para']]['pix'] ? ' (Pix: ' . $r['pessoas'][$x['para']]['pix'] . ')' : ''), $r['plano'])) : '  Ninguém deve nada.')
-            . "\n\nSaldo de cada um em $T:\n" . implode("\n", array_map(fn($id) => '  ' . $nome($id) . ': ' . ($r['final'][$id] > 0 ? 'recebe ' : ($r['final'][$id] < 0 ? 'paga ' : '')) . self::dinheiro(abs($r['final'][$id]), $T), array_keys($r['pessoas'])))
+            . ($pagos ? "\n\nPagamentos feitos depois do fechamento:\n" . implode("\n", array_map(fn($a) => '  ' . $dt($a['data']) . ' ' . $nome($a['de']) . ' → ' . $nome($a['para']) . ': ' . self::dinheiro($a['valor'], $T), $pagos)) : '')
+            . "\n\n" . ($pagos ? 'Quem ainda paga quem' : 'Quem paga quem') . ":\n" . ($pl ? implode("\n", array_map(fn($x) => '  ' . $nome($x['de']) . ' → ' . $nome($x['para']) . ': ' . self::dinheiro($x['valor'], $T) . ($r['pessoas'][$x['para']]['pix'] ? ' (Pix: ' . $r['pessoas'][$x['para']]['pix'] . ')' : ''), $pl)) : '  Ninguém deve mais nada.')
+            . "\n\nSaldo de cada um no fechamento, em $T:\n" . implode("\n", array_map(fn($id) => '  ' . $nome($id) . ': ' . ($r['final'][$id] > 0 ? 'recebe ' : ($r['final'][$id] < 0 ? 'paga ' : '')) . self::dinheiro(abs($r['final'][$id]), $T), array_keys($r['pessoas'])))
             . "\n\nVer no SplitApp: $link\n";
         return [$assunto, $html, $texto];
     }
