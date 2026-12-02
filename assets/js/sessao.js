@@ -90,7 +90,15 @@ const remoto = {
   lerImagem: async id => blobParaDataUrl(await api('GET', '/arquivos/' + enc(id))),
   consolidar: (gid, corpo) => api('POST', '/grupos/' + enc(gid) + '/consolidacao', corpo),
   reabrir: gid => api('DELETE', '/grupos/' + enc(gid) + '/consolidacao'),
-  saldos: () => api('GET', '/saldos')
+  saldos: () => api('GET', '/saldos'),
+  // notificações no celular (Web Push)
+  push: {
+    chave: () => api('GET', '/notificacoes/chave'),
+    inscrever: s => api('POST', '/notificacoes/inscricao', s),
+    cancelar: endpoint => api('DELETE', '/notificacoes/inscricao', { endpoint }),
+    situacao: endpoint => api('POST', '/notificacoes/situacao', { endpoint }),
+    testar: () => api('POST', '/notificacoes/teste')
+  }
 };
 
 // ------------------------------------------------------------------ estado em memória ⇄ recursos da API
@@ -174,7 +182,7 @@ function abrirApp(db, ini, c) {
   window.REMOTO = { dados, email: ini.email, admin: ini.admin, uid: ini.uid, eu: dados.meuPerfil ? dados.meuPerfil.id : 'eu', local: !!ini.local,
     flush: m.flush, salvar: () => m.salvar(), pendente: m.pendente, recarregar: m.recarregar,
     consolidar: m.consolidar, reabrir: m.reabrir, saldosServidor: () => db.saldos(),
-    salvarImagem: im => db.salvarImagem(im), lerImagem: id => db.lerImagem(id) };
+    salvarImagem: im => db.salvarImagem(im), lerImagem: id => db.lerImagem(id), push: ini.local ? null : (db.push || null) };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') m.flush(); else if (window.SplitAppAtualizar && !m.pendente()) window.SplitAppAtualizar() });
   window.addEventListener('beforeunload', e => { if (m.pendente()) { m.flush(); e.preventDefault() } });
   $('gate').hidden = true; $('app').hidden = false; window.SplitAppIniciar(window.REMOTO)

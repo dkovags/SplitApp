@@ -101,13 +101,14 @@ function vInicio(C){
   const nomeEu=D.meuPerfil&&D.meuPerfil.nome&&D.meuPerfil.nome!=='Você'?D.meuPerfil.nome.split(' ')[0]:'';
   h+=cedula('Seu saldo'+(nomeEu?', '+nomeEu:''),moedasDe(tot).length?'Em todos os grupos':'Ninguém te deve, você não deve a ninguém',moedasDe(tot).length?'Somado por moeda, sem conversão. A conversão para reais fica no Relatório.':'',tot,
     moedasDe(tot).length?'<a href="#/relatorio">Ver em reais no relatório</a>':'');
+  if(REM.push)h+='<div class="aviso notif" id="conviteNotif" hidden></div>';
   h+='<div class="acoes"><button class="btn" data-a="novaDesp">Adicionar despesa</button></div>';
   const ab=D.pessoas.filter(p=>moedasDe(C.amigos[p.id]).length);
   if(ab.length){h+='<h2>Com quem há saldo</h2><div class="lista">'+ab.map(p=>{const o=C.amigos[p.id],ms=moedasDe(o),mais=ms.length-2;
     return'<a class="item" href="#/a/'+p.id+'">'+avatar(p.id)+'<span class="t"><b>'+esc(p.nome)+'</b></span><span class="v">'+textoSaldo(Object.fromEntries(ms.slice(0,2).map(m=>[m,o[m]])))+(mais>0?'<span class="mute small">+ '+mais+' moeda'+(mais>1?'s':'')+'</span>':'')+'</span></a>'}).join('')+'</div>'}
   const gs=D.grupos.filter(g=>!g.arquivado);
   if(gs.length)h+='<h2>Grupos</h2>'+listaGrupos(C,gs);
-  main.innerHTML=h}
+  main.innerHTML=h;conviteNotif()}
 function meuSaldoGrupo(C,gid){const l=(C.ctx[gid]&&C.ctx[gid].liq[EU])||{};return l}
 function listaGrupos(C,gs){return'<div class="lista">'+gs.map(g=>{const l=meuSaldoGrupo(C,g.id);return'<a class="item" href="#/g/'+g.id+'"><span class="av" style="background:'+cor(g.id)+';border-radius:10px" aria-hidden="true">'+esc(g.nome.charAt(0).toUpperCase())+'</span><span class="t"><b>'+esc(g.nome)+'</b><small>'+g.membros.length+' pessoas · '+g.moeda+'</small></span><span class="v">'+(moedasDe(l).length?moedasDe(l).map(m=>'<span class="'+(l[m]>0?'pos':'neg')+'" style="display:block;margin:2px 0">'+(l[m]>0?'a receber ':'a pagar ')+'<b class="n" style="display:inline">'+fmt(Math.abs(l[m]),m)+'</b></span>').join(''):'<span class="mute">quites</span>')+'</span></a>'}).join('')+'</div>'}
 function vGrupos(C){
@@ -310,12 +311,36 @@ function vAmigo(C,pid){
   const regs=D.regs.filter(r=>!r.excluido&&(r.tipo==='pag'||r.tipo==='saldo'?(r.de===pid||r.para===pid):r.tipo==='desp'?(pid in r.pag||pid in r.part):false));
   h+='<h2>Lançamentos com '+esc(p.nome)+'</h2>'+campoBusca('p:'+pid,regs,false);
   main.innerHTML=h;ligarBusca()}
+/* ------------------------------ notificações no celular ------------------------------ */
+// quadro com o estado neste aparelho (Atividade) e convite para ativar (Início); a lógica fica em notificacoes.js
+const NOTIF_TXT={
+  ativo:'Ativas neste aparelho. Você é avisado quando alguém incluir, alterar ou excluir lançamentos nos seus grupos (um resumo a cada 10 minutos).',
+  inativo:'Receba um aviso no celular quando alguém incluir, alterar ou excluir lançamentos nos seus grupos.',
+  bloqueado:'As notificações estão bloqueadas para o SplitApp neste aparelho. Libere nas configurações do celular (Apps › SplitApp › Notificações) ou do navegador e volte aqui.',
+  'ios-instalar':'No iPhone, as notificações só funcionam com o SplitApp na tela de início: no Safari, toque em Compartilhar › Adicionar à Tela de Início e abra o app por lá.',
+  'sem-suporte':'Este navegador não recebe notificações. No Android, use o app ou o Chrome; no iPhone, o app na tela de início.'};
+function htmlNotif(st){const b=(id,t,alt)=>'<button class="btn sm'+(alt?' alt':'')+'" type="button" id="'+id+'">'+t+'</button>';
+  return'<div class="notifTopo"><b>Notificações</b>'+(st==='ativo'?'<span class="pos small">ativas</span>':'')+'</div><p class="small" style="margin:4px 0 8px">'+esc(NOTIF_TXT[st]||'')+'</p>'+
+    '<div class="linha" style="gap:8px;flex-wrap:wrap">'+(st==='inativo'?b('notifAtivar','Ativar notificações'):'')+(st==='ativo'?b('notifTestar','Enviar um teste',1)+b('notifDesativar','Desativar',1):'')+'</div><p class="small" id="notifMsg" role="status" style="margin:6px 0 0"></p>'}
+async function quadroNotif(el){if(!el||!window.SplitAppNotif)return;let st;try{st=await SplitAppNotif.estado()}catch(e){st='sem-suporte'}
+  if(!document.body.contains(el))return;el.hidden=false;el.innerHTML=htmlNotif(st);const msg=t=>{const m=el.querySelector('#notifMsg');if(m)m.textContent=t};
+  const acao=(id,fn)=>{const x=el.querySelector('#'+id);if(x)x.onclick=async()=>{x.disabled=true;try{await fn()}catch(e){msg(e.message==='bloqueado'?NOTIF_TXT.bloqueado:'Não consegui: '+(e.message||'erro'))}x.disabled=false}};
+  acao('notifAtivar',async()=>{await SplitAppNotif.ativar();await quadroNotif(el);msg('Pronto. Toque em “Enviar um teste” para conferir.')});
+  acao('notifDesativar',async()=>{await SplitAppNotif.desativar();await quadroNotif(el);msg('Notificações desativadas neste aparelho.')});
+  acao('notifTestar',async()=>{const r=await SplitAppNotif.testar();msg(r.enviados?'Teste enviado. Deve chegar em alguns segundos.':'O teste não chegou ao serviço de notificações. Desative e ative de novo.')})}
+// convite na tela inicial: só para quem pode ativar e ainda não ativou; "Agora não" esconde por 30 dias
+async function conviteNotif(){const el=$('#conviteNotif');if(!el||!window.SplitAppNotif)return;
+  try{const t=+localStorage.getItem('sa_notif_dispensa')||0;if(Date.now()-t<30*864e5)return}catch(e){}
+  let st;try{st=await SplitAppNotif.estado()}catch(e){return}if(st!=='inativo'||!document.body.contains(el))return;
+  el.hidden=false;el.innerHTML='<b>Quer ser avisado no celular?</b><p class="small" style="margin:4px 0 8px">Quando alguém incluir, alterar ou excluir um lançamento nos seus grupos, chega um resumo.</p><div class="linha" style="gap:8px"><button class="btn sm" type="button" id="cnAtivar">Ativar</button><button class="btn sm alt" type="button" id="cnDepois">Agora não</button></div><p class="small" id="cnMsg" role="status" style="margin:6px 0 0"></p>';
+  $('#cnDepois').onclick=()=>{try{localStorage.setItem('sa_notif_dispensa',String(Date.now()))}catch(e){}el.hidden=true};
+  $('#cnAtivar').onclick=async()=>{const b=$('#cnAtivar');b.disabled=true;try{await SplitAppNotif.ativar();el.innerHTML='<b>Notificações ativas.</b> <span class="small">Dá para testar ou desativar na Atividade.</span>'}catch(e){$('#cnMsg').textContent=e.message==='bloqueado'?NOTIF_TXT.bloqueado:'Não consegui: '+(e.message||'erro');b.disabled=false}}}
 function vAtividade(){
-  let h='<h1>'+(pode.historico()?'Atividade':'Buscar')+'</h1><label for="busca">Buscar lançamentos</label><input type="search" id="busca" placeholder="Descrição, pessoa ou valor">';
+  let h='<h1>'+(pode.historico()?'Atividade':'Buscar')+'</h1>'+(REM.push?'<div class="aviso notif" id="quadroNotif" hidden></div>':'')+'<label for="busca">Buscar lançamentos</label><input type="search" id="busca" placeholder="Descrição, pessoa ou valor">';
   h+='<div id="resBusca"></div>';
   if(pode.historico())h+='<h2>Histórico</h2><div class="lista">'+(D.ativ.length?D.ativ.slice(0,150).map(a=>'<'+(a.ref?'button data-a="verReg" data-id="'+a.ref+'"':'div')+' class="item"><span class="t"><b style="font-weight:500">'+esc(a.txt)+'</b><small>'+(a.por?'<b class="por">'+esc(a.por)+'</b> · ':'')+new Date(a.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+'</small></span></'+(a.ref?'button':'div')+'>').join(''):'<div class="vazio">Sem atividade.</div>')+'</div>';
   if(window.SplitAppInstalado&&window.SplitAppInstalado()&&window.SplitAppEncerrar&&!REM.local)h+='<div class="encerrar"><button class="btn alt sm" id="encerrar" type="button">Encerrar sessão</button><p class="small mute">Para entrar com outra conta Google neste aparelho.</p></div>';
-  main.innerHTML=h;
+  main.innerHTML=h;quadroNotif($('#quadroNotif'));
   if($('#encerrar'))$('#encerrar').onclick=()=>{if(confirm('Encerrar a sessão neste aparelho? Para voltar, será preciso entrar de novo com a conta Google.'))window.SplitAppEncerrar()};
   if(!pode.historico())$('#busca').focus();
   $('#busca').oninput=e=>{const q=e.target.value.trim().toLowerCase();if(!q){$('#resBusca').innerHTML='';return}

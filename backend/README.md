@@ -51,6 +51,10 @@ Contra um banco de teste: `API=http://localhost:8080 DONO=... CONVIDADO=... GRUP
    o `client_id`/`client_secret` do Google e `ambiente = producao`. Permissão `600` no arquivo.
    * Se a hospedagem bloquear a porta 5432 ou não tiver `pdo_pgsql`, use `'driver' => 'neon_http'` (HTTPS na 443).
    * Teste: `https://kovags.com/api/splitapp/saude` deve responder `{"ok":true}`.
+4. **Notificações no celular** (Web Push): migração `006_notificacoes.sql`; a pasta `config/` precisa aceitar escrita do PHP,
+   que cria `config/vapid.json` (chaves VAPID, permissão `600`, fora do Git) no primeiro uso. Cron a cada 10 minutos:
+   `*/10 * * * * /usr/local/bin/php /home/USUARIO/public_html/api/splitapp/bin/notificar.php >/dev/null 2>&1`.
+   Testes: `php tests/webpush.php` (criptografia conferida com a RFC 8291) e `php tests/notificacoes.php`.
 
 ## Virada (sem perder lançamentos)
 

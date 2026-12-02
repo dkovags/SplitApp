@@ -60,6 +60,7 @@ mudou. Se a API recusar algo (regra violada ou falta de permissão), o app mostr
 | Quem tem lançamentos não sai do grupo nem é removido | só na tela | `CadastroService` |
 | Consolidação: quem pode, câmbio de todas as moedas, assinatura, histórico | só na tela | `ConsolidacaoService` (endpoint próprio) |
 | Hora de criação, alteração, comentários e histórico: sempre a do servidor (fuso de São Paulo na tela); o app acerta o próprio relógio pelo `agora` do `GET /estado` | hora do aparelho | `LancamentoService`, `ContaService::registrarAtividades`, `ConsultaService::estado`; `agoraMs`/`hoje` em `dominio.js` |
+| Notificações no celular: a cada 10 minutos (`bin/notificar.php`, cron), cada usuário com aparelho inscrito recebe, por grupo, um resumo do que as outras pessoas incluíram, alteraram ou excluíram desde o último envio | não havia | `Application/NotificacaoService`, `Infra/Push/WebPush` (aes128gcm + VAPID só com OpenSSL), `sw.js` e `assets/js/notificacoes.js` |
 | Aviso de possível duplicidade numa inclusão nova (despesa ou pagamento): mostra o lançamento anterior parecido e pede um segundo toque | não havia | `suspeitasDuplicidade` em `assets/js/dominio.js` (só no navegador; compara com o que o usuário já vê) |
 | Saldos (quem deve a quem) | só na tela | `Domain/CalculadoraSaldos` (`GET /saldos`); a tela calcula igual para responder na hora |
 
@@ -142,6 +143,9 @@ erDiagram
 | `POST /atividades` | registra no histórico |
 | `PUT /preferencias` | preferências do usuário |
 | `POST /arquivos`, `GET /arquivos/{id}` | envia e lê prints e comprovantes |
+| `GET /notificacoes/chave` | chave pública VAPID para o navegador se inscrever |
+| `POST /notificacoes/inscricao`, `DELETE /notificacoes/inscricao` | ativa ou desativa as notificações deste aparelho |
+| `POST /notificacoes/situacao`, `POST /notificacoes/teste` | confere a inscrição; manda um aviso de teste aos aparelhos do usuário |
 | `GET /saude` | verificação simples |
 
 Erros voltam como JSON `{erro, codigo}`: 401 sem sessão, 403 sem permissão, 404, 422 regra de negócio violada.
