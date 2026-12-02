@@ -280,3 +280,41 @@ const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='ob
 // mesma conta do servidor (backend/src/Domain/Assinatura.php)
 function assinaturaDe(regs){const txt=regs.filter(r=>!r.excluido).sort((a,b)=>a.id<b.id?-1:1).map(r=>{const{coments,...x}=r;return canon(x)}).join('|');
   let h=5381;for(let i=0;i<txt.length;i++)h=((h<<5)+h+txt.charCodeAt(i))>>>0;return txt.length+'-'+h.toString(36)}
+
+/* ============================== possível duplicidade ============================== */
+// Compara um lançamento novo com os que já existem (não excluídos, do mesmo grupo) e devolve os suspeitos, do mais forte
+// ao mais fraco: [{r, nivel:'forte'|'possivel', motivo}]. Só olha o que o usuário já vê (D.regs), então não expõe nada novo.
+const DUP_VAZIAS=new Set(['com','para','por','dos','das','the','and','and','uma','uns']);
+function dupPalavras(s){return normNome(s).split(' ').filter(w=>w.length>2&&!DUP_VAZIAS.has(w))}
+// fração das palavras da descrição mais curta que aparecem na outra (aceita erro de digitação: Tibilisi ~ Tbilisi)
+function descParecida(a,b){const A=dupPalavras(a),B=dupPalavras(b);if(!A.length||!B.length)return 0;
+  const na=normNome(a).match(/\d+/g),nb=normNome(b).match(/\d+/g);if(na&&nb&&na.join()!==nb.join())return 0; // "1/2" e "2/2" são partes diferentes
+  const tol=w=>w.length>=6?2:w.length>=4?1:0,[cur,lon]=A.length<=B.length?[A,B]:[B,A];
+  return cur.filter(w=>lon.some(v=>v===w||distancia(w,v)<=Math.min(tol(w),tol(v)))).length/cur.length}
+const dupNDias=d=>{const n=Math.round(d);return n+(n===1?' dia':' dias')};
+const dupDias=(a,b)=>Math.abs(Date.parse(a)-Date.parse(b))/864e5;
+const dupMesmas=(a,b)=>{const x=Object.keys(a||{}).sort(),y=Object.keys(b||{}).sort();return x.length>0&&x.join()===y.join()};
+// mesmo valor: diferença de até 1 unidade da moeda ou 0,5% (ex.: 15.616 e 15.617 HUF)
+const dupValorPerto=(a,b)=>Math.abs(a-b)<=Math.max(100,Math.round(Math.max(a,b)*0.005));
+function suspeitasDuplicidade(novo,regs){
+  const out=[];
+  for(const r of regs||[]){
+    if(!r||r.excluido||r.id===novo.id||(r.grupo||null)!==(novo.grupo||null)||!isFinite(r.valor))continue;
+    const dias=dupDias(novo.data,r.data),mesmaMoeda=r.moeda===novo.moeda,perto=mesmaMoeda&&dupValorPerto(novo.valor,r.valor);
+    let nivel=null,motivo='',outraMoeda=false;
+    if(novo.tipo==='pag'){
+      if(r.tipo==='pag'&&r.de===novo.de&&r.para===novo.para&&perto&&dias<=7){nivel='forte';motivo='Mesmo pagamento, entre as mesmas pessoas, com '+dupNDias(dias)+' de diferença.'}
+    }else if(r.tipo==='desp'){
+      const mp=dupMesmas(novo.pag,r.pag),mt=dupMesmas(novo.part,r.part),ds=descParecida(novo.desc,r.desc);
+      if(perto&&mp&&mt&&dias<=60){nivel='forte';motivo='Mesmo valor, mesmo pagador e mesmas pessoas na divisão'+(dias>=1?' ('+dupNDias(dias)+' de diferença na data)':'')+'.'}
+      else if(mesmaMoeda&&mp&&mt&&ds>=0.75&&Math.abs(novo.valor-r.valor)<=Math.max(novo.valor,r.valor)*0.05&&dias<=60){nivel='possivel';motivo='Descrição parecida, mesmo pagador e mesmas pessoas, com valor próximo ('+fmt(r.valor,r.moeda)+').'}
+      else if(!mesmaMoeda&&mp&&mt&&ds>=0.75&&dias<=45){nivel='possivel';outraMoeda=true;motivo='Descrição parecida, mesmo pagador e mesmas pessoas, lançada em outra moeda ('+fmt(r.valor,r.moeda)+').'}
+      else if(perto&&dias<=3&&(mp||ds>=0.5)){nivel='possivel';motivo='Mesmo valor '+(mp?'e mesmo pagador':'e descrição parecida')+(dias<1?' no mesmo dia':', com '+dupNDias(dias)+' de diferença')+'.'}
+    }
+    if(nivel)out.push({r,nivel,motivo,dias,outraMoeda});
+  }
+  return out.sort((a,b)=>(a.nivel===b.nivel?0:a.nivel==='forte'?-1:1)||a.dias-b.dias).slice(0,3);
+}
+// suspeita em outra moeda: com a cotação (1 unidade da moeda nova = taxa na moeda do outro), só fica se os valores
+// convertidos ficarem a até 15% um do outro; sem cotação (null), fica, por precaução
+function confereOutraMoeda(s,novo,taxa){return !s.outraMoeda||!(taxa>0)||Math.abs(novo.valor*taxa-s.r.valor)<=s.r.valor*0.15}
