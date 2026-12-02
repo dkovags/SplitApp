@@ -181,7 +181,7 @@ function suspeitasDoRelatorio(gid,linhas){const regs=D.regs.filter(r=>r.grupo===
   for(const l of linhas){const sus=suspeitasDuplicidade(l.r,regs).filter(x=>{if(!x.outraMoeda)return true;const k=l.r.moeda+'>'+x.r.moeda;if(!(k in COTAS)){falta.add(k);return false}return confereOutraMoeda(x,l.r,COTAS[k])});if(sus.length)out[l.r.id]=sus}
   return{out,falta:[...falta]}}
 function telaPagamentos(gid){const g=grupo(gid),st=RPAG[gid]||(RPAG[gid]={pessoa:'',dup:false,so:false});
-  return'<div class="rpFiltros"><label for="rpPessoa">Pagamentos de</label><select id="rpPessoa" data-g="'+gid+'"><option value="">Todo o grupo</option>'+g.membros.map(m=>'<option value="'+m+'"'+(st.pessoa===m?' selected':'')+'>'+esc(nome(m))+'</option>').join('')+'</select>'+
+  return'<div class="rpFiltros"><label for="rpPessoa">Quem pagou</label><select id="rpPessoa" data-g="'+gid+'"><option value="">Todo o grupo</option>'+g.membros.map(m=>'<option value="'+m+'"'+(st.pessoa===m?' selected':'')+'>'+esc(nome(m))+'</option>').join('')+'</select>'+
     '<label class="rpCheck"><input type="checkbox" id="rpDup"'+(st.dup?' checked':'')+'> Identificar possíveis duplicidades</label>'+
     '<label class="rpCheck"'+(st.dup?'':' hidden')+' id="rpSoL"><input type="checkbox" id="rpSo"'+(st.so?' checked':'')+'> Mostrar só os suspeitos</label>'+
     '<button class="btn alt sm" type="button" id="rpCsv">Baixar planilha (CSV)</button></div><div id="rpCorpo" data-g="'+gid+'">'+corpoPagamentos(gid)+'</div>'}
@@ -205,7 +205,7 @@ function corpoPagamentos(gid){const g=grupo(gid),st=RPAG[gid];let ls=linhasPagam
 function ligarPagamentos(){const sel=$('#rpPessoa');if(!sel)return;const gid=sel.dataset.g,st=RPAG[gid],corpo=()=>{$('#rpCorpo').innerHTML=corpoPagamentos(gid)};
   sel.onchange=()=>{st.pessoa=sel.value;corpo()};
   $('#rpDup').onchange=e=>{st.dup=e.target.checked;if(!st.dup)st.so=false;$('#rpSo').checked=st.so;$('#rpSoL').hidden=!st.dup;corpo()};
-  $('#rpSo').onchange=e=>{st.so=e.target.checked;corpo()};
+  $('#rpSo').onchange=e=>{st.so=e.target.checked;if(st.so&&!st.dup){st.dup=true;$('#rpDup').checked=true}corpo()};
   $('#rpCsv').onclick=()=>{const g=grupo(gid);let ls=linhasPagamentos(gid,st.pessoa);const dup=st.dup?suspeitasDoRelatorio(gid,ls).out:{};if(st.dup&&st.so)ls=ls.filter(l=>dup[l.r.id]);
     const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',n=c=>(c/100).toFixed(2).replace('.',',');
     const linhas=[['Data','Tipo','Descrição','Pago por','Valor pago','Valor total','Moeda','Dividido entre',...(st.dup?['Possível duplicidade com']:[])].map(q).join(';')];
@@ -221,17 +221,17 @@ function vGrupo(C,gid,aba){
   const comQuem=new Set(meus.map(x=>x.de===EU?x.para:x.de)).size;
   const rod=st.rel.length?(meus.length?meus.length+' saldo'+(meus.length>1?'s':'')+' seu'+(meus.length>1?'s':'')+' com '+comQuem+' pessoa'+(comQuem>1?'s':''):'Nenhum saldo seu')+(outros?' e '+outros+' entre as outras pessoas':'')+'. <a href="#/g/'+gid+'/saldos">Ver quem deve a quem</a>':'';
   let h='<a class="voltar" href="#/grupos">← Grupos</a>'+cedula((g.tipo||'Grupo')+' em '+g.moeda,g.nome,g.membros.map(nome).map(esc).join(', '),l,rod);
-  h+='<div class="acoes linha"><button class="btn sofab" data-a="novaDesp" data-g="'+gid+'">Adicionar despesa</button>'+(pode.configGrupo(g)&&(ADMIN||!consolidacaoValida(g))?'<button class="btn alt" data-a="consolidar" data-g="'+gid+'">'+(g.consolidacao&&consolidacaoValida(g)?'Ver consolidação':'<span class="lg">Consolidar lançamentos</span><span class="ct">Consolidar</span>')+'</button>':'')+'<button class="btn alt" data-a="acertar" data-g="'+gid+'"><span class="lg">Registrar pagamento</span><span class="ct">Pagamento</span></button>'+
+  h+='<div class="acoes linha"><button class="btn sofab" data-a="novaDesp" data-g="'+gid+'">Adicionar despesa</button>'+(pode.configGrupo(g)&&(ADMIN||!consolidacaoValida(g))?'<button class="btn alt" data-a="consolidar" data-g="'+gid+'">'+(g.consolidacao&&consolidacaoValida(g)?'Ver consolidação':'<span class="lg">Consolidar lançamentos</span><span class="ct">Consolidar</span>')+'</button>':'')+'<button class="btn alt" data-a="acertar" data-g="'+gid+'"><span class="lg">Registrar acerto</span><span class="ct">Acerto</span></button>'+
     (ADMIN&&g.consolidacao?'<button class="btn del" data-a="reabrir" data-g="'+gid+'">Reabrir saldo calculado</button>':'')+'</div>';
   if(g.consolidacao){const ok=consolidacaoValida(g),c=g.consolidacao,qd=new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
     h+='<p class="small" style="margin:-4px 0 10px"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Lançamentos consolidados':'Consolidação desatualizada')+'</b> · câmbio congelado em '+qd+' ('+c.moeda+')'+(ok?'':'; houve lançamentos ou alterações depois. Os relatórios voltam a ser provisórios até consolidar de novo.')+'</p>'}
   else h+='<p class="small mute" style="margin:-4px 0 10px">Lançamentos não consolidados: os relatórios deste grupo são provisórios.</p>';
-  h+='<div class="seg" role="tablist">'+[['despesas','Lançamentos'],['saldos','Saldos'],['pagamentos','Pagamentos'],['resumo','Resumo'],...(pode.configGrupo(g)?[['config','Configurar']]:[])].map(([k,t])=>'<button aria-pressed="'+(aba===k)+'" data-a="aba" data-g="'+gid+'" data-aba="'+k+'">'+t+'</button>').join('')+'</div>';
+  h+='<div class="seg" role="tablist">'+[['despesas','Lançamentos'],['saldos','Saldos'],['pagamentos','Quem pagou'],['resumo','Resumo'],...(pode.configGrupo(g)?[['config','Configurar']]:[])].map(([k,t])=>'<button aria-pressed="'+(aba===k)+'" data-a="aba" data-g="'+gid+'" data-aba="'+k+'">'+t+'</button>').join('')+'</div>';
   const regs=D.regs.filter(r=>r.grupo===gid);
   if(aba==='despesas')h+=campoBusca('g:'+gid,regs,true);
   else if(aba==='saldos'){
     h+='<h2>Saldo de cada pessoa</h2><div class="lista">'+g.membros.map(p=>{const o=st.liq[p]||{};const ms=moedasDe(o);return'<div class="item">'+avatar(p)+'<span class="t"><b>'+esc(nome(p))+'</b></span><span class="v">'+(ms.length?ms.map(m=>'<span class="'+(o[m]>0?'pos':'neg')+'">'+(o[m]>0?'recebe ':'deve ')+'<b class="n">'+fmt(Math.abs(o[m]),m)+'</b></span>').join('<br>'):'<span class="mute">quite</span>')+'</span></div>'}).join('')+'</div>';
-    h+='<h2>Quem paga quem</h2>'+(st.rel.length?'<div class="lista">'+st.rel.map(x=>'<div class="item"><span class="t"><b>'+esc(nome(x.de))+' → '+esc(nome(x.para))+'</b><small>'+(g.simplificar!==false?'dívidas simplificadas':'dívidas entre pares')+'</small></span><span class="v"><b class="n">'+fmt(x.valor,x.moeda)+'</b><button class="btn sm alt" style="margin-top:4px" data-a="acertar" data-g="'+gid+'" data-de="'+x.de+'" data-para="'+x.para+'" data-v="'+x.valor+'" data-m="'+x.moeda+'">Registrar pagamento</button></span></div>').join('')+'</div>':'<div class="card mute">Ninguém deve nada.</div>')}
+    h+='<h2>Quem paga quem</h2>'+(st.rel.length?'<div class="lista">'+st.rel.map(x=>'<div class="item"><span class="t"><b>'+esc(nome(x.de))+' → '+esc(nome(x.para))+'</b><small>'+(g.simplificar!==false?'dívidas simplificadas':'dívidas entre pares')+'</small></span><span class="v"><b class="n">'+fmt(x.valor,x.moeda)+'</b><button class="btn sm alt" style="margin-top:4px" data-a="acertar" data-g="'+gid+'" data-de="'+x.de+'" data-para="'+x.para+'" data-v="'+x.valor+'" data-m="'+x.moeda+'">Registrar acerto</button></span></div>').join('')+'</div>':'<div class="card mute">Ninguém deve nada.</div>')}
   else if(aba==='pagamentos')h+=telaPagamentos(gid);
   else if(aba==='resumo')h+=resumoGrupo(regs.filter(r=>!r.excluido&&r.tipo==='desp'));
   else if(pode.configGrupo(g))h+=configGrupo(g);
@@ -655,11 +655,11 @@ function formAcerto(opt){
     if(rel){de=rel.de;para=rel.para;v=rel.valor;m=rel.moeda}else{de=EU;para=opt.p||pessoasCtx().find(x=>x!==EU);m=moedaPadrao(gid)}}
   if(!gid&&opt.p){const cands=Object.entries(C.ctx).filter(([cid,s])=>s.rel.some(x=>(x.de===de&&x.para===para)));if(cands.length&&cands[0][0]!=='_')gid=cands[0][0]}
   const ops=ids=>ids.map(id=>'<option value="'+id+'">'+esc(nome(id))+'</option>').join('');
-  abrir('Registrar pagamento','<label for="aGrupo">Grupo</label><select id="aGrupo"><option value="">Sem grupo</option>'+D.grupos.filter(g=>!g.arquivado||g.id===gid).map(g=>'<option value="'+g.id+'"'+(g.id===gid?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select>'+
+  abrir('Registrar acerto','<label for="aGrupo">Grupo</label><select id="aGrupo"><option value="">Sem grupo</option>'+D.grupos.filter(g=>!g.arquivado||g.id===gid).map(g=>'<option value="'+g.id+'"'+(g.id===gid?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select>'+
     '<div class="l2"><div><label for="aDe">Quem pagou</label><select id="aDe"></select></div><div><label for="aPara">Para quem</label><select id="aPara"></select></div></div>'+
     '<div class="l3"><div><label for="aValor">Valor</label><input id="aValor" class="valor" inputmode="decimal" autocomplete="off" value="'+(v?paraCampo(v):'')+'"></div><div><label for="aMoeda">Moeda</label><select id="aMoeda">'+opcoesMoeda(null,moedasUsadas())+'</select></div></div>'+
     '<div id="aPix"></div>'+'<label for="aData">Data</label><input type="date" id="aData" value="'+hoje()+'"><label for="aNota">Observação</label><input id="aNota" placeholder="Ex.: Pix"><div id="aDup" class="aviso dup" hidden role="alert"></div><p class="erro" id="aErro" role="alert"></p>',
-    '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="aOk">Registrar pagamento</button>');
+    '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="aOk">Registrar acerto</button>');
   const sDe=$('#aDe'),sPara=$('#aPara'),moeda=$('#aMoeda');
   const enche=()=>{const ids=pessoasCtx();sDe.innerHTML=ops(ids);sPara.innerHTML=ops(ids);if(ids.includes(de))sDe.value=de;if(ids.includes(para))sPara.value=para;else sPara.value=ids.find(x=>x!==sDe.value)||ids[0]};
   const pixPara=()=>{$('#aPix').innerHTML=pixHTML(pessoa(sPara.value))};
@@ -670,7 +670,7 @@ function formAcerto(opt){
   $('#aGrupo').onchange=e=>{gid=e.target.value||null;de=sDe.value;para=sPara.value;enche();pixPara();W.atual()};
   moeda.onchange=W.atual;$('#aValor').oninput=W.atual;
   let dupVisto=null;
-  const dupZera=()=>{if(!dupVisto)return;dupVisto=null;$('#aDup').hidden=true;$('#aOk').textContent='Registrar pagamento'};
+  const dupZera=()=>{if(!dupVisto)return;dupVisto=null;$('#aDup').hidden=true;$('#aOk').textContent='Registrar acerto'};
   ['#aValor','#aData','#aNota'].forEach(q=>$(q).addEventListener('input',dupZera));[sDe,sPara,moeda,$('#aGrupo')].forEach(el=>el.addEventListener('change',dupZera));
   $('#aOk').onclick=()=>{const err=$('#aErro');const val=lerCentavos($('#aValor').value);
     if(sDe.value===sPara.value){err.textContent='Escolha duas pessoas diferentes.';return}if(!isFinite(val)||val<=0){err.textContent='Informe o valor.';return}
