@@ -233,12 +233,20 @@ async function pdfDetalhamento(gid){const g=grupo(gid),st=RPAG[gid];
   doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(txt('Detalhamento · '+g.nome),M,y);y+=18;
   doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);
   const filtro='Quem pagou: '+(st.pessoa?nm(st.pessoa):'todo o grupo')+(st.dup?' · possíveis duplicidades identificadas':'')+(st.so?' · só os suspeitos':'');
-  doc.text(txt(filtro),M,y);y+=13;
-  doc.text(txt('Emitido em '+new Date(agoraMs()).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+(D.meuPerfil&&D.meuPerfil.nome?' por '+D.meuPerfil.nome:'')+' · '+ls.length+' lançamento'+(ls.length===1?'':'s')),M,y);y+=20;
-  doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(txt((st.pessoa?'Total pago por '+nm(st.pessoa):'Total pago pelo grupo')+': '+moedas(tot)),M,y,{maxWidth:W-2*M});y+=16;
-  if(!st.pessoa){doc.setFont('helvetica','normal');doc.setFontSize(10);for(const m of g.membros.filter(m=>porP[m])){doc.text(txt(nm(m)),M+10,y);doc.text(txt(moedas(porP[m])),W-M,y,{align:'right'});y+=13}}
+  const emissao='Emitido em '+new Date(agoraMs()).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+(D.meuPerfil&&D.meuPerfil.nome?' por '+D.meuPerfil.nome:'')+' · '+ls.length+' lançamento'+(ls.length===1?'':'s');
+  for(const l of [...doc.splitTextToSize(txt(filtro),W-2*M),...doc.splitTextToSize(txt(emissao),W-2*M)]){doc.text(l,M,y);y+=13}
+  doc.setTextColor(0);y+=4;
+  // totais numa tabela: uma coluna por moeda; a primeira linha é o total, as outras, cada pessoa (com o grupo todo)
+  const ms=Object.keys(tot).sort(),val=(o,m)=>o&&o[m]?txt(fmt(o[m],m)):'';
+  const linhasTot=[[st.pessoa?'Total pago por '+nm(st.pessoa):'Total pago pelo grupo',...ms.map(m=>val(tot,m))]];
+  if(!st.pessoa)for(const m of g.membros.filter(m=>porP[m]))linhasTot.push([nm(m),...ms.map(x=>val(porP[m],x))]);
+  if(ms.length)doc.autoTable({startY:y,margin:{left:M,right:M},head:[['',...ms]],body:linhasTot,theme:'plain',
+    styles:{font:'helvetica',fontSize:ms.length>5?8:9,cellPadding:3,halign:'right',overflow:'linebreak'},headStyles:{fontStyle:'bold',textColor:[16,72,70],lineWidth:{bottom:.6},lineColor:[16,72,70]},
+    columnStyles:{0:{halign:'left',cellWidth:ms.length>5?96:120}},
+    didParseCell:h=>{if(h.section==='body'&&h.row.index===0){h.cell.styles.fontStyle='bold';h.cell.styles.fillColor=[238,244,242]}}});
+  y=ms.length?doc.lastAutoTable.finalY+12:y;
   const nSus=ls.filter(l=>dup[l.r.id]).length;
-  if(st.dup){y+=4;doc.setFontSize(10);doc.setTextColor(nSus?150:30,nSus?80:110,nSus?0:60);doc.text(nSus?nSus+' lançamento'+(nSus>1?'s':'')+' com possível duplicidade (destacados).':'Nenhuma possível duplicidade.',M,y);doc.setTextColor(0);y+=10}
+  if(st.dup){doc.setFontSize(10);doc.setTextColor(nSus?150:30,nSus?80:110,nSus?0:60);doc.text(nSus?nSus+' lançamento'+(nSus>1?'s':'')+' com possível duplicidade (destacados).':'Nenhuma possível duplicidade.',M,y);doc.setTextColor(0);y+=8}
   const corpo=ls.map(l=>{const r=l.r,s=dup[r.id];
     let d=r.tipo==='pag'?'Acerto: '+nm(r.de)+' pagou a '+nm(r.para):l.desc;
     if(s)d+='\nPossível duplicidade com '+s.map(x=>'"'+(x.r.tipo==='pag'?'acerto de '+nm(x.r.de):x.r.desc)+'" ('+dataBR(x.r.data)+', '+txt(fmt(x.r.valor,x.r.moeda))+')').join('; ');
