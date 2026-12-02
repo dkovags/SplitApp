@@ -183,12 +183,12 @@ function juntarSplitwise(listas){
 
 /* ============================== comprovantes (foto ou PDF) ============================== */
 // Do texto de um recibo (OCR ou PDF): total, moeda, data, estabelecimento e categoria. Vários idiomas.
-const COMP_MOEDA=[[/R\$/g,'BRL'],[/US\$|USD/g,'USD'],[/€|\bEUR\b|\beuros?\b/gi,'EUR'],[/£|\bGBP\b/g,'GBP'],[/\bHUF\b|\bFt\b|\bforint/gi,'HUF'],
-  [/₾|\bGEL\b|\blari\b/gi,'GEL'],[/₼|\bAZN\b|\bmanat\b/gi,'AZN'],[/\bMAD\b|\bDHS?\b|\bdirhams?\b/gi,'MAD'],[/₺|\bTRY\b|\bTL\b/g,'TRY'],[/\bCHF\b/g,'CHF'],[/¥|\bJPY\b/g,'JPY'],
-  [/\bCZK\b|\bKč\b/g,'CZK'],[/\bPLN\b|\bzł\b/gi,'PLN'],[/\bARS\b/g,'ARS'],[/\bCLP\b/g,'CLP'],[/\bUYU\b/g,'UYU'],[/(?<![A-Z$])\$(?![A-Z])/g,'USD']];
-const COMP_TOTAL=/(valor\s+total|total\s+a\s+pagar|total\s+geral|valor\s+a\s+pagar|grand\s+total|amount\s+due|total\s+due|total\s+amount|to\s+pay|net\s+[àa]\s+payer|montant\s+(?:total|ttc)|total\s+ttc|importe\s+total|zu\s+zahlen|gesamtbetrag|summe|összesen|fizetendő|végösszeg|cəmi|yekun|ödəniləcək|სულ|итого|toplam|totale|\btotal\b)/i;
+const COMP_MOEDA=[[/R\$/g,'BRL'],[/US\$|USD/g,'USD'],[/€|(?<![A-Za-z])EUR(?![A-Za-z])|\beuros?\b/gi,'EUR'],[/£|(?<![A-Za-z])GBP(?![A-Za-z])/g,'GBP'],[/(?<![A-Za-z])HUF(?![A-Za-z])|\bFt\b|\bforint/gi,'HUF'],
+  [/₾|(?<![A-Za-z])GEL(?![A-Za-z])|\blari\b/gi,'GEL'],[/₼|(?<![A-Za-z])AZN(?![A-Za-z])|\bmanat\b/gi,'AZN'],[/(?<![A-Za-z])MAD(?![A-Za-z])|\bDHS?\b|\bdirhams?\b/gi,'MAD'],[/₺|(?<![A-Za-z])TRY(?![A-Za-z])|\bTL\b/g,'TRY'],[/(?<![A-Za-z])CHF(?![A-Za-z])/g,'CHF'],[/¥|(?<![A-Za-z])JPY(?![A-Za-z])/g,'JPY'],
+  [/(?<![A-Za-z])CZK(?![A-Za-z])|\bKč\b/g,'CZK'],[/(?<![A-Za-z])PLN(?![A-Za-z])|\bzł\b/gi,'PLN'],[/(?<![A-Za-z])ARS(?![A-Za-z])/g,'ARS'],[/(?<![A-Za-z])CLP(?![A-Za-z])/g,'CLP'],[/(?<![A-Za-z])UYU(?![A-Za-z])/g,'UYU'],[/(?<![A-Z$])\$(?![A-Z])/g,'USD']];
+const COMP_TOTAL=/(valor\s+total|total\s+a\s+pagar|total\s+geral|valor\s+a\s+pagar|grand\s+total|amount\s+due|total\s+due|total\s+amount|to\s+pay|net\s+[àa]\s+payer|montant\s+(?:total|ttc)|total\s+ttc|importe\s+total|zu\s+zahlen|gesamtbetrag|summe|összesen|fizetendő|végösszeg|cəmi|cemi|c[eə]mi|yekun|ödəniləcək|სულ|итого|toplam|totale|\btotal\b)/i;
 const COMP_NAO_TOTAL=/(sub\s*-?\s*total|subtotal|troco|change|cambio|desconto|discount|tax(?!i)|iva|vat|áfa|ədv|tva|tip\b|gorjeta|service\s+charge|qtd|quantidade|itens?\b|items?\b)/i;
-const COMP_CAT=[['alimentacao',/restaurant|restaurante|vendéglő|vendeglo|csárda|büfé|étkezde|restoran|ресторан|ristorante|bistro|brasserie|caf[eé]|coffee|bar\b|pub\b|pizz|burger|lanchonete|padaria|bakery|étterem|kávé|kafe|resto|food|mcdonald|kfc|starbucks|wolt|ifood/i],
+const COMP_CAT=[['alimentacao',/restaurant|restaurante|vendéglő|vendeglo|csárda|büfé|étkezde|restoran|ресторан|ristorante|bistro|brasserie|caf[eé]|coffee|bar\b|pub\b|pizz|burger|lanchonete|padaria|bakery|étterem|etterem|kávé|kafe|resto|food|mcdonald|kfc|starbucks|wolt|ifood/i],
   ['mercado',/supermerc|supermarket|market|mercado|spar\b|tesco|lidl|aldi|carrefour|auchan|penny|bravo|nikora|bazar|grocery|minimarket|pão de açúcar|marjane/i],
   ['transporte',/taxi|táxi|uber|bolt|yandex|metro|subway|train|trem|bus\b|ônibus|airline|airways|aeroporto|airport|flight|voo|ryanair|wizz|turkish|azal|gasolina|fuel|posto|parking|estacionamento|careem/i],
   ['hospedagem',/hotel|hostel|booking\.com|airbnb|pousada|inn\b|guest\s*house|apartment|riad|szálloda|check-?in|hóspede|diárias|acomodação/i],
@@ -199,7 +199,7 @@ const COMP_MESES={jan:1,janeiro:1,january:1,enero:1,janvier:1,'január':1,fev:2,
   abr:4,abril:4,apr:4,april:4,avril:4,'április':4,mai:5,maio:5,may:5,mayo:5,'május':5,jun:6,junho:6,june:6,junio:6,juin:6,'június':6,jul:7,julho:7,july:7,julio:7,juillet:7,'július':7,
   ago:8,agosto:8,aug:8,august:8,'août':8,augusztus:8,set:9,setembro:9,sep:9,sept:9,september:9,septiembre:9,septembre:9,szeptember:9,out:10,outubro:10,oct:10,october:10,octubre:10,octobre:10,okt:10,'október':10,
   nov:11,novembro:11,november:11,noviembre:11,novembre:11,dez:12,dezembro:12,dec:12,december:12,diciembre:12,'décembre':12};
-const COMP_MARCA='R\\$|US\\$|U\\$|€|£|₾|₼|₺|¥|\\$|\\b(?:BRL|USD|EUR|GBP|HUF|GEL|AZN|MAD|TRY|CHF|JPY|CZK|PLN|ARS|CLP|UYU|Ft|DHS?|TL|Kč|zł)\\b';
+const COMP_MARCA='R\\$|US\\$|U\\$|€|£|₾|₼|₺|¥|\\$|(?<![A-Za-z])(?:BRL|USD|EUR|GBP|HUF|GEL|AZN|MAD|TRY|CHF|JPY|CZK|PLN|ARS|CLP|UYU|Ft|DHS?|TL|Kč|zł)(?![A-Za-z])';  // aceita a moeda colada no número: MAD50,00
 function analisarComprovante(texto){
   const t=String(texto||'').replace(/\r/g,'').replace(/[“”„]/g,'"');const linhas=t.split('\n').map(x=>x.trim()).filter(Boolean);
   const NUM=/(\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+[.,]\d{1,2}(?!\d)|\d+(?![\d.,]))/g;
@@ -243,13 +243,20 @@ function analisarComprovante(texto){
   // data: numérica ou por extenso ("28 de outubro de 2026", "October 28, 2026", "2026. november 12."); hospedagem usa a entrada (check-in)
   const anoTexto=(t.match(/\b20[2-4]\d\b/)||[])[0];const ano=y=>!y?(anoTexto?+anoTexto:new Date().getFullYear()):(y<100?2000+y:y);
   const MES='('+Object.keys(COMP_MESES).sort((a,b)=>b.length-a.length).join('|')+')\\.?(?![a-zà-ÿ])';
-  const cands=[];const add=(pos,y,mo,d,fim,anoDado)=>{if(y>=2000&&y<=2099&&mo>=1&&mo<=12&&d>=1&&d<=31&&d<=new Date(Date.UTC(y,mo,0)).getUTCDate())cands.push({pos,fim:fim||pos,y,mo,dia:d,anoDado:!!anoDado,d:y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')})};
+  const hojeIso=hoje();
+  const cands=[];const add=(pos,y,mo,d,fim,anoDado)=>{
+    // sem ano escrito: se a data cairia no futuro, é do ano anterior (recibo de dezembro lido em janeiro)
+    if(!anoDado&&y>=2000&&y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')>hojeIso)y--;
+    if(y>=2000&&y<=2099&&mo>=1&&mo<=12&&d>=1&&d<=31&&d<=new Date(Date.UTC(y,mo,0)).getUTCDate())cands.push({pos,fim:fim||pos,y,mo,dia:d,anoDado:!!anoDado,d:y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')})};
   for(const m of t.matchAll(/(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})|(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/g)){
     if(m[1])add(m.index,+m[1],+m[2],+m[3],m.index+m[0].length,1);else{let d=+m[4],mo=+m[5];if(mo>12&&d<=12){const x=d;d=mo;mo=x}add(m.index,ano(+m[6]),mo,d,m.index+m[0].length,1)}}
   const tl=t.toLowerCase();
   for(const m of tl.matchAll(new RegExp('(?<![\\d.,])(\\d{1,2})(?:º|\\.)?\\s*(?:de\\s+)?'+MES+'(?:\\s*(?:de\\s+|,\\s*)?(\\d{4}))?','g')))add(m.index,ano(m[3]&&+m[3]),COMP_MESES[m[2]],+m[1],m.index+m[0].length,m[3]);
   for(const m of tl.matchAll(new RegExp(MES+'\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})','g')))add(m.index,+m[3],COMP_MESES[m[1]],+m[2],m.index+m[0].length,1);
   for(const m of tl.matchAll(new RegExp('(\\d{4})\\.?\\s*'+MES+'\\s*(\\d{1,2})','g')))add(m.index,+m[1],COMP_MESES[m[2]],+m[3],m.index+m[0].length,1);
+  if(!cands.length){
+    for(const m of tl.matchAll(new RegExp(MES+'\\s+(\\d{1,2})(?![\\d:.,]\\d|\\d)','g')))add(m.index,ano(),COMP_MESES[m[1]],+m[2],m.index+m[0].length,0);
+    for(const m of tl.matchAll(new RegExp('(?:^|\\n)\\s*'+MES+'[^\\n]*\\n\\s*(\\d{1,2})(?![\\d:.,]\\d|\\d)','g')))add(m.index,ano(),COMP_MESES[m[1]],+m[2],m.index+m[0].length,0)}
   cands.sort((a,b)=>a.pos-b.pos);let data=cands.length?cands[0].d:null;
   // dia da semana impresso ao lado ("28 outubro, Quarta-feira") confere a data; se o OCR trocou o dia, ele é corrigido
   const SEM=[[/domingo|sunday|vasárnap/,0],[/segunda|monday|lunes|hétfő/,1],[/ter[çc]a|tuesday|martes|kedd/,2],[/quarta|wednesday|mi[ée]rcoles|szerda/,3],[/quinta|thursday|jueves|csütörtök/,4],[/sexta|friday|viernes|péntek/,5],[/s[áa]bado|saturday|szombat/,6]];
@@ -273,11 +280,33 @@ function analisarComprovante(texto){
   if(cat==='hospedagem'){const h=t.match(/\b(Hotel|Hostel|Pousada|Riad|Aparthotel|Apartments?|Guest\s?house|Pension|Inn|Resort)\s+"([^"\n]{2,40})"/i)||t.match(/\b(Hotel|Hostel|Pousada|Riad|Aparthotel|Guest ?house|Pension|Resort) +((?:[A-ZÀ-Þ][\wÀ-ÿ'&-]* ?){1,4})/);
     if(h)desc=(h[1][0].toUpperCase()+h[1].slice(1).toLowerCase()+' '+h[2].trim().replace(/\s+[A-ZÀ-Þ]{4,}$/,'')).trim()}
   const CAB=/confirma|booking|reserva|c[óo]digo|\bpin\b|n[úu]mero|cnpj|cpf|nif|nipc|adószám|vöen|vat\s*(no|nr|id)|tax\s*id|nota\s*fiscal|cupom|receipt|recibo|invoice|fatura|factura|nyugta|számla|qəbz|documento|extrato|www\.|http|tel[:.]|fone|phone|rua\b|av\.|street|utca|address|endereço|^\W*$/i;
-  if(!desc)for(const l of linhas.slice(0,8)){const letras=(l.match(/[A-Za-zÀ-ÿႠ-ჿЀ-ӿ]/g)||[]).length;if(letras>=3&&letras/l.length>.5&&!CAB.test(l)){desc=l.replace(/\s{2,}/g,' ').slice(0,48);break}}
+  // linha limpa: sem hora, sem mês ou dia soltos no começo, sem letras isoladas (lixo do OCR) nem marcadores
+  const MES_INI=new RegExp('^'+MES,'i');
+  const limpa=l=>{let x=l.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g,' ').replace(/[•·|*_~]+/g,' ').trim();
+    for(let k=0;k<3;k++)x=x.replace(MES_INI,'').replace(/^\s*(?:\d{1,2}\b|[^\sA-Za-zÀ-ÿ\d]+|[A-Za-zÀ-ÿ]\b)\s*/,'').trim();
+    return x.replace(/\s+[^\sA-Za-zÀ-ÿ\d]+$/,'').replace(/\s{2,}/g,' ').trim()};
+  const APP=t.match(/\b(uber|bolt|yandex|careem|cabify|lyft|indrive|99pop|99\s?t[aá]xi)/i);
+  if(!desc&&APP){const nomeApp=APP[1][0].toUpperCase()+APP[1].slice(1).toLowerCase();
+    const RUIDO_APP=/reagendar|rebook|reschedul|recibo|receipt|ajuda|help|thanks|obrigad|viagem com|trip with|ride with|riding|dist[aâ]ncia|distance|\bkm\b|\bmin\b|total|tarifa|fare|pagamento|payment|cart[aã]o|card|motorista|driver|avalia|rate\b/i;
+    const MES_EM=new RegExp('(?<![a-zà-ÿ])'+MES,'i');
+    const destino=(linhas.map(l=>[l,limpa(l)]).find(([l,x])=>{const letras=(x.match(/[A-Za-zÀ-ÿ]/g)||[]).length;
+      return letras>=4&&!/\d{4}/.test(l)&&!(MES_EM.test(l)&&/\d/.test(l))&&letras/x.length>.6&&!CAB.test(x)&&!RUIDO_APP.test(x)&&!new RegExp('^(?:'+APP[1]+')\\w*\\W*$','i').test(x)&&!dinheiro.some(d=>linhas[d.i].includes(x))})||[])[1];
+    desc=(nomeApp+(destino?' '+destino:'')).slice(0,48)}
+  if(!desc)for(const l of linhas.slice(0,8)){const x=limpa(l),letras=(x.match(/[A-Za-zÀ-ÿႠ-ჿЀ-ӿ]/g)||[]).length;if(letras>=3&&letras/x.length>.5&&!CAB.test(x)){desc=x.slice(0,48);break}}
   if(desc&&desc===desc.toUpperCase())desc=desc.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
   return{valor:valor!=null?Math.round(valor*100):null,moeda,data,desc,cat}}
 
-if(typeof module!=='undefined')module.exports={analisarComprovante,lerNumero,proporcional,calcularPartes,estadoContexto,analisarPrint,efetivo,lerSplitwise,juntarSplitwise,normNome};
+// junta as análises de leituras diferentes da mesma imagem (original e binarizada): valor, moeda, data e categoria
+// por maioria (empate: a primeira leitura); a descrição fica com as palavras que se repetem, o que tira o lixo do OCR
+function juntarAnalises(ls){ls=(ls||[]).filter(Boolean);if(ls.length<2)return ls[0]||{valor:null,moeda:null,data:null,desc:'',cat:null};
+  const voto=k=>{const c=new Map();for(const a of ls)if(a[k]!=null&&a[k]!=='')c.set(a[k],(c.get(a[k])||0)+1);let m=null,n=0;for(const[v,q]of c)if(q>n){m=v;n=q}return m};
+  const descs=ls.map(a=>a.desc||'').filter(Boolean);let desc=descs[0]||'';
+  if(descs.length>1){const conta=w=>descs.filter(d=>normNome(d).split(' ').includes(normNome(w))).length;
+    const base=descs.slice().sort((a,b)=>b.split(' ').length-a.split(' ').length)[0];const comuns=base.split(' ').filter(w=>normNome(w)&&conta(w)>=2);
+    if(comuns.length)desc=comuns.join(' ')}
+  return{valor:voto('valor'),moeda:voto('moeda'),data:voto('data'),desc,cat:voto('cat')}}
+
+if(typeof module!=='undefined')module.exports={analisarComprovante,juntarAnalises,lerNumero,proporcional,calcularPartes,estadoContexto,analisarPrint,efetivo,lerSplitwise,juntarSplitwise,normNome};
 
 /* ============================== assinatura dos lançamentos ============================== */
 // se algo for lançado, alterado ou excluído depois da consolidação, ela muda
