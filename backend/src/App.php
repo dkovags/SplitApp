@@ -118,13 +118,13 @@ final class App
             (string)$config->exigir('app.dono_email'), $url);
     }
 
-    /** relatório de fechamento por e-mail (mail() da hospedagem); 'email.ativo' => false desliga */
-    private static function fechamento(Config $config, PessoaRepository $pessoas): ?FechamentoService
+    /** fechamento: registro gravado na consolidação e e-mail (mail() da hospedagem; 'email.ativo' => false desliga só o e-mail) */
+    private static function fechamento(Config $config, PessoaRepository $pessoas): FechamentoService
     {
-        if ($config->get('email.ativo', !$config->dev()) === false) return null;
         $url = rtrim((string)$config->get('app.url_frontend', 'https://splitapp.kovags.com/'), '/') . '/';
-        return new FechamentoService(new CorreioPhp((string)$config->get('email.remetente', 'nao-responda@kovags.com'),
-            (string)$config->get('email.nome', 'SplitApp')), $pessoas, (string)$config->exigir('app.dono_email'), $url);
+        $correio = $config->get('email.ativo', !$config->dev()) === false ? null
+            : new CorreioPhp((string)$config->get('email.remetente', 'nao-responda@kovags.com'), (string)$config->get('email.nome', 'SplitApp'));
+        return new FechamentoService($correio, $pessoas, (string)$config->exigir('app.dono_email'), $url);
     }
 
     public static function conectar(Config $config): Database

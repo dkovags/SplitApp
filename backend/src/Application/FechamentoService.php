@@ -15,7 +15,7 @@ use SplitApp\Repository\PessoaRepository;
 final class FechamentoService
 {
     public function __construct(
-        private readonly Correio $correio,
+        private readonly ?Correio $correio,
         private readonly PessoaRepository $pessoas,
         private readonly string $donoEmail,
         private readonly string $urlApp,
@@ -23,8 +23,9 @@ final class FechamentoService
     }
 
     /** Envia a todos os participantes com e-mail. @return array{enviados:int,sem_email:list<string>,falhas:list<string>} */
-    public function enviar(array $g, array $regs, array $cons, ?string $responderPara): array
+    public function enviar(array $g, array $regs, array $cons, ?string $responderPara): ?array
     {
+        if (!$this->correio) return null;
         $rel = $this->montar($g, $regs, $cons);
         $out = ['enviados' => 0, 'sem_email' => [], 'falhas' => []];
         foreach ($rel['pessoas'] as $id => $p) {
@@ -41,6 +42,15 @@ final class FechamentoService
     {
         $T = (string)$cons['moeda'];
         $cambio = is_object($cons['cambio']) ? get_object_vars($cons['cambio']) : (array)$cons['cambio'];
+        $base = ['grupo' => $g['nome'], 'gid' => $g['id'], 'moeda' => $T, 'em' => (int)$cons['em'], 'por' => $cons['por']['nome'] ?? ($cons['por']['email'] ?? ''),
+            'lancamentos' => (int)($cons['lancamentos'] ?? 0), 'cambio' => $cambio];
+        // fechamento já registrado na consolidação: usa os valores congelados, mesmo que o grupo tenha mudado depois
+        if (!empty($cons['fechamento'])) {
+            $f = json_decode(json_encode($cons['fechamento']), true);
+            foreach ($f['pessoas'] as $id => &$p) $p['email'] = ($this->pessoas->porId((string)$id)['email'] ?? '');
+            unset($p);
+            return $base + ['pessoas' => $f['pessoas'], 'liq' => $f['liq'] ?? [], 'final' => $f['final'], 'plano' => $f['plano']];
+        }
         $vet = fn(string $m) => $m === $T ? 1.0 : (float)((is_object($cambio[$m] ?? null) ? $cambio[$m]->vet : ($cambio[$m]['vet'] ?? 0)) ?: 0);
         $liq = CalculadoraSaldos::calcular($regs, ($g['simplificar'] ?? true) !== false)['liq'];
         $pessoas = [];
@@ -53,8 +63,17 @@ final class FechamentoService
             $final[$id] = 0;
             foreach ($liq[$id] ?? [] as $m => $v) if ($v) $final[$id] += (int)round($v * $vet((string)$m));
         }
-        return ['grupo' => $g['nome'], 'gid' => $g['id'], 'moeda' => $T, 'em' => (int)$cons['em'], 'por' => $cons['por']['nome'] ?? ($cons['por']['email'] ?? ''),
-            'lancamentos' => (int)($cons['lancamentos'] ?? 0), 'cambio' => $cambio, 'pessoas' => $pessoas, 'liq' => $liq, 'final' => $final, 'plano' => self::plano($final)];
+        $liq = array_map(fn($ms) => array_filter($ms), array_intersect_key($liq, $pessoas));
+        return $base + ['pessoas' => $pessoas, 'liq' => $liq, 'final' => $final, 'plano' => self::plano($final)];
+    }
+
+    /** o que fica gravado na consolidação: nomes e Pix da época, saldos por moeda, saldo convertido e plano (sem e-mails) */
+    public function registro(array $g, array $regs, array $cons): array
+    {
+        $r = $this->montar($g, $regs, $cons);
+        $ps = [];
+        foreach ($r['pessoas'] as $id => $p) $ps[$id] = ['nome' => $p['nome'], 'pix' => $p['pix']];
+        return ['pessoas' => (object)$ps, 'liq' => (object)array_map(fn($ms) => (object)$ms, $r['liq']), 'final' => (object)$r['final'], 'plano' => $r['plano']];
     }
 
     /** menor número de pagamentos: maior devedor paga ao maior credor (o mesmo do app) */
