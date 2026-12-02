@@ -55,6 +55,9 @@ Divisão de despesas no estilo do Splitwise, publicada em `splitapp.kovags.com` 
 - **Busca na descrição:** a aba Lançamentos de cada grupo e a lista de lançamentos de cada pessoa têm um campo que
   filtra pela descrição enquanto se digita, sem diferenciar maiúsculas nem acentos (várias palavras: todas precisam
   aparecer; "pagamento" acha os acertos). A busca da Atividade continua procurando também por pessoa e valor.
+- **Relatório de pagamentos:** aba Pagamentos do grupo, com o que foi pago (despesas, pela parte de quem pagou, e
+  acertos), de todo o grupo ou de uma pessoa, totais por moeda e por pessoa, marcação de possíveis duplicidades (mesma
+  regra do aviso), filtro "só os suspeitos" e planilha CSV.
 - **Aviso de duplicidade:** ao incluir uma despesa ou um pagamento parecido com um que já existe (mesmo valor e mesmo
   pagador, descrição parecida, ou o mesmo gasto em outra moeda), o formulário mostra o lançamento anterior e só grava no
   segundo toque ("Adicionar mesmo assim"); a Atividade registra que o aviso foi ignorado.
