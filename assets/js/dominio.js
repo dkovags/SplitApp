@@ -312,7 +312,9 @@ if(typeof module!=='undefined')module.exports={analisarComprovante,juntarAnalise
 // se algo for lançado, alterado ou excluído depois da consolidação, ela muda
 const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
 // mesma conta do servidor (backend/src/Domain/Assinatura.php)
-function assinaturaDe(regs){const txt=regs.filter(r=>!r.excluido).sort((a,b)=>a.id<b.id?-1:1).map(r=>{const{coments,...x}=r;return canon(x)}).join('|');
+// desde (fechamento, ms): acertos lançados depois dele são o pagamento do que foi apurado e não o desatualizam
+const acertoPosterior=(r,desde)=>r.tipo==='pag'&&(r.criado||0)>desde;
+function assinaturaDe(regs,desde){const txt=regs.filter(r=>!r.excluido&&!(desde!=null&&acertoPosterior(r,desde))).sort((a,b)=>a.id<b.id?-1:1).map(r=>{const{coments,...x}=r;return canon(x)}).join('|');
   let h=5381;for(let i=0;i<txt.length;i++)h=((h<<5)+h+txt.charCodeAt(i))>>>0;return txt.length+'-'+h.toString(36)}
 
 /* ============================== possível duplicidade ============================== */

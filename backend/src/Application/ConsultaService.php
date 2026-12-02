@@ -58,7 +58,7 @@ final class ConsultaService
             $assin = Assinatura::doGrupo($regs);
             $s['assinatura'] = $assin;
             $s['consolidacao'] = isset($g['consolidacao'])
-                ? ['moeda' => $g['consolidacao']['moeda'], 'em' => $g['consolidacao']['em'], 'valida' => $g['consolidacao']['assinatura'] === $assin]
+                ? ['moeda' => $g['consolidacao']['moeda'], 'em' => $g['consolidacao']['em'], 'valida' => $g['consolidacao']['assinatura'] === Assinatura::doGrupo($regs, (int)$g['consolidacao']['em'])]
                 : null;
             $out[$g['id']] = $s;
         }

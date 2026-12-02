@@ -36,7 +36,7 @@ final class ConsolidacaoService
         if (!$pol->verGrupo($g)) throw HttpException::naoEncontrado('Grupo não encontrado.');
         $regs = $this->lancamentos->doGrupo($gid);
         $assin = Assinatura::doGrupo($regs);
-        $valida = isset($g['consolidacao']) && $g['consolidacao']['assinatura'] === $assin;
+        $valida = isset($g['consolidacao']) && $g['consolidacao']['assinatura'] === Assinatura::doGrupo($regs, (int)$g['consolidacao']['em']);
         if (!$pol->consolidar($g, $valida)) throw HttpException::proibido('Só quem criou o grupo consolida; depois de consolidado, só o administrador refaz.');
         if (!RegrasLancamento::moedaValida($moeda)) throw new ErroValidacao('Moeda de consolidação inválida.');
         if (!is_object($cambio)) throw new ErroValidacao('Câmbio ausente.');
@@ -79,7 +79,7 @@ final class ConsolidacaoService
         if (!$pol->verGrupo($g)) throw HttpException::naoEncontrado('Grupo não encontrado.');
         if (!$pol->configurarGrupo($g)) throw HttpException::proibido('Só quem criou o grupo ou o administrador reenvia o fechamento.');
         $regs = $this->lancamentos->doGrupo($gid);
-        if (!isset($g['consolidacao']) || $g['consolidacao']['assinatura'] !== Assinatura::doGrupo($regs))
+        if (!isset($g['consolidacao']) || $g['consolidacao']['assinatura'] !== Assinatura::doGrupo($regs, (int)$g['consolidacao']['em']))
             throw new ErroValidacao('O grupo não tem consolidação válida; consolide de novo antes de enviar.');
         return $this->enviarFechamento($c, $g, $regs) ?? ['enviados' => 0, 'sem_email' => [], 'falhas' => [], 'erro' => 'E-mail não configurado.'];
     }

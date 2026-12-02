@@ -52,6 +52,8 @@ final class FechamentoService
             return $base + ['pessoas' => $f['pessoas'], 'liq' => $f['liq'] ?? [], 'final' => $f['final'], 'plano' => $f['plano']];
         }
         $vet = fn(string $m) => $m === $T ? 1.0 : (float)((is_object($cambio[$m] ?? null) ? $cambio[$m]->vet : ($cambio[$m]['vet'] ?? 0)) ?: 0);
+        $em = (int)$cons['em'];   // o fechamento é o da época: acertos feitos depois ficam de fora
+        $regs = array_values(array_filter($regs, fn($r) => !\SplitApp\Domain\Assinatura::acertoPosterior($r, $em)));
         $liq = CalculadoraSaldos::calcular($regs, ($g['simplificar'] ?? true) !== false)['liq'];
         $pessoas = [];
         foreach ($g['membros'] ?? [] as $id) {
