@@ -117,7 +117,7 @@ function motor(db, ini) {
     const prefs = c.preferencias || {};
     D = { v: 3, meuPerfil: meu ? Object.assign({}, meu) : null, pessoas: ps.filter(p => !meu || p.id !== meu.id).map(p => Object.assign({}, p)),
       grupos: c.grupos || [], regs: c.lancamentos || [], lotes: c.lotes || {},
-      ativ: (c.atividades || []).map(a => ({ em: a.em, txt: a.txt, ref: a.ref, grupo: a.grupo || null })).sort((a, b) => b.em - a.em),
+      ativ: (c.atividades || []).map(a => ({ em: a.em, txt: a.txt, ref: a.ref, grupo: a.grupo || null, por: a.por || null })).sort((a, b) => b.em - a.em),
       cfg: Object.assign({ moeda: 'BRL' }, prefs.cfg || {}), relatorios: prefs.relatorios || [] };
     marcarBase(); return D }
   async function tentar(fn, onde) {

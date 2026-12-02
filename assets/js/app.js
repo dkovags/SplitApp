@@ -24,7 +24,7 @@ function iniciar(rem){
 }
 function salvar(){REM.salvar('dados',D)}
 // grupo: para os convidados verem a atividade do grupo (sem ele, a API usa o grupo do lançamento citado em ref)
-function log(txt,ref,grupo){D.ativ.unshift({em:agoraMs(),txt,ref:ref||null,grupo:grupo||null});if(D.ativ.length>400)D.ativ.length=400}
+function log(txt,ref,grupo){D.ativ.unshift({em:agoraMs(),txt,ref:ref||null,grupo:grupo||null,por:(D.meuPerfil&&D.meuPerfil.nome)||null});if(D.ativ.length>400)D.ativ.length=400}
 
 const pessoa=id=>id===EU?D.meuPerfil:D.pessoas.find(p=>p.id===id);
 const grupo=id=>D.grupos.find(g=>g.id===id);
@@ -216,7 +216,7 @@ function vAmigo(C,pid){
 function vAtividade(){
   let h='<h1>'+(pode.historico()?'Atividade':'Buscar')+'</h1><label for="busca">Buscar lançamentos</label><input type="search" id="busca" placeholder="Descrição, pessoa ou valor">';
   h+='<div id="resBusca"></div>';
-  if(pode.historico())h+='<h2>Histórico</h2><div class="lista">'+(D.ativ.length?D.ativ.slice(0,150).map(a=>'<'+(a.ref?'button data-a="verReg" data-id="'+a.ref+'"':'div')+' class="item"><span class="t"><b style="font-weight:500">'+esc(a.txt)+'</b><small>'+new Date(a.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+'</small></span></'+(a.ref?'button':'div')+'>').join(''):'<div class="vazio">Sem atividade.</div>')+'</div>';
+  if(pode.historico())h+='<h2>Histórico</h2><div class="lista">'+(D.ativ.length?D.ativ.slice(0,150).map(a=>'<'+(a.ref?'button data-a="verReg" data-id="'+a.ref+'"':'div')+' class="item"><span class="t"><b style="font-weight:500">'+esc(a.txt)+'</b><small>'+(a.por?'<b class="por">'+esc(a.por)+'</b> · ':'')+new Date(a.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+'</small></span></'+(a.ref?'button':'div')+'>').join(''):'<div class="vazio">Sem atividade.</div>')+'</div>';
   if(window.SplitAppInstalado&&window.SplitAppInstalado()&&window.SplitAppEncerrar&&!REM.local)h+='<div class="encerrar"><button class="btn alt sm" id="encerrar" type="button">Encerrar sessão</button><p class="small mute">Para entrar com outra conta Google neste aparelho.</p></div>';
   main.innerHTML=h;
   if($('#encerrar'))$('#encerrar').onclick=()=>{if(confirm('Encerrar a sessão neste aparelho? Para voltar, será preciso entrar de novo com a conta Google.'))window.SplitAppEncerrar()};
