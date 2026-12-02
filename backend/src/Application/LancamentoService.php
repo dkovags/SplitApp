@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace SplitApp\Application;
 
+use SplitApp\Domain\Assinatura;
 use SplitApp\Domain\ErroValidacao;
 use SplitApp\Domain\RegrasLancamento;
 use SplitApp\Http\HttpException;
@@ -35,6 +36,7 @@ final class LancamentoService
         $doc['alterado'] = $agora;
         if (!$antigo) $doc['criado'] = $agora;
 
+        $grupoAntigo = null;
         if ($antigo) {
             $grupoAntigo = $antigo['grupo'] !== null ? $this->grupos->porId($antigo['grupo']) : null;
             if (!$pol->verLancamento($antigo, $grupoAntigo)) throw HttpException::proibido('Você não tem acesso a este lançamento.');
@@ -46,6 +48,8 @@ final class LancamentoService
         $grupo = $gid !== null ? $this->grupos->porId($gid) : null;
         if ($gid !== null && !$grupo) throw new ErroValidacao('Grupo não encontrado.');
         if ($gid !== null && !$pol->verGrupo($grupo)) throw HttpException::proibido('Você não participa deste grupo.');
+
+        foreach (array_unique(array_filter([$antigo['grupo'] ?? null, $gid])) as $gf) self::conferirFechado($gf === $gid ? $grupo : $grupoAntigo, $doc, $antigo, fn(string $id) => $this->lancamentos->doGrupo($id));
 
         $envolvidos = RegrasLancamento::envolvidos($doc + ['tipo' => '']);
         RegrasLancamento::validar($doc, $antigo, $grupo['membros'] ?? null, $this->pessoas->existentes($envolvidos), $grupo['moeda'] ?? null);
@@ -70,6 +74,45 @@ final class LancamentoService
 
         $this->db->transaction(fn() => $this->lancamentos->salvar($doc, $novos, count($existentes), $c->usuarioId));
         return $this->lancamentos->porId($id);
+    }
+
+    /**
+     * Grupo fechado (consolidação vigente): nada muda o que foi apurado, nem para o administrador, até ele reabrir.
+     * Continuam valendo os acertos lançados depois do fechamento, na moeda dele e sem conversão, e os comentários.
+     */
+    /** @param callable(string):list<array> $doGrupo */
+    public static function conferirFechado(?array $g, array &$doc, ?array $antigo, callable $doGrupo): void
+    {
+        $cons = $g['consolidacao'] ?? null;
+        if (!$cons) return;
+        $em = (int)$cons['em'];
+        $ehAcerto = fn(?array $r) => $r !== null && ($r['tipo'] ?? '') === 'pag' && ($r['grupo'] ?? null) === $g['id'] && (int)($r['criado'] ?? 0) > $em;
+        $novoAcerto = ($doc['tipo'] ?? '') === 'pag' && ($doc['grupo'] ?? null) === $g['id'] && (!$antigo || $ehAcerto($antigo));
+        if ($novoAcerto && (!$antigo || ($antigo['grupo'] ?? null) === $g['id'])) {
+            if (($doc['moeda'] ?? '') !== $cons['moeda'] || isset($doc['conv']))
+                throw new ErroValidacao('O grupo ' . $g['nome'] . ' está fechado em ' . $cons['moeda'] . ': registre o acerto em ' . $cons['moeda'] . ', sem conversão.');
+            return;
+        }
+        if ($antigo && $ehAcerto($antigo) && ($doc['grupo'] ?? null) !== $g['id'])
+            throw self::fechado($g);
+        // só comentários: o que foi apurado não muda (a data de alteração fica a mesma)
+        if ($antigo) {
+            $regs = $doGrupo($g['id']);
+            $teste = $doc; $teste['alterado'] = $antigo['alterado'] ?? null;
+            if ($teste['alterado'] === null) unset($teste['alterado']);
+            $outros = array_values(array_filter($regs, fn($r) => $r['id'] !== $doc['id']));
+            $com = ($teste['grupo'] ?? null) === $g['id'] ? [...$outros, $teste] : $outros;
+            if (Assinatura::doGrupo($com, $em) === $cons['assinatura']) {
+                if (isset($teste['alterado'])) $doc['alterado'] = $teste['alterado']; else unset($doc['alterado']);
+                return;
+            }
+        }
+        throw self::fechado($g);
+    }
+
+    private static function fechado(array $g): HttpException
+    {
+        return HttpException::proibido('O grupo ' . $g['nome'] . ' está fechado: só dá para registrar acertos. Para mudar lançamentos, o administrador reabre o grupo.');
     }
 
     public function salvarLote(Contexto $c, string $id, array $doc): array

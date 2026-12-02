@@ -11,10 +11,13 @@ use SplitApp\Infra\Db\Json;
  */
 final class Assinatura
 {
-    /** @param list<array> $lancamentosDoGrupo */
-    public static function doGrupo(array $lancamentosDoGrupo): string
+    /**
+     * @param list<array> $lancamentosDoGrupo
+     * @param int|null $desde fechamento (ms): acertos lançados depois dele são o pagamento do que foi apurado e não o desatualizam
+     */
+    public static function doGrupo(array $lancamentosDoGrupo, ?int $desde = null): string
     {
-        $ativos = array_values(array_filter($lancamentosDoGrupo, fn($r) => empty($r['excluido'])));
+        $ativos = array_values(array_filter($lancamentosDoGrupo, fn($r) => empty($r['excluido']) && !($desde !== null && self::acertoPosterior($r, $desde))));
         usort($ativos, fn($a, $b) => strcmp((string)$a['id'], (string)$b['id']) < 0 ? -1 : 1);
         $partes = [];
         foreach ($ativos as $r) {
@@ -22,6 +25,11 @@ final class Assinatura
             $partes[] = self::canon($r);
         }
         return self::hash(implode('|', $partes));
+    }
+
+    public static function acertoPosterior(array $r, int $desde): bool
+    {
+        return ($r['tipo'] ?? '') === 'pag' && (int)($r['criado'] ?? 0) > $desde;
     }
 
     public static function canon(mixed $v): string

@@ -51,7 +51,7 @@ function gerarRecorrentes(){let mudou=false;const h=hoje();
 // contextos: cada grupo e o "sem grupo"
 function calc(){
   const ctx={};
-  for(const g of D.grupos)ctx[g.id]=estadoContexto(D.regs.filter(r=>r.grupo===g.id),g.simplificar!==false);
+  for(const g of D.grupos){const st=estadoContexto(D.regs.filter(r=>r.grupo===g.id),g.simplificar!==false);ctx[g.id]=g.consolidacao&&consolidacaoValida(g)?estadoFechado(g)||st:st}
   ctx._=estadoContexto(D.regs.filter(r=>!r.grupo),false);
   const amigos={},total={};
   for(const[cid,st]of Object.entries(ctx))for(const x of st.rel){let p=null,s=0;
@@ -84,6 +84,7 @@ function rota(){const h=location.hash.replace(/^#\/?/,'').split('/');
   return{v:['grupos','amigos','atividade'].includes(h[0])?h[0]:'inicio'}}
 function render(){
   const r=rota(),C=calc();LANC=null;
+  $('#fab').hidden=r.v==='grupo'&&travado(r.id);
   const sec=r.v==='grupo'?'grupos':r.v==='amigo'?'amigos':r.v;
   document.querySelectorAll('[data-r]').forEach(a=>{if(a.dataset.r===sec)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(r.v==='inicio')vInicio(C);else if(r.v==='grupos')vGrupos(C);else if(r.v==='grupo')vGrupo(C,r.id,r.aba);
@@ -270,10 +271,11 @@ function vGrupo(C,gid,aba){
   const comQuem=new Set(meus.map(x=>x.de===EU?x.para:x.de)).size;
   const rod=st.rel.length?(meus.length?meus.length+' saldo'+(meus.length>1?'s':'')+' seu'+(meus.length>1?'s':'')+' com '+comQuem+' pessoa'+(comQuem>1?'s':''):'Nenhum saldo seu')+(outros?' e '+outros+' entre as outras pessoas':'')+'. <a href="#/g/'+gid+'/saldos">Ver quem deve a quem</a>':'';
   let h='<a class="voltar" href="#/grupos">← Grupos</a>'+cedula((g.tipo||'Grupo')+' em '+g.moeda,g.nome,g.membros.map(nome).map(esc).join(', '),l,rod);
-  h+='<div class="acoes linha"><button class="btn sofab" data-a="novaDesp" data-g="'+gid+'">Adicionar despesa</button>'+(pode.configGrupo(g)&&(ADMIN||!consolidacaoValida(g))?'<button class="btn alt" data-a="consolidar" data-g="'+gid+'">'+(g.consolidacao&&consolidacaoValida(g)?'<span class="lg">Ver consolidação</span><span class="ct">Consolidação</span>':'<span class="lg">Consolidar lançamentos</span><span class="ct">Consolidar</span>')+'</button>':'')+'<button class="btn alt" data-a="acertar" data-g="'+gid+'"><span class="lg">Registrar acerto</span><span class="ct">Acerto</span></button>'+
+  const fch=travado(gid);
+  h+='<div class="acoes linha">'+(fch?'':'<button class="btn sofab" data-a="novaDesp" data-g="'+gid+'">Adicionar despesa</button>')+(pode.configGrupo(g)&&(ADMIN||!consolidacaoValida(g))?'<button class="btn alt" data-a="consolidar" data-g="'+gid+'">'+(g.consolidacao&&consolidacaoValida(g)?'<span class="lg">Ver consolidação</span><span class="ct">Consolidação</span>':'<span class="lg">Consolidar lançamentos</span><span class="ct">Consolidar</span>')+'</button>':'')+'<button class="btn alt" data-a="acertar" data-g="'+gid+'"><span class="lg">Registrar acerto</span><span class="ct">Acerto</span></button>'+
     (ADMIN&&g.consolidacao?'<button class="btn del" data-a="reabrir" data-g="'+gid+'"><span class="lg">Reabrir saldo calculado</span><span class="ct">Reabrir</span></button>':'')+'</div>';
   if(g.consolidacao){const ok=consolidacaoValida(g),c=g.consolidacao,qd=new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
-    h+='<p class="small" style="margin:-4px 0 10px"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Lançamentos consolidados':'Consolidação desatualizada')+'</b> · câmbio congelado em '+qd+' ('+c.moeda+')'+(ok?'':'; houve lançamentos ou alterações depois. Os relatórios voltam a ser provisórios até consolidar de novo.')+'</p>'}
+    h+='<p class="small" style="margin:-4px 0 10px"><b class="'+(ok?'pos':'neg')+'">'+(ok?'Grupo fechado':'Consolidação desatualizada')+'</b> · câmbio congelado em '+qd+' ('+c.moeda+')'+(ok?'. Os saldos são os do fechamento, em '+c.moeda+'; só dá para registrar acertos'+(ADMIN?'. Para mudar lançamentos, reabra o grupo.':', e só o administrador reabre.'):'; houve mudanças antes do bloqueio. Reabra e consolide de novo.')+'</p>'}
   else h+='<p class="small mute" style="margin:-4px 0 10px">Lançamentos não consolidados: os relatórios deste grupo são provisórios.</p>';
   h+='<div class="seg" role="tablist">'+[['despesas','Lançamentos'],['saldos','Saldos'],['pagamentos','Detalhamento'],['resumo','Resumo'],...(pode.configGrupo(g)?[['config','Configurar']]:[])].map(([k,t])=>'<button aria-pressed="'+(aba===k)+'" data-a="aba" data-g="'+gid+'" data-aba="'+k+'">'+t+'</button>').join('')+'</div>';
   const regs=D.regs.filter(r=>r.grupo===gid);
@@ -572,6 +574,7 @@ function conversorDespesa(o){
         detalhe:'Câmbio '+cot.fonte+' 1 '+de+' = '+fmtTaxa(+cot.com.toFixed(6))+' '+para+' + '+fmtPct(cot.pc)+' de tarifas e impostos (Wise), cotado em '+hora(cot.hora)}}}}}
 function formDespesa(r,gidIni,pidIni){
   const ed=!!r;
+  if(travado(ed?r.grupo:gidIni))return avisoFechado(ed?r.grupo:gidIni);
   const f={grupo:ed?r.grupo:(gidIni||null),
     part:ed?[...new Set([...Object.keys(r.pag),...Object.keys(r.part),...((r.div&&r.div.e&&r.div.e.ids)||[])])]:null,
     pagModo:ed&&Object.keys(r.pag).length>1?'varios':'um',pagUm:ed?Object.keys(r.pag)[0]:EU,pagVals:ed?{...r.pag}:{},
@@ -579,7 +582,7 @@ function formDespesa(r,gidIni,pidIni){
   if(!f.part)f.part=f.grupo?membros(f.grupo).slice():(pidIni?[EU,pidIni]:[EU]);
   // num grupo, todos os membros vêm marcados (na edição também); a divisão guardada continua a mesma
   if(f.grupo&&membros(f.grupo))f.part=[...new Set([...membros(f.grupo),...f.part])];
-  const gsel=D.grupos.filter(g=>!g.arquivado||g.id===f.grupo);
+  const gsel=D.grupos.filter(g=>(!g.arquivado||g.id===f.grupo)&&!travado(g.id));
   abrir(ed?'Editar despesa':'Nova despesa',
    '<div class="conv" id="compBox" style="margin-top:10px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>Comprovante</b><br><span class="small mute" id="compSt">'+(ed&&r.anexo?'Anexado: '+esc(r.anexo.nome||'comprovante'):'Envie a foto ou o PDF (ou cole a imagem com Ctrl+V) e os dados são preenchidos.')+'</span></span>'+
    (ed&&r.anexo?'<button type="button" class="btn sm alt" id="compVer">Ver</button>':'')+'<label class="btn sm" for="compArq" style="margin:0">'+(ed&&r.anexo?'Trocar':'Foto ou PDF')+'</label><input type="file" id="compArq" accept="image/*,application/pdf" hidden></div><div id="compRes"></div></div>'+
@@ -739,10 +742,12 @@ function formAcerto(opt){
   const enche=()=>{const ids=pessoasCtx();sDe.innerHTML=ops(ids);sPara.innerHTML=ops(ids);if(ids.includes(de))sDe.value=de;if(ids.includes(para))sPara.value=para;else sPara.value=ids.find(x=>x!==sDe.value)||ids[0]};
   const pixPara=()=>{$('#aPix').innerHTML=pixHTML(pessoa(sPara.value))};
   enche();pixPara();sPara.addEventListener('change',pixPara);moeda.value=m||moedaPadrao(gid);
+  // grupo fechado: o acerto sai na moeda do fechamento
+  const moedaFechada=()=>{const g=gid&&grupo(gid),T=travado(gid)&&g.consolidacao.moeda;if(T){moeda.value=T;moeda.disabled=true}else moeda.disabled=false};moedaFechada();
   const W={atual(){},ler:()=>({conv:null}),carregar(){},arquivo:null,origem:''};
   W.preencher=c=>{$('#aValor').value=paraCampo(c)};
   W.atual();
-  $('#aGrupo').onchange=e=>{gid=e.target.value||null;de=sDe.value;para=sPara.value;enche();pixPara();W.atual()};
+  $('#aGrupo').onchange=e=>{gid=e.target.value||null;de=sDe.value;para=sPara.value;enche();pixPara();moedaFechada();W.atual()};
   moeda.onchange=W.atual;$('#aValor').oninput=W.atual;
   let dupVisto=null;
   const dupZera=()=>{if(!dupVisto)return;dupVisto=null;$('#aDup').hidden=true;$('#aOk').textContent='Registrar acerto'};
@@ -750,6 +755,7 @@ function formAcerto(opt){
   $('#aOk').onclick=()=>{const err=$('#aErro');const val=lerCentavos($('#aValor').value);
     if(sDe.value===sPara.value){err.textContent='Escolha duas pessoas diferentes.';return}if(!isFinite(val)||val<=0){err.textContent='Informe o valor.';return}
     const cv=W.ler();if(cv.erro){err.textContent=cv.erro;return}
+    if(travado(gid)&&moeda.value!==grupo(gid).consolidacao.moeda){err.textContent='O grupo está fechado em '+grupo(gid).consolidacao.moeda+'.';return}
     const reg={id:uid(),tipo:'pag',grupo:gid,de:sDe.value,para:sPara.value,valor:val,moeda:moeda.value,data:$('#aData').value||hoje(),nota:$('#aNota').value.trim(),criado:agoraMs(),coments:[]};
     if(!dupVisto){const sus=suspeitasDuplicidade(reg,D.regs);if(sus.length){dupVisto=sus;mostrarDuplicidade('#aDup','#aOk',sus,'Registrar mesmo assim');return}}
     if(cv.conv)reg.conv=cv.conv;D.regs.push(reg);
@@ -758,6 +764,7 @@ function formAcerto(opt){
 
 /* ------------------------------ converter saldos do grupo ------------------------------ */
 function formConverterGrupo(gid){
+  if(travado(gid))return avisoFechado(gid);
   const g=grupo(gid),st=calc().ctx[gid];const ms=new Set();for(const p in st.liq)for(const x in st.liq[p])if(st.liq[p][x])ms.add(x);
   const outras=[...ms].filter(x=>x!==g.moeda);
   abrir('Converter saldos','<p>Converte todas as dívidas do grupo em uma moeda para outra, usando a taxa do print. O saldo de cada pessoa é mantido, só muda a moeda.</p>'+
@@ -777,7 +784,7 @@ function formConverterGrupo(gid){
 /* ------------------------------ importar prints do Splitwise ------------------------------ */
 function formImportarSw(gidIni){
   const S={listas:[],arqs:0,files:[]};
-  const gs=D.grupos.filter(g=>!g.arquivado);
+  const gs=D.grupos.filter(g=>!g.arquivado&&!travado(g.id));
   abrir('Importar do Splitwise',
     '<p>Envie os prints da tela <b>Saldos</b> do grupo no Splitwise (no app: grupo › Saldos). Pode ser print com rolagem. Para pegar todas as dívidas entre as pessoas, envie a tela de cada participante; as dívidas repetidas entre os prints são juntadas.</p>'+
     '<label for="iGrupo">Importar para</label><select id="iGrupo"><option value="">Novo grupo</option>'+gs.map(g=>'<option value="'+g.id+'"'+(g.id===gidIni?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select>'+
@@ -915,7 +922,10 @@ async function cotarCambio(moedas,T,volume){
   return cambio}
 // assinatura dos lançamentos do grupo: se algo for lançado, alterado ou excluído depois da consolidação, ela muda
 function assinaturaGrupo(gid){return assinaturaDe(D.regs.filter(r=>r.grupo===gid))}
-const consolidacaoValida=g=>!!(g&&g.consolidacao&&g.consolidacao.assinatura===assinaturaGrupo(g.id));
+const consolidacaoValida=g=>!!(g&&g.consolidacao&&g.consolidacao.assinatura===assinaturaDe(D.regs.filter(r=>r.grupo===g.id),g.consolidacao.em));
+// grupo fechado: depois da consolidação só entram acertos (na moeda do fechamento) até o administrador reabrir
+const travado=gid=>{const g=gid&&grupo(gid);return!!(g&&g.consolidacao)};
+function avisoFechado(gid){const g=grupo(gid);alert('O grupo '+(g?g.nome:'')+' está fechado: só dá para registrar acertos. Para mudar lançamentos, o administrador reabre o grupo.')}
 async function gerarRelatorio(par){
   par=par||{escopo:REL.escopo,pessoa:REL.pessoa,moeda:REL.moeda,proprias:REL.proprias.slice()};
   const b=$('#rGerar'),out=$('#relRes'),T=par.moeda,esc0=par.escopo,C=calc();
@@ -1050,9 +1060,14 @@ function fechamentosDo(g){return[...(g.consolidacao?[g.consolidacao]:[]),...(g.c
 function dadosFechamento(g,c){
   if(c.fechamento)return c.fechamento;
   if(c!==g.consolidacao||!consolidacaoValida(g))return null;   // consolidação antiga sem registro: não dá para refazer
-  const st=calc().ctx[g.id]||{liq:{}},T=c.moeda,vet=m=>m===T?1:+((c.cambio||{})[m]||{}).vet||0,final={},pessoas={},liq={};
+  const st=estadoContexto(D.regs.filter(r=>r.grupo===g.id&&!acertoPosterior(r,c.em)),g.simplificar!==false),T=c.moeda,vet=m=>m===T?1:+((c.cambio||{})[m]||{}).vet||0,final={},pessoas={},liq={};
   for(const id of g.membros){const p=pessoa(id)||{};pessoas[id]={nome:nome(id),pix:p.pix||''};liq[id]=st.liq[id]||{};final[id]=0;for(const m in liq[id])if(liq[id][m])final[id]+=Math.round(liq[id][m]*vet(m))}
   return{pessoas,liq,final,plano:planoPagamentos(final)}}
+// saldo do grupo fechado: o fechamento (na moeda dele) menos os acertos registrados depois
+function estadoFechado(g){const c=g.consolidacao,d=dadosFechamento(g,c);if(!d)return null;const T=c.moeda,final={...d.final};
+  for(const r of D.regs)if(r.grupo===g.id&&!r.excluido&&acertoPosterior(r,c.em)&&r.moeda===T){final[r.de]=(final[r.de]||0)+r.valor;final[r.para]=(final[r.para]||0)-r.valor}
+  const liq={};for(const p in final)if(final[p])liq[p]={[T]:final[p]};
+  return{liq,rel:planoPagamentos(final).map(x=>({...x,moeda:T})),fechado:true}}
 function listaFechamentos(g){const fs=fechamentosDo(g);if(!fs.length)return'';
   const hora=t=>new Date(t).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'});
   return'<h2>Fechamentos</h2><div class="lista">'+fs.map((c,i)=>{const vig=c===g.consolidacao,ok=vig&&consolidacaoValida(g),d=dadosFechamento(g,c);
@@ -1127,8 +1142,10 @@ function verReg(id){
   h+='<h3>Comentários</h3>'+((r.coments||[]).map(c=>'<div class="coment">'+esc(c.txt)+'<br><span class="mute small">'+new Date(c.em).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+'</span></div>').join('')||'<p class="small mute">Nenhum.</p>')+
     '<div class="l3"><input id="cTxt" placeholder="Escrever comentário" autocomplete="off"><button class="btn alt" id="cOk" type="button">Enviar</button></div>';
   if(r.excluido)h='<p class="aviso">Este lançamento foi excluído e não conta nos saldos.</p>'+h;
+  const fechado=travado(r.grupo)&&!acertoPosterior(r,grupo(r.grupo).consolidacao.em);
+  if(fechado)h='<p class="aviso">Grupo fechado: este lançamento não pode ser alterado'+(ADMIN?' até você reabrir o grupo.':'; só o administrador reabre o grupo.')+' Comentários continuam liberados.</p>'+h;
   abrir(r.tipo==='desp'?'Despesa':r.tipo==='pag'?'Pagamento':r.tipo==='saldo'?'Saldo importado':'Conversão',h,
-    r.excluido?'<button class="btn" id="rRest">Restaurar</button>':'<button class="btn del" id="rDel">Excluir</button><span class="sp"></span>'+(r.tipo==='desp'?'<button class="btn" id="rEd">Editar</button>':'<button class="btn alt" data-a="fechar">Fechar</button>'));
+    fechado?'<button class="btn alt" data-a="fechar">Fechar</button>':r.excluido?'<button class="btn" id="rRest">Restaurar</button>':'<button class="btn del" id="rDel">Excluir</button><span class="sp"></span>'+(r.tipo==='desp'?'<button class="btn" id="rEd">Editar</button>':'<button class="btn alt" data-a="fechar">Fechar</button>'));
   const envia=()=>{const t=$('#cTxt').value.trim();if(!t)return;r.coments=r.coments||[];r.coments.push({txt:t,em:agoraMs()});salvar();verReg(id)};
   $('#cOk').onclick=envia;$('#cTxt').onkeydown=e=>{if(e.key==='Enter')envia()};
   const tit=r.tipo==='desp'?r.desc:r.tipo==='pag'?'pagamento de '+nome(r.de):r.tipo==='saldo'?'saldo importado ('+nome(r.de)+' → '+nome(r.para)+')':'conversão de saldos';
