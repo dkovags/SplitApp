@@ -383,18 +383,25 @@ function convWidget(px,obter){
   return W}
 let _tess=null;
 function carregarTesseract(){return _tess=_tess||new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=er;document.head.append(s)})}
-async function prepararImagem(f){
+// modo 'cinza' (padrão, prints do Splitwise e do câmbio): tons de cinza, invertendo o modo escuro;
+// 'bin': além disso, preto e branco puro (limiar de Otsu), que tira fundos de caixas e botões;
+// 'cor': a imagem como está, só redimensionada (o Tesseract binariza sozinho e às vezes acerta o que os outros erram)
+function limiarOtsu(d){const h=new Array(256).fill(0);for(let i=0;i<d.length;i+=4)h[d[i]|0]++;const tot=d.length/4;let s=0;for(let i=0;i<256;i++)s+=i*h[i];
+  let sb=0,wb=0,melhor=0,t=128;for(let i=0;i<256;i++){wb+=h[i];if(!wb)continue;const wf=tot-wb;if(!wf)break;sb+=i*h[i];const v=wb*wf*(sb/wb-(s-sb)/wf)**2;if(v>melhor){melhor=v;t=i}}return t}
+async function prepararImagem(f,modo){modo=modo||'cinza';
   // devolve uma ou mais fatias (prints muito altos, como rolagens do Splitwise, são lidos em partes com sobreposição)
   const bmp=await createImageBitmap(f);const esc2=bmp.width<1200?Math.min(3,1200/bmp.width):bmp.width>2600?2600/bmp.width:1;
   const w=Math.round(bmp.width*esc2),H=Math.round(bmp.height*esc2),FATIA=3200,SOBRA=320,out=[];
   for(let y0=0;y0<H;y0+=FATIA-SOBRA){const h=Math.min(FATIA,H-y0);
     const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(bmp,0,y0/esc2,bmp.width,h/esc2,0,0,w,h);
-    const im=x.getImageData(0,0,w,h),d=im.data;let soma=0;for(let i=0;i<d.length;i+=4){const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];d[i]=d[i+1]=d[i+2]=g;soma+=g}
-    if(soma/(d.length/4)<110)for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=255-d[i]}
-    x.putImageData(im,0,0);out.push(c);if(y0+h>=H)break}
+    if(modo!=='cor'){const im=x.getImageData(0,0,w,h),d=im.data;let soma=0;for(let i=0;i<d.length;i+=4){const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];d[i]=d[i+1]=d[i+2]=g;soma+=g}
+      if(soma/(d.length/4)<110)for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=255-d[i]}
+      if(modo==='bin'){const t=limiarOtsu(d);for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=d[i]>t?255:0}}
+      x.putImageData(im,0,0)}
+    out.push(c);if(y0+h>=H)break}
   return out}
 let _wk=null;
-async function ocr(f){if(window.__OCR_TESTE)return window.__OCR_TESTE(f);const T=await carregarTesseract();const partes=await prepararImagem(f);
+async function ocr(f,modo){if(window.__OCR_TESTE)return window.__OCR_TESTE(f,modo);const T=await carregarTesseract();const partes=await prepararImagem(f,modo);
   _wk=_wk||T.createWorker('por+eng');const w=await _wk;let txt='';for(const c of partes){const r=await w.recognize(c);txt+=r.data.text+'\n'}return txt}
 const CAMBIO_URL='https://kovags.com/api/cambio/wise.php';
 // tarifas e impostos do Wise na compra com Pix, tirados dos prints de 29/11/2026 (R$ 500,00 em cada moeda); editáveis no relatório
@@ -433,7 +440,8 @@ async function textoComprovante(fl){
     for(let i=1;i<=Math.min(n,2);i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:3});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
       await pg.render({canvas:c,canvasContext:c.getContext('2d'),viewport:vp}).promise;o+=(await w.recognize(c)).data.text+'\n'}
     return o}
-  return ocr(fl)}
+  // foto de comprovante: duas leituras (binarizada e original); a análise junta as duas
+  const a=await ocr(fl,'bin'),b=await ocr(fl,'cor');return[a,b]}
 // guarda o comprovante: foto comprimida; PDF como PDF (se muito grande, a 1ª página como imagem)
 async function guardarArquivo(fl,grupo){
   const pdf=fl.type==='application/pdf'||/\.pdf$/i.test(fl.name);
@@ -563,7 +571,7 @@ function formDespesa(r,gidIni,pidIni){
   $('#compArq').onchange=e=>{const fl=e.target.files[0];e.target.value='';if(fl)usarComprovante(fl)};
   async function usarComprovante(fl){
     const st=$('#compSt'),res=$('#compRes');anexoNovo=fl;anexoSalvo=null;st.textContent='Lendo '+fl.name+'… (a primeira leitura demora alguns segundos)';res.innerHTML='';
-    try{const texto=await textoComprovante(fl);const a=analisarComprovante(texto);const feito=[],faltou=[];
+    try{const textos=[].concat(await textoComprovante(fl)),texto=textos[0];const a=juntarAnalises(textos.map(analisarComprovante));const feito=[],faltou=[];
       const marca=id=>{const el=$(id);el.style.outline='2px solid var(--latao)';setTimeout(()=>el.style.outline='',2500)};
       if(a.desc&&!$('#dDesc').value.trim()){$('#dDesc').value=a.desc;marca('#dDesc');feito.push('descrição')}else if(!a.desc)faltou.push('descrição');
       if(a.moeda&&eMoeda(a.moeda)){moeda.value=a.moeda;marca('#dMoeda');feito.push('moeda '+a.moeda)}else faltou.push('moeda');
