@@ -204,6 +204,9 @@ if (emLocalhost && qs.has('local')) {
     const b = $('sair'); b.textContent = 'Fechar'; b.title = 'Fechar o app (você continua conectado)';
     b.addEventListener('click', async () => {
       try { await window.REMOTO.flush() } catch (e) { }
+      // o iPhone não deixa uma página fechar o app da Tela de Início: só explica o gesto
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) { avisar('Tudo salvo. Para fechar, deslize para cima a partir da borda de baixo da tela. Você continua conectado.'); return }
       window.close();
       setTimeout(() => { if (!document.hidden) avisar('Para fechar, use o botão voltar ou a lista de apps. Você continua conectado.') }, 500);
     });
