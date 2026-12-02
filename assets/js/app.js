@@ -1051,6 +1051,10 @@ function htmlRelatorio(R,guardado){
     (R.proprias&&R.proprias.length?(R.proprias.length>1?'As moedas '+R.proprias.join(', ')+' são acertadas nelas mesmas':'A moeda '+R.proprias[0]+' é acertada nela mesma')+' (sem conversão); as demais, convertidas, são acertadas em '+T+'. ':'Todos os saldos, convertidos, são acertados em '+T+'. ')+(R.acertos&&R.acertos.length?'Já descontados os pagamentos feitos depois do fechamento. ':'')+(R.status&&R.status.definitivo?'Os valores convertidos usam o câmbio congelado na consolidação.':'Os valores convertidos dependem do câmbio do momento.')+'</p>';
   const grupos=[...new Set(R.plano.map(x=>x.moeda))].sort((a,b)=>a===T?1:b===T?-1:a.localeCompare(b));
   if(!R.plano.length)h+='<div class="card mute">Nada a pagar.</div>';
+  // pagamentos já feitos depois do fechamento: aparecem aqui também, como pagos, antes do que ainda falta
+  if(temAc){const dt=d=>d?d.split('-').reverse().join('/'):'';
+    h+='<h3 style="font-size:16px;margin-top:16px">Já pago</h3>'+R.acertos.map(a=>'<div class="lista"><div class="item" style="background:color-mix(in srgb,var(--pos) 12%,var(--card))"><span class="t"><b>'+esc(a.deNome)+' pagou a '+esc(a.paraNome)+'</b><small>em '+dt(a.data)+' · depois do fechamento</small></span><span class="v"><b class="n pos">✓ '+fmt(a.valor,T)+'</b></span></div></div>').join('');
+    if(R.plano.length)h+='<h3 style="font-size:16px;margin-top:16px">Ainda falta pagar</h3>'}
   for(const m of grupos){const ps=R.plano.filter(x=>x.moeda===m);
     h+='<h3 style="font-size:16px;margin-top:16px">'+(m===T?'Em '+T+(R.proprias&&R.proprias.length?' (moedas convertidas)':''):'Em '+m+' (sem conversão)')+'</h3>';
     // cada devedor aparece uma vez; abaixo, a quem paga
