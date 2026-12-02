@@ -83,7 +83,7 @@ function rota(){const h=location.hash.replace(/^#\/?/,'').split('/');
   if(h[0]==='relatorio')return{v:'relatorio',g:h[1]==='g'?h[2]:null};if(h[0]==='a'&&h[1])return{v:'amigo',id:h[1]};
   return{v:['grupos','amigos','atividade'].includes(h[0])?h[0]:'inicio'}}
 function render(){
-  const r=rota(),C=calc();
+  const r=rota(),C=calc();LANC=null;
   const sec=r.v==='grupo'?'grupos':r.v==='amigo'?'amigos':r.v;
   document.querySelectorAll('[data-r]').forEach(a=>{if(a.dataset.r===sec)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(r.v==='inicio')vInicio(C);else if(r.v==='grupos')vGrupos(C);else if(r.v==='grupo')vGrupo(C,r.id,r.aba);
@@ -149,6 +149,23 @@ function listaRegs(regs){
   for(const r of ord){const m=(r.data||'').slice(0,7);if(m!==mes){if(mes)h+='</div>';mes=m;h+='<div class="mes">'+nm[(+m.slice(5,7)||1)-1]+' de '+m.slice(0,4)+'</div><div class="lista">'}h+=linhaReg(r)}
   return h+'</div>'}
 
+// busca na descrição dos lançamentos: sem diferenciar maiúsculas nem acentos; com várias palavras, todas precisam aparecer.
+// O texto fica guardado por tela (grupo ou pessoa) e sobrevive ao redesenho depois de salvar.
+const BUSCA={};let LANC=null;
+const textoBusca=r=>r.tipo==='pag'?'pagamento '+(r.nota||''):r.tipo==='saldo'?'saldo importado '+(r.origem||''):(r.desc||'');
+function casaBusca(r,q){if(!q)return true;const d=normNome(textoBusca(r));return normNome(q).split(' ').filter(Boolean).every(w=>d.includes(w))}
+function blocoLancamentos(){const{k,regs,excluidos}=LANC,q=(BUSCA[k]||'').trim();
+  const vis=regs.filter(r=>!r.excluido),ex=excluidos?regs.filter(r=>r.excluido):[];
+  const fv=vis.filter(r=>casaBusca(r,q)),fe=ex.filter(r=>casaBusca(r,q));
+  let h='';
+  if(q)h+='<p class="small mute buscaN" role="status">'+(fv.length?fv.length+' de '+vis.length+' lançamento'+(vis.length>1?'s':'')+' com “'+esc(q)+'”':'Nenhum lançamento com “'+esc(q)+'” na descrição.')+'</p>';
+  if(fv.length||!q)h+=listaRegs(fv);
+  if(fe.length)h+='<details><summary>Excluídos ('+fe.length+')</summary>'+listaRegs(fe)+'</details>';
+  return h}
+function campoBusca(k,regs,excluidos){LANC={k,regs,excluidos};if(!regs.length)return listaRegs([]);
+  return'<input type="search" id="buscaLanc" class="buscaLanc" placeholder="Buscar na descrição" aria-label="Buscar na descrição dos lançamentos" autocomplete="off" value="'+esc(BUSCA[k]||'')+'"><div id="listaLanc">'+blocoLancamentos()+'</div>'}
+function ligarBusca(){const i=$('#buscaLanc');if(!i||!LANC)return;i.oninput=()=>{BUSCA[LANC.k]=i.value;$('#listaLanc').innerHTML=blocoLancamentos()}}
+
 function vGrupo(C,gid,aba){
   const g=grupo(gid);if(!g){main.innerHTML='<p>Grupo não encontrado.</p><a href="#/grupos">Voltar</a>';return}
   const st=C.ctx[gid],l=st.liq[EU]||{};
@@ -163,13 +180,13 @@ function vGrupo(C,gid,aba){
   else h+='<p class="small mute" style="margin:-4px 0 10px">Lançamentos não consolidados: os relatórios deste grupo são provisórios.</p>';
   h+='<div class="seg" role="tablist">'+[['despesas','Lançamentos'],['saldos','Saldos'],['resumo','Resumo'],...(pode.configGrupo(g)?[['config','Configurar']]:[])].map(([k,t])=>'<button aria-pressed="'+(aba===k)+'" data-a="aba" data-g="'+gid+'" data-aba="'+k+'">'+t+'</button>').join('')+'</div>';
   const regs=D.regs.filter(r=>r.grupo===gid);
-  if(aba==='despesas'){const vis=regs.filter(r=>!r.excluido),ex=regs.filter(r=>r.excluido);h+=listaRegs(vis);if(ex.length)h+='<details><summary>Excluídos ('+ex.length+')</summary>'+listaRegs(ex)+'</details>'}
+  if(aba==='despesas')h+=campoBusca('g:'+gid,regs,true);
   else if(aba==='saldos'){
     h+='<h2>Saldo de cada pessoa</h2><div class="lista">'+g.membros.map(p=>{const o=st.liq[p]||{};const ms=moedasDe(o);return'<div class="item">'+avatar(p)+'<span class="t"><b>'+esc(nome(p))+'</b></span><span class="v">'+(ms.length?ms.map(m=>'<span class="'+(o[m]>0?'pos':'neg')+'">'+(o[m]>0?'recebe ':'deve ')+'<b class="n">'+fmt(Math.abs(o[m]),m)+'</b></span>').join('<br>'):'<span class="mute">quite</span>')+'</span></div>'}).join('')+'</div>';
     h+='<h2>Quem paga quem</h2>'+(st.rel.length?'<div class="lista">'+st.rel.map(x=>'<div class="item"><span class="t"><b>'+esc(nome(x.de))+' → '+esc(nome(x.para))+'</b><small>'+(g.simplificar!==false?'dívidas simplificadas':'dívidas entre pares')+'</small></span><span class="v"><b class="n">'+fmt(x.valor,x.moeda)+'</b><button class="btn sm alt" style="margin-top:4px" data-a="acertar" data-g="'+gid+'" data-de="'+x.de+'" data-para="'+x.para+'" data-v="'+x.valor+'" data-m="'+x.moeda+'">Registrar pagamento</button></span></div>').join('')+'</div>':'<div class="card mute">Ninguém deve nada.</div>')}
   else if(aba==='resumo')h+=resumoGrupo(regs.filter(r=>!r.excluido&&r.tipo==='desp'));
   else if(pode.configGrupo(g))h+=configGrupo(g);
-  main.innerHTML=h}
+  main.innerHTML=h;ligarBusca()}
 function resumoGrupo(desp){
   if(!desp.length)return'<div class="card mute">Sem despesas para resumir.</div>';
   const porM={};for(const r of desp){const e=efetivo(r);const o=porM[e.moeda]=porM[e.moeda]||{total:0,meu:0,pago:0,cats:{}};o.total+=e.total;o.meu+=e.part[EU]||0;o.pago+=e.pag[EU]||0;o.cats[r.cat||'geral']=(o.cats[r.cat||'geral']||0)+e.total}
@@ -194,8 +211,8 @@ function vAmigo(C,pid){
   if(porG.length)h+='<div class="small mute" style="margin-top:6px">'+porG.map(k=>{const cid=k.slice(1),gg=grupo(cid);return moedasDe(o[k]).map(m=>'<div class="n">'+(cid==='_'?'Sem grupo':esc(gg?gg.nome:'?'))+': '+(o[k][m]>0?'te deve ':'você deve ')+fmt(Math.abs(o[k][m]),m)+'</div>').join('')}).join('')+'</div>';
   h+='</div><div class="acoes"><button class="btn" data-a="novaDesp" data-p="'+pid+'">Adicionar despesa</button></div>';
   const regs=D.regs.filter(r=>!r.excluido&&(r.tipo==='pag'||r.tipo==='saldo'?(r.de===pid||r.para===pid):r.tipo==='desp'?(pid in r.pag||pid in r.part):false));
-  h+='<h2>Lançamentos com '+esc(p.nome)+'</h2>'+listaRegs(regs);
-  main.innerHTML=h}
+  h+='<h2>Lançamentos com '+esc(p.nome)+'</h2>'+campoBusca('p:'+pid,regs,false);
+  main.innerHTML=h;ligarBusca()}
 function vAtividade(){
   let h='<h1>'+(pode.historico()?'Atividade':'Buscar')+'</h1><label for="busca">Buscar lançamentos</label><input type="search" id="busca" placeholder="Descrição, pessoa ou valor">';
   h+='<div id="resBusca"></div>';
