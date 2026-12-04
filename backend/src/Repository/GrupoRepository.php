@@ -103,6 +103,19 @@ final class GrupoRepository
                 (object)(isset($c['fechamento']) ? ['fechamento' => $c['fechamento']] : [])]);
     }
 
+    /** consolidações vigentes de todos os grupos: [grupo_id, em_ms, por_usuario] (para os lembretes) */
+    public function consolidacoesVigentes(): array
+    {
+        return $this->db->query('select grupo_id, em_ms, por_usuario::text as por_usuario from splitapp.consolidacoes where reaberta_ms is null');
+    }
+
+    /** registra na consolidação vigente o último lembrete semanal (e se as contas já estão quitadas) */
+    public function marcarLembrete(string $grupoId, int $emMs, int $agoraMs, int $quantos, bool $quitado): void
+    {
+        $this->db->execute("update splitapp.consolidacoes set extra = coalesce(extra, '{}'::jsonb) || jsonb_build_object('lembrete_ms', ?::bigint, 'lembretes', ?::int, 'quitado', ?::boolean)
+            where grupo_id = ? and em_ms = ? and reaberta_ms is null", [$agoraMs, $quantos, $quitado ? 'true' : 'false', $grupoId, $emMs]);
+    }
+
     public function reabrirConsolidacao(string $grupoId, int $emMs): void
     {
         $this->db->execute('update splitapp.consolidacoes set reaberta_ms = ? where grupo_id = ? and reaberta_ms is null', [$emMs, $grupoId]);

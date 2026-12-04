@@ -22,5 +22,8 @@ foreach (glob($home . '/repositories/*/backend/bin/atualizar.sh') ?: [] as $scri
 }
 
 $config = Config::carregar(__DIR__ . '/../config/config.php');
-$r = App::notificacoes($config, App::conectar($config))->enviarPendentes();
+$db = App::conectar($config);
+$r = App::notificacoes($config, $db)->enviarPendentes();
 echo date('c') . " usuarios={$r['usuarios']} avisos={$r['avisos']} falhas={$r['falhas']}\n";
+// lembrete semanal do fechamento a quem ainda tem valor em aberto
+foreach (App::lembretes($config, $db)->enviarDevidos((int)(microtime(true) * 1000)) as $l) echo date('c') . " $l\n";

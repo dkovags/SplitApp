@@ -6,3 +6,4 @@ deployment:
     - export DEPLOYPATH=/home/kovagsco/public_html/api/splitapp/
     - /bin/cp -R backend/src backend/bin backend/public $DEPLOYPATH
     - /bin/cp backend/.htaccess $DEPLOYPATH
+    - /bin/sh -c "echo $(git rev-parse --short HEAD) $(date '+%F %T') > ${DEPLOYPATH}versao.txt"

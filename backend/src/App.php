@@ -8,6 +8,7 @@ use SplitApp\Application\CadastroService;
 use SplitApp\Application\Config;
 use SplitApp\Application\ConsolidacaoService;
 use SplitApp\Application\FechamentoService;
+use SplitApp\Application\LembreteService;
 use SplitApp\Infra\Email\CorreioPhp;
 use SplitApp\Application\ConsultaService;
 use SplitApp\Application\ContaService;
@@ -81,6 +82,7 @@ final class App
 
         $r = $this->router = new Router();
         $r->add('GET', '/saude', fn() => Response::json(['ok' => true]), true);
+        $r->add('GET', '/versao', fn() => Response::json(['versao' => trim((string)@file_get_contents(dirname(__DIR__) . '/versao.txt')) ?: 'desconhecida']), true);
         $r->add('GET', '/auth/google', [$authC, 'google'], true);
         $r->add('GET', '/auth/google/retorno', [$authC, 'retorno'], true);
         $r->add('POST', '/auth/dev', [$authC, 'dev'], true);
@@ -116,6 +118,12 @@ final class App
         $arq = (string)$config->get('push.arquivo_chaves', dirname(__DIR__) . '/config/vapid.json');
         return new NotificacaoService(new PushRepository($db), new PessoaRepository($db), new WebPush($arq, $url),
             (string)$config->exigir('app.dono_email'), $url);
+    }
+
+    public static function lembretes(Config $config, Database $db): LembreteService
+    {
+        $pessoas = new PessoaRepository($db);
+        return new LembreteService(new GrupoRepository($db), new LancamentoRepository($db), new AtividadeRepository($db), self::fechamento($config, $pessoas));
     }
 
     /** fechamento: registro gravado na consolidação e e-mail (mail() da hospedagem; 'email.ativo' => false desliga só o e-mail) */
