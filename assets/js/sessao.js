@@ -150,8 +150,8 @@ function motor(db, ini) {
           js = JSON.stringify(x) }, 'Não salvei ' + (x.nome || x.desc || 'um item'));
         if (r === true) base[t][id] = js; else if (r === 'recusado') { base[t][id] = js; recusou = true } else falhou = true
       }
-      if (t === 'pessoas' && ini.admin) for (const id of Object.keys(base[t])) if (!atual.has(id)) {
-        const r = await tentar(() => db.apagar('pessoas', id), 'Não removi a pessoa');
+      if ((t === 'pessoas' && ini.admin) || t === 'grupos') for (const id of Object.keys(base[t])) if (!atual.has(id)) {
+        const r = await tentar(() => db.apagar(RECURSOS[t], id), t === 'grupos' ? 'Não excluí o grupo' : 'Não removi a pessoa');
         if (r === true || r === 'recusado') { delete base[t][id]; if (r === 'recusado') recusou = true } else falhou = true
       }
     }
