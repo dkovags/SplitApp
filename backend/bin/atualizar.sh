@@ -13,6 +13,7 @@ main() {
     [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && return 0
     git reset -q --hard origin/main || return 1
     cp -R backend/src backend/bin backend/public "$DEST"/ && cp backend/.htaccess "$DEST"/ \
+        && echo "$(git rev-parse --short HEAD) $(date '+%F %T')" > "$DEST/versao.txt" \
         && echo "$(date '+%F %T') publicado $(git rev-parse --short HEAD): $(git log -1 --format=%s)"
 }
 main "$@"; exit $?

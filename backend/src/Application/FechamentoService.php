@@ -24,10 +24,10 @@ final class FechamentoService
     }
 
     /** Envia a todos os participantes com e-mail. @return array{enviados:int,sem_email:list<string>,falhas:list<string>} */
-    public function enviar(array $g, array $regs, array $cons, ?string $responderPara): ?array
+    public function enviar(array $g, array $regs, array $cons, ?string $responderPara, ?array $rel = null, ?array $soPara = null, bool $lembrete = false): ?array
     {
         if (!$this->correio) return null;
-        $rel = $this->montar($g, $regs, $cons);
+        $rel ??= $this->montar($g, $regs, $cons);
         $out = ['enviados' => 0, 'sem_email' => [], 'falhas' => []];
         $anexo = null;   // o PDF é o mesmo para todos; se falhar, o e-mail vai sem ele
         try {
@@ -35,9 +35,10 @@ final class FechamentoService
             $anexo = ['nome' => $arq, 'tipo' => 'application/pdf', 'dados' => $this->pdf($rel)];
         } catch (\Throwable $e) { error_log('SplitApp PDF do fechamento: ' . $e->getMessage()); }
         foreach ($rel['pessoas'] as $id => $p) {
+            if ($soPara !== null && !in_array((string)$id, $soPara, true)) continue;
             $email = trim((string)($p['email'] ?? '')) ?: ($id === 'eu' ? $this->donoEmail : '');
             if ($email === '') { $out['sem_email'][] = $p['nome']; continue; }
-            [$assunto, $html, $texto] = $this->mensagem($rel, $id);
+            [$assunto, $html, $texto] = $this->mensagem($rel, (string)$id, $lembrete);
             $this->correio->enviar($email, $assunto, $html, $texto, $responderPara, $anexo ? [$anexo] : []) ? $out['enviados']++ : $out['falhas'][] = $p['nome'];
         }
         return $out;
@@ -268,7 +269,7 @@ final class FechamentoService
     }
 
     /** assunto, HTML e texto para uma pessoa */
-    public function mensagem(array $r, string $eu): array
+    public function mensagem(array $r, string $eu, bool $lembrete = false): array
     {
         $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
         $T = $r['moeda']; $nome = fn($id) => $r['pessoas'][$id]['nome'] ?? $id;
@@ -289,7 +290,9 @@ final class FechamentoService
             $resumo = 'Você está quite'; $detalhe = [($r['final'][$eu] ?? 0) && $pagos ? 'Os pagamentos já registrados acertaram a sua parte.' : 'Nada a pagar nem a receber.'];
         }
         if ($pagos && ($meus || $recebo)) $detalhe[] = 'Já descontados os pagamentos feitos depois do fechamento.';
-        $assunto = 'Fechamento de ' . $r['grupo'] . ': ' . mb_strtolower(mb_substr($resumo, 0, 1)) . mb_substr($resumo, 1);
+        $assunto = ($lembrete ? 'Lembrete: fechamento de ' : 'Fechamento de ') . $r['grupo'] . ': ' . mb_strtolower(mb_substr($resumo, 0, 1)) . mb_substr($resumo, 1);
+        $dias = intdiv(max(0, (int)(microtime(true) * 1000) - $r['em']), 86400000);
+        $aviso = $lembrete ? 'Lembrete semanal: o fechamento foi há ' . $dias . ($dias === 1 ? ' dia' : ' dias') . ' e ainda há valores em aberto. Quando todos acertarem, os lembretes param.' : '';
         $link = $this->urlApp . '#/g/' . rawurlencode($r['gid']) . '/saldos';
 
         $cor = '#0f3d3e';
@@ -322,6 +325,7 @@ final class FechamentoService
             . '<div style="background:' . $cor . ';color:#fff;border-radius:14px 14px 0 0;padding:18px 20px"><div style="font-size:13px;opacity:.8">SplitApp · fechamento</div><div style="font-size:22px;font-weight:bold;margin-top:4px">' . $h($r['grupo']) . '</div>'
             . '<div style="font-size:13px;opacity:.85;margin-top:6px">Consolidado em ' . $h($quando) . ($r['por'] ? ' por ' . $h($r['por']) : '') . ' · em ' . $h($T) . ' · ' . $r['lancamentos'] . ' lançamentos</div></div>'
             . '<div style="background:#fff;border-radius:0 0 14px 14px;padding:18px 20px">'
+            . ($aviso ? '<div style="background:#fff4e0;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px">' . $h($aviso) . '</div>' : '')
             . '<div style="background:#eef4f2;border-radius:10px;padding:14px 16px;margin-bottom:18px"><div style="font-size:12px;color:#5d6762">' . $h($nome($eu)) . '</div><div style="font-size:20px;font-weight:bold;margin:2px 0 6px">' . $h($resumo) . '</div>'
             . implode('', array_map(fn($l) => '<div style="font-size:14px">' . $h($l) . '</div>', $detalhe)) . '</div>'
             . ($pagos ? '<div style="font-size:15px;font-weight:bold;margin-top:4px">Pagamentos feitos depois do fechamento</div>' . $tabela('<th style="' . $th . '">Data</th><th style="' . $th . '">Quem pagou a quem</th><th style="' . $th . ';text-align:right">Valor</th>', $pagosHtml) : '')
@@ -333,7 +337,7 @@ final class FechamentoService
             . '<div style="text-align:center;margin:8px 0 4px"><a href="' . $h($link) . '" style="display:inline-block;background:' . $cor . ';color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:999px">Ver no SplitApp</a></div>'
             . '</div><div style="font-size:12px;color:#5d6762;text-align:center;margin-top:12px">Você recebeu este e-mail por participar do grupo ' . $h($r['grupo']) . ' no SplitApp. Os valores usam o câmbio congelado na consolidação.</div></div></body></html>';
 
-        $texto = "SplitApp · fechamento de {$r['grupo']}\nConsolidado em $quando" . ($r['por'] ? " por {$r['por']}" : '') . " · em $T\n\n$resumo\n" . implode("\n", array_map(fn($l) => "  $l", $detalhe))
+        $texto = ($aviso ? "$aviso\n\n" : '') . "SplitApp · fechamento de {$r['grupo']}\nConsolidado em $quando" . ($r['por'] ? " por {$r['por']}" : '') . " · em $T\n\n$resumo\n" . implode("\n", array_map(fn($l) => "  $l", $detalhe))
             . ($pagos ? "\n\nPagamentos feitos depois do fechamento:\n" . implode("\n", array_map(fn($a) => '  ' . $dt($a['data']) . ' ' . $nome($a['de']) . ' → ' . $nome($a['para']) . ': ' . self::dinheiro($a['valor'], $T), $pagos)) : '')
             . "\n\n" . ($pagos ? 'Quem ainda paga quem' : 'Quem paga quem') . ":\n" . ($pl ? implode("\n", array_map(fn($x) => '  ' . $nome($x['de']) . ' → ' . $nome($x['para']) . ': ' . self::dinheiro($x['valor'], $T) . ($r['pessoas'][$x['para']]['pix'] ? ' (Pix: ' . $r['pessoas'][$x['para']]['pix'] . ')' : ''), $pl)) : '  Ninguém deve mais nada.')
             . "\n\nSaldo de cada um no fechamento, em $T:\n" . implode("\n", array_map(fn($id) => '  ' . $nome($id) . ': ' . ($r['final'][$id] > 0 ? 'recebe ' : ($r['final'][$id] < 0 ? 'paga ' : '')) . self::dinheiro(abs($r['final'][$id]), $T), array_keys($r['pessoas'])))

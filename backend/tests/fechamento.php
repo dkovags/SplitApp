@@ -72,6 +72,13 @@ $c('lista o pagamento feito', str_contains($txB, 'Pagamentos feitos depois do fe
 $c('quem recebe vê só o que falta', $asA === 'Fechamento de Viagem: você recebe R$ 100,00');
 $c('PDF anexado ao e-mail', ($cx[0]['anexos'][0]['tipo'] ?? '') === 'application/pdf' && str_starts_with($cx[0]['anexos'][0]['dados'], '%PDF-1.4') && str_ends_with($cx[0]['anexos'][0]['dados'], "%%EOF\n") && $cx[0]['anexos'][0]['nome'] === 'fechamento-viagem.pdf');
 $c('PDF com pagamentos posteriores', str_starts_with($s->pdf($rp), '%PDF'));
+// lembrete semanal: só para quem tem valor em aberto, com aviso e o PDF
+$correio->caixa = [];
+$rl = $s->enviar($g, $regsP, $cons, null, $rp, array_map('strval', array_keys(array_filter($rp['restante']))), true);
+$paras = array_column($correio->caixa, 'para');
+$c('lembrete só a quem tem valor em aberto', $rl['enviados'] === 2 && in_array('ana@x.com', $paras, true) && in_array('dono@x.com', $paras, true) && !in_array('bruno@x.com', $paras, true));
+$c('assunto e aviso do lembrete', str_starts_with($correio->caixa[0]['assunto'], 'Lembrete: fechamento de Viagem:') && str_contains($correio->caixa[0]['texto'], 'Lembrete semanal'));
+$c('lembrete leva o PDF', !empty($correio->caixa[0]['anexos']));
 foreach ($cx as $i => $m) file_put_contents("/tmp/fechamento-$i.html", $m['html']);
 echo $porPara['bruno@x.com']['texto'];
 echo "$ok ok, $f falharam\n"; exit($f ? 1 : 0);
