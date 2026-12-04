@@ -95,6 +95,7 @@ final class App
         $r->add('PUT', '/pessoas/{id}', [$dados, 'salvarPessoa']);
         $r->add('DELETE', '/pessoas/{id}', [$dados, 'removerPessoa']);
         $r->add('PUT', '/grupos/{id}', [$dados, 'salvarGrupo']);
+        $r->add('DELETE', '/grupos/{id}', [$dados, 'excluirGrupo']);
         $r->add('POST', '/grupos/{id}/consolidacao', [$dados, 'consolidar']);
         $r->add('DELETE', '/grupos/{id}/consolidacao', [$dados, 'reabrir']);
         $r->add('POST', '/grupos/{id}/consolidacao/email', [$dados, 'reenviarFechamento']);

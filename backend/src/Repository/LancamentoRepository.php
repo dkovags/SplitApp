@@ -38,6 +38,11 @@ final class LancamentoRepository
         return $this->montar($this->db->query('select l.* from splitapp.lancamentos l where l.id = ?', [$id]))[0] ?? null;
     }
 
+    public function contarAtivosDoGrupo(string $grupoId): int
+    {
+        return (int)($this->db->one('select count(*) as n from splitapp.lancamentos where grupo_id = ? and excluido is not true', [$grupoId])['n'] ?? 0);
+    }
+
     public function grupoTemLancamentosAtivosDe(string $grupoId, string $pessoaId): bool
     {
         return (bool)$this->db->one(

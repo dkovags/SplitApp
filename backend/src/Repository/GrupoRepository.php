@@ -116,6 +116,15 @@ final class GrupoRepository
             where grupo_id = ? and em_ms = ? and reaberta_ms is null", [$agoraMs, $quantos, $quitado ? 'true' : 'false', $grupoId, $emMs]);
     }
 
+    /** apaga o grupo com os lançamentos excluídos e os lotes dele (membros e consolidações saem em cascata) */
+    public function apagar(string $id): void
+    {
+        $this->db->execute('delete from splitapp.lancamento_envolvidos where lancamento_id in (select id from splitapp.lancamentos where grupo_id = ?)', [$id]);
+        $this->db->execute('delete from splitapp.lancamentos where grupo_id = ?', [$id]);
+        $this->db->execute('delete from splitapp.lotes where grupo_id = ?', [$id]);
+        $this->db->execute('delete from splitapp.grupos where id = ?', [$id]);
+    }
+
     public function reabrirConsolidacao(string $grupoId, int $emMs): void
     {
         $this->db->execute('update splitapp.consolidacoes set reaberta_ms = ? where grupo_id = ? and reaberta_ms is null', [$emMs, $grupoId]);

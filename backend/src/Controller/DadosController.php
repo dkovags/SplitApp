@@ -44,6 +44,12 @@ final class DadosController
         return Response::json($this->cadastro->salvarPessoa($c, $r->rota['id'], $r->documento()));
     }
 
+    public function excluirGrupo(Request $r, Contexto $c): Response
+    {
+        $this->cadastro->excluirGrupo($c, $r->rota['id']);
+        return Response::vazio();
+    }
+
     public function removerPessoa(Request $r, Contexto $c): Response
     {
         $this->cadastro->removerPessoa($c, $r->rota['id']);

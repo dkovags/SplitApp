@@ -303,7 +303,7 @@ function configGrupo(g){
   '<label class="opc"><input type="checkbox" id="cgSimp"'+(g.simplificar!==false?' checked':'')+'> <span><b>Simplificar dívidas</b><br><span class="mute small">Reorganiza as dívidas para o menor número de pagamentos, sem mudar o saldo de ninguém.</span></span></label>'+
   '<h3>Pessoas do grupo</h3><div class="chips" id="cgMembros">'+[EU,...D.pessoas.map(p=>p.id)].map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+g.membros.includes(id)+'"'+(id===EU?' disabled':'')+'>'+esc(nome(id))+'</button>').join('')+'</div>'+
   '<div class="acoes"><button class="btn sm alt" data-a="novaPessoa" data-g="'+g.id+'">Nova pessoa</button></div>'+
-  '<p class="erro" id="cgErro"></p><div class="acoes"><button class="btn" data-a="salvarGrupo" data-g="'+g.id+'">Salvar</button><button class="btn alt" data-a="importarSw" data-g="'+g.id+'">Importar do Splitwise</button><button class="btn alt" data-a="exportar" data-g="'+g.id+'">Exportar CSV</button><button class="btn alt" data-a="arquivar" data-g="'+g.id+'">'+(g.arquivado?'Desarquivar':'Arquivar')+'</button></div></div>'}
+  '<p class="erro" id="cgErro"></p><div class="acoes"><button class="btn" data-a="salvarGrupo" data-g="'+g.id+'">Salvar</button><button class="btn alt" data-a="importarSw" data-g="'+g.id+'">Importar do Splitwise</button><button class="btn alt" data-a="exportar" data-g="'+g.id+'">Exportar CSV</button><button class="btn alt" data-a="arquivar" data-g="'+g.id+'">'+(g.arquivado?'Desarquivar':'Arquivar')+'</button><button class="btn del" data-a="excluirGrupo" data-g="'+g.id+'">Excluir grupo</button></div></div>'}
 
 function vAmigo(C,pid){
   const p=pessoa(pid);if(!p){main.innerHTML='<p>Pessoa não encontrada.</p><a href="#/amigos">Voltar</a>';return}
@@ -1217,6 +1217,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   else if(a==='verReg')verReg(ds.id);
   else if(a==='aba')irPara('#/g/'+ds.g+'/'+ds.aba);
   else if(a==='exportar')exportar(ds.g);
+  else if(a==='excluirGrupo'){const g=grupo(ds.g);if(!g)return;
+    // só sai grupo sem lançamentos ativos; os excluídos vão junto (no servidor também)
+    const n=D.regs.filter(r=>r.grupo===g.id&&!r.excluido).length;
+    if(n){alert('O grupo '+g.nome+' tem '+n+(n===1?' lançamento':' lançamentos')+'. Exclua os lançamentos antes'+(travado(g.id)?' (o grupo está fechado: reabra primeiro)':'')+' ou use Arquivar para tirá-lo da lista.');return}
+    if(!confirm('Excluir o grupo '+g.nome+'? Isso não pode ser desfeito.'))return;
+    D.grupos.splice(D.grupos.indexOf(g),1);for(let i=D.regs.length-1;i>=0;i--)if(D.regs[i].grupo===g.id)D.regs.splice(i,1);
+    log('Grupo excluído: '+g.nome);salvar();irPara('#/grupos')}
   else if(a==='arquivar'){const g=grupo(ds.g);g.arquivado=!g.arquivado;log('Grupo '+(g.arquivado?'arquivado':'desarquivado')+': '+g.nome,null,g.id);salvar();render()}
   else if(a==='salvarGrupo'){const g=grupo(ds.g),n=$('#cgNome').value.trim();if(!n){$('#cgErro').textContent='Informe o nome.';return}
     const novos=[...document.querySelectorAll('#cgMembros .chip')].filter(c=>c.getAttribute('aria-pressed')==='true').map(c=>c.dataset.id);

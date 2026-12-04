@@ -59,6 +59,18 @@ final class CadastroService
         $this->pessoas->apagar($id);   // sai dos grupos junto (FK em cascata)
     }
 
+    /** exclui um grupo sem lançamentos ativos (quem criou ou o administrador); os excluídos saem junto */
+    public function excluirGrupo(Contexto $c, string $id): void
+    {
+        $g = $this->grupos->porId($id);
+        if (!$g) return;
+        $pol = new Politica($c);
+        if (!$pol->verGrupo($g) || !$pol->configurarGrupo($g)) throw HttpException::proibido('Só quem criou o grupo (ou o administrador) pode excluí-lo.');
+        $n = $this->lancamentos->contarAtivosDoGrupo($id);
+        if ($n > 0) throw new ErroValidacao('O grupo ' . $g['nome'] . ' tem ' . $n . ($n === 1 ? ' lançamento' : ' lançamentos') . '. Exclua os lançamentos antes ou arquive o grupo.');
+        $this->db->transaction(fn() => $this->grupos->apagar($id));
+    }
+
     public function salvarGrupo(Contexto $c, string $id, array $doc): array
     {
         $pol = new Politica($c);
