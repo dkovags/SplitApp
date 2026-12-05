@@ -115,7 +115,7 @@ function meuSaldoGrupo(C,gid){const l=(C.ctx[gid]&&C.ctx[gid].liq[EU])||{};retur
 function listaGrupos(C,gs){return'<div class="lista">'+gs.map(g=>{const l=meuSaldoGrupo(C,g.id);return'<a class="item" href="#/g/'+g.id+'"><span class="av" style="background:'+cor(g.id)+';border-radius:10px" aria-hidden="true">'+esc(g.nome.charAt(0).toUpperCase())+'</span><span class="t"><b>'+esc(g.nome)+'</b><small>'+g.membros.length+' pessoas · '+g.moeda+'</small></span><span class="v">'+(moedasDe(l).length?moedasDe(l).map(m=>'<span class="'+(l[m]>0?'pos':'neg')+'" style="display:block;margin:2px 0">'+(l[m]>0?'a receber ':'a pagar ')+'<b class="n" style="display:inline">'+fmt(Math.abs(l[m]),m)+'</b></span>').join(''):'<span class="mute">quites</span>')+'</span></a>'}).join('')+'</div>'}
 function vGrupos(C){
   const at=D.grupos.filter(g=>!g.arquivado),ar=D.grupos.filter(g=>g.arquivado);
-  let h='<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Grupos</h1><button class="btn sm alt" data-a="importarSw">Importar do Splitwise</button><button class="btn sm" data-a="novoGrupo">Novo grupo</button></div>';
+  let h='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="flex:1 0 auto">Grupos</h1><button class="btn sm alt" data-a="importarSw">Importar do Splitwise</button><button class="btn sm" data-a="novoGrupo">Novo grupo</button></div>';
   h+=at.length?listaGrupos(C,at):'<div class="lista"><div class="vazio">Nenhum grupo ainda.</div></div>';
   if(ar.length)h+='<details><summary>Arquivados ('+ar.length+')</summary>'+listaGrupos(C,ar)+'</details>';
   if(REM.admin&&REM.gruposExcluidos)h+='<details id="gxBox"><summary>Grupos excluídos</summary><div id="gxLista"><p class="small mute">Carregando…</p></div></details>';
@@ -135,7 +135,7 @@ function vAmigos(C){
     '<small>'+(p.email||(eu&&REM.email)?esc(p.email||REM.email):'<span class="neg">sem Gmail: não entra no SplitApp</span>')+'</small>'+
     '<small>Pix: '+(p.pix?esc(p.pix):'<span class="mute">não informado</span>')+'</small>'+
     '<small>Grupos: '+(gs.length?gs.join(', '):'<span class="mute">nenhum</span>')+'</small></span>'+(pode.editarPessoa(p)?'<span class="v small mute">Editar</span>':'')+'</button>'};
-  let h='<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Pessoas</h1><button class="btn sm" data-a="novaPessoa">Nova pessoa</button></div>'+
+  let h='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="flex:1 0 auto">Pessoas</h1><button class="btn sm" data-a="novaPessoa">Nova pessoa</button></div>'+
     '<p class="small mute" style="margin:4px 0 14px">Cadastro de quem participa: nome, Gmail (para entrar com o Google), Pix e os grupos de cada um. Os saldos ficam nos grupos e no Relatório.</p>';
   h+='<div class="lista">'+linha(D.meuPerfil,true)+ps.map(p=>linha(p)).join('')+'</div>';
   if(!ps.length)h+='<div class="vazio">Ninguém cadastrado ainda.</div>';
