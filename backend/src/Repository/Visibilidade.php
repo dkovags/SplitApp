@@ -39,6 +39,7 @@ final class Visibilidade
         if ($c->admin) return ['true', []];
         return ["($alias.id = ?
                  or exists (select 1 from splitapp.grupo_membros a join splitapp.grupo_membros b on a.grupo_id = b.grupo_id
+                            join splitapp.grupos gv on gv.id = a.grupo_id and gv.excluido_ms is null
                             where a.pessoa_id = ? and b.pessoa_id = $alias.id)
                  or exists (select 1 from splitapp.lancamento_envolvidos a join splitapp.lancamento_envolvidos b on a.lancamento_id = b.lancamento_id
                             where a.grupo_id is null and a.pessoa_id = ? and b.pessoa_id = $alias.id)

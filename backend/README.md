@@ -58,6 +58,9 @@ Contra um banco de teste: `API=http://localhost:8080 DONO=... CONVIDADO=... GRUP
 5. **Exclusão lógica de grupos**: migração `007_grupo_excluido.sql` (já aplicada no banco em 05/12/2026). O grupo excluído some para
    todos (listas, relatório, notificações e lembretes) e fica no banco; o administrador vê e restaura em Grupos › Grupos excluídos
    (`GET /grupos-excluidos`, `POST /grupos/{id}/restaurar`).
+6. **Exclusão lógica de pessoas**: migração `008_pessoa_excluida.sql` (já aplicada em 05/12/2026). `DELETE /pessoas/{id}` só exclui
+   quem está zerado em todos os grupos e sem grupo (administrador ou quem cadastrou); a pessoa some das listas e perde o acesso, o nome
+   continua nos lançamentos. O administrador restaura em Pessoas › Pessoas excluídas (`POST /pessoas/{id}/restaurar`).
 
 ## Virada (sem perder lançamentos)
 

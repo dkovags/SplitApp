@@ -33,6 +33,17 @@ final class LancamentoRepository
         return $this->montar($this->db->query('select l.* from splitapp.lancamentos l where l.grupo_id = ? order by l.data nulls first, l.criado_ms, l.id', [$grupoId]));
     }
 
+    /** lançamentos de todos os contextos em que a pessoa tem saldo possível: grupos (ativos) de que participa ou em que aparece, e os sem grupo em que aparece */
+    public function contextosDe(string $pessoaId): array
+    {
+        return $this->montar($this->db->query("select l.* from splitapp.lancamentos l
+            where (l.grupo_id is not null and not exists (select 1 from splitapp.grupos gx where gx.id = l.grupo_id and gx.excluido_ms is not null)
+                   and (l.grupo_id in (select gm.grupo_id from splitapp.grupo_membros gm where gm.pessoa_id = ?)
+                        or l.grupo_id in (select le.grupo_id from splitapp.lancamento_envolvidos le where le.pessoa_id = ? and le.grupo_id is not null)))
+               or (l.grupo_id is null and exists (select 1 from splitapp.lancamento_envolvidos le where le.lancamento_id = l.id and le.pessoa_id = ?))
+            order by l.data nulls first, l.criado_ms, l.id", [$pessoaId, $pessoaId, $pessoaId]));
+    }
+
     public function porId(string $id): ?array
     {
         return $this->montar($this->db->query('select l.* from splitapp.lancamentos l where l.id = ?', [$id]))[0] ?? null;

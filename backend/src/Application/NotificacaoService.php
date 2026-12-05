@@ -67,7 +67,7 @@ final class NotificacaoService
         $avisos = 0; $falhas = 0; $usuarios = 0;
         foreach ($this->push->usuariosInscritos() as $u) {
             $email = strtolower((string)$u['email']);
-            $pessoa = $email === strtolower($this->donoEmail) ? 'eu' : $this->pessoas->idPorEmail($email);
+            $pessoa = $email === strtolower($this->donoEmail) ? 'eu' : $this->pessoas->idAtivoPorEmail($email);
             if ($pessoa === null) { $this->push->avancar($u['id'], $agora); continue; }
             $novas = $this->push->novidades($pessoa, $u['id'], (string)$u['ate'], $agora);
             if ($novas) {

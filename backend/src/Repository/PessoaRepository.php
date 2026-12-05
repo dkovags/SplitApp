@@ -9,7 +9,7 @@ use SplitApp\Infra\Db\Valores;
 
 final class PessoaRepository
 {
-    private const COLS = 'p.id, p.nome, p.email, p.pix, p.criado_por, p.extra';
+    private const COLS = 'p.id, p.nome, p.email, p.pix, p.criado_por, p.extra, p.excluido_ms';
 
     public function __construct(private readonly Database $db)
     {
@@ -19,6 +19,7 @@ final class PessoaRepository
     {
         $d = ['id' => $l['id'], 'nome' => $l['nome'], 'email' => $l['email'] ?? '', 'pix' => $l['pix'] ?? ''];
         if ($l['criado_por'] !== null) $d['criadoPor'] = $l['criado_por'];
+        if (($l['excluido_ms'] ?? null) !== null) $d['excluido'] = (int)$l['excluido_ms'];
         foreach (get_object_vars(Valores::json($l['extra']) ?? new \stdClass()) as $k => $v) $d[$k] ??= $v;
         return $d;
     }
@@ -43,6 +44,24 @@ final class PessoaRepository
         return $l['id'] ?? null;
     }
 
+    /** cadastro com acesso: pessoa excluída não entra mais */
+    public function idAtivoPorEmail(string $email): ?string
+    {
+        $l = $this->db->one('select id from splitapp.pessoas where email = ? and excluido_ms is null', [strtolower($email)]);
+        return $l['id'] ?? null;
+    }
+
+    public function marcarExcluida(string $id, string $usuarioId, int $emMs): void
+    {
+        $this->db->execute('update splitapp.pessoas set excluido_ms = ?, excluido_por = ?::uuid, alterado_em = now() where id = ? and excluido_ms is null',
+            [$emMs, $usuarioId, $id]);
+    }
+
+    public function restaurar(string $id): void
+    {
+        $this->db->execute('update splitapp.pessoas set excluido_ms = null, excluido_por = null, alterado_em = now() where id = ?', [$id]);
+    }
+
     /** @param list<string> $ids @return list<string> os que existem */
     public function existentes(array $ids): array
     {
@@ -60,7 +79,7 @@ final class PessoaRepository
 
     public function salvar(array $doc, ?string $criadoPor): void
     {
-        $extra = array_diff_key($doc, array_flip(['id', 'nome', 'email', 'pix', 'criadoPor']));
+        $extra = array_diff_key($doc, array_flip(['id', 'nome', 'email', 'pix', 'criadoPor', 'excluido']));
         $email = strtolower(trim((string)($doc['email'] ?? '')));
         $pix = trim((string)($doc['pix'] ?? ''));
         $this->db->execute(

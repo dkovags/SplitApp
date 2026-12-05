@@ -97,7 +97,7 @@ final class AutenticacaoService
 
     private function temAcesso(string $email): bool
     {
-        return $email === $this->dono() || $this->pessoas->idPorEmail($email) !== null;
+        return $email === $this->dono() || $this->pessoas->idAtivoPorEmail($email) !== null;
     }
 
     /** Contexto da requisição a partir do token do cookie; null se não houver sessão válida. */
@@ -108,8 +108,8 @@ final class AutenticacaoService
         if (!$u) return null;
         $email = strtolower($u['email']);
         $admin = $email === $this->dono();
-        $pessoa = $this->pessoas->idPorEmail($email);
-        if (!$admin && $pessoa === null) return null;      // cadastro removido depois do login
+        $pessoa = $this->pessoas->idAtivoPorEmail($email);
+        if (!$admin && $pessoa === null) return null;      // cadastro removido (ou excluído) depois do login
         return new Contexto($u['id'], $email, $u['nome'], $admin, $pessoa);
     }
 

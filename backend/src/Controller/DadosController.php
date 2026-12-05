@@ -60,6 +60,11 @@ final class DadosController
         return Response::json($this->cadastro->restaurarGrupo($c, $r->rota['id']));
     }
 
+    public function restaurarPessoa(Request $r, Contexto $c): Response
+    {
+        return Response::json($this->cadastro->restaurarPessoa($c, $r->rota['id']));
+    }
+
     public function removerPessoa(Request $r, Contexto $c): Response
     {
         $this->cadastro->removerPessoa($c, $r->rota['id']);

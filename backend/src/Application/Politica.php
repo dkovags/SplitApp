@@ -58,9 +58,9 @@ final class Politica
         return ($p['criadoPor'] ?? null) === $this->c->usuarioId && $p['id'] !== $this->c->pessoaId;
     }
 
-    public function removerPessoa(): bool
+    public function removerPessoa(?array $p = null): bool
     {
-        return $this->c->admin;
+        return $this->c->admin || ($p !== null && ($p['criadoPor'] ?? null) === $this->c->usuarioId && $p['id'] !== $this->c->pessoaId);
     }
 
     /** Histórico completo (de todos os grupos). Convidados veem só o deles: AtividadeRepository::visiveis. */

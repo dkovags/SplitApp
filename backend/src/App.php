@@ -94,6 +94,7 @@ final class App
         $r->add('GET', '/grupos/{id}/saldos', [$dados, 'saldosGrupo']);
         $r->add('PUT', '/pessoas/{id}', [$dados, 'salvarPessoa']);
         $r->add('DELETE', '/pessoas/{id}', [$dados, 'removerPessoa']);
+        $r->add('POST', '/pessoas/{id}/restaurar', [$dados, 'restaurarPessoa']);
         $r->add('PUT', '/grupos/{id}', [$dados, 'salvarGrupo']);
         $r->add('DELETE', '/grupos/{id}', [$dados, 'excluirGrupo']);
         $r->add('GET', '/grupos-excluidos', [$dados, 'gruposExcluidos']);

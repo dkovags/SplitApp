@@ -8,7 +8,7 @@ const main=$('#main'),dlg=$('#dlg');
 
 let ADMIN=true;
 // permissões na tela, só para mostrar ou esconder botões (a API aplica as mesmas regras, ver backend/src/Application/Politica.php): convidados lançam, criam grupos e geram relatórios; o histórico vem filtrado pela API (convidados veem o dos grupos deles)
-const pode={historico:()=>true,removerPessoa:()=>ADMIN,
+const pode={historico:()=>true,removerPessoa:p=>ADMIN||(!!p&&p.criadoPor===REM.uid&&p.id!==EU),
   editarPessoa:p=>ADMIN||p.id===EU||p.criadoPor===REM.uid,
   mudarEmail:p=>ADMIN||!p||(p.criadoPor===REM.uid&&p.id!==EU),
   configGrupo:g=>ADMIN||g.criadoPor===REM.uid};
@@ -36,6 +36,8 @@ const catInfo=k=>CATS.find(c=>c[0]===k)||CATS[0];
 const icCat=k=>{const c=catInfo(k);return'<span class="cat" style="background:'+c[2]+'22;color:'+c[2]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+c[3]+'"/></svg></span>'};
 const moedaPadrao=gid=>(gid&&grupo(gid)&&grupo(gid).moeda)||D.cfg.moeda||'BRL';
 const membros=gid=>gid&&grupo(gid)?grupo(gid).membros:null;
+// pessoa excluída (logicamente): some das listas de escolha, mas o nome continua nos lançamentos antigos
+const ativo=id=>{const p=pessoa(id);return!p||!p.excluido};const ativos=()=>D.pessoas.filter(p=>!p.excluido);
 function moedasUsadas(){const c={};for(const g of D.grupos)c[g.moeda]=(c[g.moeda]||0)+5;for(const r of D.regs){const m=r.tipo==='conv'?r.de:r.moeda;if(m)c[m]=(c[m]||0)+1;if(r.conv)c[r.conv.para]=(c[r.conv.para]||0)+1}return Object.keys(c).sort((a,b)=>c[b]-c[a])}
 
 // recorrência: cria as ocorrências vencidas como despesas comuns
@@ -129,7 +131,7 @@ function vGrupos(C){
         catch(e){b.disabled=false;b.textContent='Restaurar';alert('Não consegui restaurar ('+(e.message||'erro')+').')}})}
     catch(e){el.innerHTML='<p class="aviso">Não consegui carregar os grupos excluídos ('+esc(e.message||'erro')+').</p>'}}}
 function vAmigos(C){
-  const ps=D.pessoas.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const ps=ativos().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')),px=D.pessoas.filter(p=>p.excluido);
   const gruposDe=id=>D.grupos.filter(g=>!g.arquivado&&g.membros.includes(id)).map(g=>esc(g.nome));
   const linha=(p,eu)=>{const gs=gruposDe(p.id);return'<button class="item" data-a="editarPessoa" data-id="'+p.id+'"'+(pode.editarPessoa(p)?'':' disabled')+'>'+avatar(p.id)+'<span class="t"><b>'+esc(eu?(p.nome==='Você'?'Seu cadastro':p.nome+' (você)'):p.nome)+'</b>'+
     '<small>'+(p.email||(eu&&REM.email)?esc(p.email||REM.email):'<span class="neg">sem Gmail: não entra no SplitApp</span>')+'</small>'+
@@ -139,7 +141,10 @@ function vAmigos(C){
     '<p class="small mute" style="margin:4px 0 14px">Cadastro de quem participa: nome, Gmail (para entrar com o Google), Pix e os grupos de cada um. Os saldos ficam nos grupos e no Relatório.</p>';
   h+='<div class="lista">'+linha(D.meuPerfil,true)+ps.map(p=>linha(p)).join('')+'</div>';
   if(!ps.length)h+='<div class="vazio">Ninguém cadastrado ainda.</div>';
-  main.innerHTML=h}
+  if(ADMIN&&px.length)h+='<details><summary>Pessoas excluídas ('+px.length+')</summary><div class="lista">'+px.map(p=>'<div class="item">'+avatar(p.id)+'<span class="t"><b>'+esc(p.nome)+'</b><small>excluída em '+new Date(p.excluido).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+(p.email?' · '+esc(p.email):'')+'</small></span><button class="btn sm alt" data-px="'+p.id+'">Restaurar</button></div>').join('')+'</div></details>';
+  main.innerHTML=h;
+  main.querySelectorAll('[data-px]').forEach(b=>b.onclick=async()=>{const p=pessoa(b.dataset.px);if(!confirm('Restaurar '+p.nome+'? Volta às listas e, com Gmail, recupera o acesso.'))return;b.disabled=true;b.textContent='Restaurando…';
+    try{await REM.restaurarPessoa(p.id);log('Pessoa restaurada: '+p.nome);preparar(await REM.recarregar());render()}catch(e){b.disabled=false;b.textContent='Restaurar';alert('Não consegui restaurar ('+(e.message||'erro')+').')}})}
 function pixHTML(p){return p&&p.pix?'<div class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1"><span class="small mute">Pix de '+esc(p.id===EU&&D.meuPerfil&&D.meuPerfil.nome?D.meuPerfil.nome:p.nome)+'</span><br><b class="n" style="word-break:break-all">'+esc(p.pix)+'</b></span><button class="btn sm alt" data-a="copiarPix" data-pix="'+esc(p.pix)+'">Copiar</button></div>':''}
 
 function linhaReg(r,ctxMoeda){
@@ -310,7 +315,7 @@ function configGrupo(g){
   '<div class="l2"><div><label for="cgMoeda">Moeda do grupo</label><select id="cgMoeda">'+opcoesMoeda(g.moeda,moedasUsadas())+'</select></div>'+
   '<div><label for="cgTipo">Tipo</label><select id="cgTipo">'+['Viagem','Casa','Casal','Outro'].map(t=>'<option'+(t===g.tipo?' selected':'')+'>'+t+'</option>').join('')+'</select></div></div>'+
   '<label class="opc"><input type="checkbox" id="cgSimp"'+(g.simplificar!==false?' checked':'')+'> <span><b>Simplificar dívidas</b><br><span class="mute small">Reorganiza as dívidas para o menor número de pagamentos, sem mudar o saldo de ninguém.</span></span></label>'+
-  '<h3>Pessoas do grupo</h3><div class="chips" id="cgMembros">'+[EU,...D.pessoas.map(p=>p.id)].map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+g.membros.includes(id)+'"'+(id===EU?' disabled':'')+'>'+esc(nome(id))+'</button>').join('')+'</div>'+
+  '<h3>Pessoas do grupo</h3><div class="chips" id="cgMembros">'+[EU,...D.pessoas.filter(p=>!p.excluido||g.membros.includes(p.id)).map(p=>p.id)].map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+g.membros.includes(id)+'"'+(id===EU?' disabled':'')+'>'+esc(nome(id))+'</button>').join('')+'</div>'+
   '<div class="acoes"><button class="btn sm alt" data-a="novaPessoa" data-g="'+g.id+'">Nova pessoa</button></div>'+
   '<p class="erro" id="cgErro"></p><div class="acoes"><button class="btn" data-a="salvarGrupo" data-g="'+g.id+'">Salvar</button><button class="btn alt" data-a="importarSw" data-g="'+g.id+'">Importar do Splitwise</button><button class="btn alt" data-a="exportar" data-g="'+g.id+'">Exportar CSV</button><button class="btn alt" data-a="arquivar" data-g="'+g.id+'">'+(g.arquivado?'Desarquivar':'Arquivar')+'</button><button class="btn del" data-a="excluirGrupo" data-g="'+g.id+'">Excluir grupo</button></div></div>'}
 
@@ -378,8 +383,8 @@ function formPessoa(p,depois,preGrupo){
     '<p class="small mute" style="margin:4px 0 0">'+(eu?'É com esta conta que você entra.':'Com o e-mail, a pessoa entra no SplitApp pelo Google e vê os grupos de que participa: lança despesas e acertos, cria grupos e gera relatórios. O histórico de alterações não aparece para ela.')+'</p>'+
     '<label for="pPix">Chave Pix</label><input id="pPix" autocomplete="off" value="'+esc(p&&(p.pix||p.obs)||'')+'" placeholder="CPF, e-mail, telefone ou chave aleatória">'+
     (!eu&&gsP.length?'<label>Grupos</label><div class="chips" id="pGrupos">'+gsP.map(g=>'<button type="button" class="chip" data-g="'+g.id+'" aria-pressed="'+selG.has(g.id)+'">'+esc(g.nome)+'</button>').join('')+'</div><p class="small mute" style="margin:4px 0 0">Toque para incluir ou tirar a pessoa do grupo. Quem já tem lançamentos num grupo não pode sair dele.</p>':'')+
-    (p&&!eu&&pode.removerPessoa()?'<p class="small mute" style="margin-top:14px">'+(temLanc?'Esta pessoa tem lançamentos e não pode ser removida.':'Sem lançamentos: pode ser removida.')+'</p>':'')+'<p class="erro" id="pErro"></p>',
-    (p&&!eu&&!temLanc&&pode.removerPessoa()?'<button class="btn del" id="pDel">Remover</button><span class="sp"></span>':'')+'<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="pOk">Salvar</button>');
+    (p&&!eu&&pode.removerPessoa(p)?'<p class="small mute" style="margin-top:14px">Só dá para excluir quem não tem saldo pendente. A pessoa some das listas e perde o acesso; o nome continua nas despesas antigas.'+(ADMIN?'':' O administrador pode restaurar.')+'</p>':'')+'<p class="erro" id="pErro"></p>',
+    (p&&!eu&&pode.removerPessoa(p)?'<button class="btn del" id="pDel">Excluir</button><span class="sp"></span>':'')+'<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="pOk">Salvar</button>');
   $('#pNome').focus();
   if($('#pGrupos'))$('#pGrupos').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const g=b.dataset.g;
     if(selG.has(g)){if(p&&lancNoGrupo(p.id,g)){$('#pErro').textContent=p.nome+' tem lançamentos em '+grupo(g).nome+' e não pode sair do grupo.';return}selG.delete(g)}else selG.add(g);
@@ -394,11 +399,14 @@ function formPessoa(p,depois,preGrupo){
     else{id=uid();D.pessoas.push({id,nome:n,email:em,pix,criadoPor:REM.uid});log('Pessoa adicionada: '+n+(em?' (com acesso)':''))}
     if(!eu)for(const g of gsP){const tem=g.membros.includes(id);if(selG.has(g.id)&&!tem){g.membros.push(id);log(n+' incluído(a) no grupo '+g.nome,null,g.id)}else if(!selG.has(g.id)&&tem&&!lancNoGrupo(id,g.id)){g.membros=g.membros.filter(m=>m!==id);log(n+' saiu do grupo '+g.nome,null,g.id)}}
     salvar();fechar();if(depois)depois(id);else render()};
-  const del=$('#pDel');if(del)del.onclick=()=>{D.pessoas=D.pessoas.filter(x=>x.id!==p.id);D.grupos.forEach(g=>g.membros=g.membros.filter(m=>m!==p.id));log('Pessoa removida: '+p.nome);salvar();fechar();irPara('#/amigos');render()};
+  const del=$('#pDel');if(del)del.onclick=async()=>{if(!confirm('Excluir '+p.nome+'? A pessoa some das listas e perde o acesso.'))return;
+    del.disabled=true;del.textContent='Excluindo…';$('#pErro').textContent='';
+    try{await REM.excluirPessoa(p.id);log('Pessoa excluída: '+p.nome);preparar(await REM.recarregar());fechar();irPara('#/amigos');render()}
+    catch(e){del.disabled=false;del.textContent='Excluir';$('#pErro').textContent=e.message||'Não consegui excluir.'}};
   $('#pNome').onkeydown=e=>{if(e.key==='Enter')$('#pOk').click()}}
 function formGrupo(){
   const sel=new Set([EU]);
-  const chips=()=>[EU,...D.pessoas.map(p=>p.id)].map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+sel.has(id)+'"'+(id===EU?' disabled':'')+'>'+esc(nome(id))+'</button>').join('');
+  const chips=()=>[EU,...ativos().map(p=>p.id)].map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+sel.has(id)+'"'+(id===EU?' disabled':'')+'>'+esc(nome(id))+'</button>').join('');
   abrir('Novo grupo','<label for="gNome">Nome do grupo</label><input id="gNome" placeholder="Ex.: Viagem a Buenos Aires" autocomplete="off"><div class="l2"><div><label for="gTipo">Tipo</label><select id="gTipo"><option>Viagem</option><option>Casa</option><option>Casal</option><option>Outro</option></select></div><div><label for="gMoeda">Moeda do grupo</label><select id="gMoeda">'+opcoesMoeda(D.cfg.moeda,moedasUsadas())+'</select></div></div>'+
     '<p class="small mute" style="margin-top:6px">Despesas em outra moeda podem ser convertidas para a moeda do grupo na hora do lançamento, pelo câmbio do Wise com tarifas e impostos.</p><h3>Quem participa</h3><div class="chips" id="gChips">'+chips()+'</div><div class="l3" style="margin-top:10px"><input id="gNova" placeholder="Adicionar pessoa nova" autocomplete="off"><button class="btn alt" id="gAdd" type="button">Adicionar</button></div><p class="erro" id="gErro"></p>',
     '<button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" id="gOk">Criar grupo</button>');
@@ -589,9 +597,9 @@ function formDespesa(r,gidIni,pidIni){
     part:ed?[...new Set([...Object.keys(r.pag),...Object.keys(r.part),...((r.div&&r.div.e&&r.div.e.ids)||[])])]:null,
     pagModo:ed&&Object.keys(r.pag).length>1?'varios':'um',pagUm:ed?Object.keys(r.pag)[0]:EU,pagVals:ed?{...r.pag}:{},
     modo:ed&&r.div?r.div.modo:'igual',e:ed&&r.div?JSON.parse(JSON.stringify(r.div.e)):{}};
-  if(!f.part)f.part=f.grupo?membros(f.grupo).slice():(pidIni?[EU,pidIni]:[EU]);
+  if(!f.part)f.part=f.grupo?membros(f.grupo).filter(ativo):(pidIni?[EU,pidIni]:[EU]);
   // num grupo, todos os membros vêm marcados (na edição também); a divisão guardada continua a mesma
-  if(f.grupo&&membros(f.grupo))f.part=[...new Set([...membros(f.grupo),...f.part])];
+  if(f.grupo&&membros(f.grupo))f.part=[...new Set([...membros(f.grupo).filter(ativo),...f.part])];
   const gsel=D.grupos.filter(g=>(!g.arquivado||g.id===f.grupo)&&!travado(g.id));
   abrir(ed?'Editar despesa':'Nova despesa',
    '<div class="conv" id="compBox" style="margin-top:10px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>Comprovante</b><br><span class="small mute" id="compSt">'+(ed&&r.anexo?'Anexado: '+esc(r.anexo.nome||'comprovante'):'Envie a foto ou o PDF (ou cole a imagem com Ctrl+V) e os dados são preenchidos.')+'</span></span>'+
@@ -614,7 +622,7 @@ function formDespesa(r,gidIni,pidIni){
   // A despesa guarda o valor original e a conversão congelada (taxa, total, origem e hora); sem a caixa marcada, fica na moeda em que foi paga.
   const W=conversorDespesa({ed,r,valor,moeda:()=>moeda.value,grupo:()=>f.grupo});
   W.atual();
-  function chips(){const todos=f.grupo?membros(f.grupo):[EU,...D.pessoas.map(p=>p.id)];
+  function chips(){const todos=(f.grupo?membros(f.grupo):[EU,...D.pessoas.map(p=>p.id)]).filter(id=>ativo(id)||f.part.includes(id));
     $('#dPart').innerHTML=todos.map(id=>'<button type="button" class="chip" data-id="'+id+'" aria-pressed="'+f.part.includes(id)+'">'+esc(nome(id))+'</button>').join('');
     $('#dNova').parentElement.hidden=!!f.grupo}
   function linhas(ids,campo,ph,dec){return ids.map(id=>'<div class="linha">'+avatar(id)+'<span class="nm">'+esc(nome(id))+'</span><input data-id="'+id+'" data-c="'+campo+'" inputmode="decimal" autocomplete="off" placeholder="'+ph+'" value="'+esc(valCampo(campo,id,dec))+'" aria-label="'+esc(nome(id))+'"></div>').join('')}
@@ -671,7 +679,7 @@ function formDespesa(r,gidIni,pidIni){
       res.innerHTML='<p class="small" style="margin:8px 0 0">'+(feito.length?'Preenchido: '+feito.join(', ')+'. ':'')+(faltou.length?'<span class="neg">Não encontrei: '+faltou.join(', ')+'.</span> ':'')+'Confira antes de salvar.</p>'+
         '<details><summary>Texto lido</summary><pre class="ocr">'+esc(texto.slice(0,4000))+'</pre></details>'}
     catch(err){st.textContent=fl.name+' · será guardado com a despesa';res.innerHTML='<p class="aviso">Não consegui ler o comprovante ('+esc(err.message||'erro')+'). Preencha os campos; o arquivo fica guardado mesmo assim.</p>'}};
-  $('#dGrupo').onchange=e=>{f.grupo=e.target.value||null;f.part=f.grupo?membros(f.grupo).slice():[EU];f.e={};moeda.value=moedaPadrao(f.grupo);chips();desenhar();W.atual()};
+  $('#dGrupo').onchange=e=>{f.grupo=e.target.value||null;f.part=f.grupo?membros(f.grupo).filter(ativo):[EU];f.e={};moeda.value=moedaPadrao(f.grupo);chips();desenhar();W.atual()};
   $('#dPart').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.id;
     if(f.part.includes(id)){if(f.part.length<=1)return;f.part=f.part.filter(x=>x!==id)}else{f.part.push(id);if(f.e.ids&&!f.e.ids.includes(id))f.e.ids.push(id)}chips();desenhar()};
   const addP=()=>{const n=$('#dNova').value.trim();if(!n)return;let p=D.pessoas.find(x=>x.nome.toLowerCase()===n.toLowerCase());if(!p){p={id:uid(),nome:n,criadoPor:REM.uid};D.pessoas.push(p);log('Pessoa adicionada: '+n)}if(!f.part.includes(p.id))f.part.push(p.id);if(f.e.ids&&!f.e.ids.includes(p.id))f.e.ids.push(p.id);$('#dNova').value='';chips();desenhar()};
@@ -736,7 +744,7 @@ async function filtrarOutraMoeda(sus,novo){const out=[];
 function formAcerto(opt){
   opt=opt||{};const C=calc();
   let gid=opt.g||null;
-  const pessoasCtx=()=>gid?membros(gid):[EU,...D.pessoas.map(p=>p.id)];
+  const pessoasCtx=()=>(gid?membros(gid):[EU,...D.pessoas.map(p=>p.id)]).filter(ativo);
   // sugestão: maior dívida envolvendo você no contexto
   let de=opt.de,para=opt.para,v=opt.v,m=opt.m;
   if(!de){const rel=(gid?C.ctx[gid].rel:Object.values(C.ctx).flatMap(s=>s.rel)).filter(x=>(x.de===EU||x.para===EU)&&(!opt.p||x.de===opt.p||x.para===opt.p)).sort((a,b)=>b.valor-a.valor)[0];
@@ -812,7 +820,7 @@ function formImportarSw(gidIni){
     const J=juntarSplitwise(S.listas);S.J=J;const nomes=[...new Set(J.itens.flatMap(x=>[x.de,x.para]))];S.nomes=nomes;
     if(!J.itens.length){$('#iRev').innerHTML='';$('#iOk').disabled=true;return}
     const g=selG.value?grupo(selG.value):null;
-    const cand=[EU,...D.pessoas.map(p=>p.id)];
+    const cand=[EU,...ativos().map(p=>p.id)];
     const sugere=n=>{const k=normNome(n);if(D.cfg.meuNome&&normNome(D.cfg.meuNome)===k)return EU;
       const pool=(g?g.membros:[]).concat(cand.filter(x=>!g||!g.membros.includes(x)));
       let m=pool.find(id=>id!==EU&&normNome(nome(id))===k);if(m)return m;
