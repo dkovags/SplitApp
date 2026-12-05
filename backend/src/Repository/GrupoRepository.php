@@ -24,9 +24,25 @@ final class GrupoRepository
         return $this->montar($this->db->query("select g.* from splitapp.grupos g where $w order by g.criado_ms nulls last, g.id", $p));
     }
 
+    /** grupo ativo (o excluído conta como inexistente para tudo, menos para restaurar) */
     public function porId(string $id): ?array
     {
-        return $this->montar($this->db->query('select g.* from splitapp.grupos g where g.id = ?', [$id]))[0] ?? null;
+        return $this->montar($this->db->query('select g.* from splitapp.grupos g where g.id = ? and g.excluido_ms is null', [$id]))[0] ?? null;
+    }
+
+    public function excluido(string $id): bool
+    {
+        return (bool)$this->db->one('select 1 as x from splitapp.grupos where id = ? and excluido_ms is not null', [$id]);
+    }
+
+    /** grupos excluídos, do mais recente para o mais antigo, com quem excluiu e quantos lançamentos (excluídos) guardam */
+    public function excluidos(): array
+    {
+        return $this->db->query("select g.id, g.nome, g.moeda, g.excluido_ms,
+                coalesce((select p.nome from splitapp.pessoas p where p.email = u.email order by p.id limit 1), u.nome, u.email) as excluido_por,
+                (select count(*) from splitapp.lancamentos l where l.grupo_id = g.id) as lancamentos
+            from splitapp.grupos g left join splitapp.usuarios u on u.id = g.excluido_por
+            where g.excluido_ms is not null order by g.excluido_ms desc limit 200");
     }
 
     /** @return list<array> */
@@ -106,7 +122,8 @@ final class GrupoRepository
     /** consolidações vigentes de todos os grupos: [grupo_id, em_ms, por_usuario] (para os lembretes) */
     public function consolidacoesVigentes(): array
     {
-        return $this->db->query('select grupo_id, em_ms, por_usuario::text as por_usuario from splitapp.consolidacoes where reaberta_ms is null');
+        return $this->db->query('select c.grupo_id, c.em_ms, c.por_usuario::text as por_usuario from splitapp.consolidacoes c
+            join splitapp.grupos g on g.id = c.grupo_id and g.excluido_ms is null where c.reaberta_ms is null');
     }
 
     /** registra na consolidação vigente o último lembrete semanal (e se as contas já estão quitadas) */
@@ -116,13 +133,16 @@ final class GrupoRepository
             where grupo_id = ? and em_ms = ? and reaberta_ms is null", [$agoraMs, $quantos, $quitado ? 'true' : 'false', $grupoId, $emMs]);
     }
 
-    /** apaga o grupo com os lançamentos excluídos e os lotes dele (pagadores, participantes, comentários, membros e consolidações
-     *  saem em cascata; lancamento_envolvidos é uma view, não se apaga nela) */
-    public function apagar(string $id): void
+    /** exclusão lógica: o grupo some para todos, mas fica no banco com tudo o que tinha */
+    public function marcarExcluido(string $id, string $usuarioId, int $emMs): void
     {
-        $this->db->execute('delete from splitapp.lancamentos where grupo_id = ?', [$id]);
-        $this->db->execute('delete from splitapp.lotes where grupo_id = ?', [$id]);
-        $this->db->execute('delete from splitapp.grupos where id = ?', [$id]);
+        $this->db->execute('update splitapp.grupos set excluido_ms = ?, excluido_por = ?::uuid, alterado_em = now() where id = ? and excluido_ms is null',
+            [$emMs, $usuarioId, $id]);
+    }
+
+    public function restaurar(string $id): void
+    {
+        $this->db->execute('update splitapp.grupos set excluido_ms = null, excluido_por = null, alterado_em = now() where id = ?', [$id]);
     }
 
     public function reabrirConsolidacao(string $grupoId, int $emMs): void

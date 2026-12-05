@@ -59,7 +59,7 @@ final class CadastroService
         $this->pessoas->apagar($id);   // sai dos grupos junto (FK em cascata)
     }
 
-    /** exclui um grupo sem lançamentos ativos (quem criou ou o administrador); os excluídos saem junto */
+    /** exclui (logicamente) um grupo sem lançamentos ativos: quem criou ou o administrador; o administrador pode restaurar */
     public function excluirGrupo(Contexto $c, string $id): void
     {
         $g = $this->grupos->porId($id);
@@ -68,7 +68,23 @@ final class CadastroService
         if (!$pol->verGrupo($g) || !$pol->configurarGrupo($g)) throw HttpException::proibido('Só quem criou o grupo (ou o administrador) pode excluí-lo.');
         $n = $this->lancamentos->contarAtivosDoGrupo($id);
         if ($n > 0) throw new ErroValidacao('O grupo ' . $g['nome'] . ' tem ' . $n . ($n === 1 ? ' lançamento' : ' lançamentos') . '. Exclua os lançamentos antes ou arquive o grupo.');
-        $this->db->transaction(fn() => $this->grupos->apagar($id));
+        $this->grupos->marcarExcluido($id, $c->usuarioId, (int)floor(microtime(true) * 1000));
+    }
+
+    /** @return list<array> grupos excluídos (só o administrador) */
+    public function gruposExcluidos(Contexto $c): array
+    {
+        if (!$c->admin) throw HttpException::proibido('Só o administrador vê os grupos excluídos.');
+        return array_map(fn($g) => ['id' => $g['id'], 'nome' => $g['nome'], 'moeda' => $g['moeda'], 'excluido' => (int)$g['excluido_ms'],
+            'por' => $g['excluido_por'] ?? '', 'lancamentos' => (int)$g['lancamentos']], $this->grupos->excluidos());
+    }
+
+    public function restaurarGrupo(Contexto $c, string $id): array
+    {
+        if (!$c->admin) throw HttpException::proibido('Só o administrador restaura grupos excluídos.');
+        if (!$this->grupos->excluido($id)) throw HttpException::naoEncontrado('Grupo excluído não encontrado.');
+        $this->grupos->restaurar($id);
+        return $this->grupos->porId($id);
     }
 
     public function salvarGrupo(Contexto $c, string $id, array $doc): array
@@ -83,6 +99,7 @@ final class CadastroService
         $doc['membros'] = $membros;
         if (count($this->pessoas->existentes($membros)) !== count($membros)) throw new ErroValidacao('Há membros que não estão cadastrados.');
 
+        if ($this->grupos->excluido($id)) throw new ErroValidacao('Este grupo foi excluído. Peça ao administrador para restaurá-lo.');
         $atual = $this->grupos->porId($id);
         if ($atual) {
             if (!$pol->verGrupo($atual) || !$pol->configurarGrupo($atual))

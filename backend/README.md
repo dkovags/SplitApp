@@ -55,6 +55,9 @@ Contra um banco de teste: `API=http://localhost:8080 DONO=... CONVIDADO=... GRUP
    que cria `config/vapid.json` (chaves VAPID, permissão `600`, fora do Git) no primeiro uso. Cron a cada 10 minutos:
    `*/10 * * * * /usr/local/bin/php /home/USUARIO/public_html/api/splitapp/bin/notificar.php >/dev/null 2>&1`.
    Testes: `php tests/webpush.php` (criptografia conferida com a RFC 8291) e `php tests/notificacoes.php`.
+5. **Exclusão lógica de grupos**: migração `007_grupo_excluido.sql` (já aplicada no banco em 05/12/2026). O grupo excluído some para
+   todos (listas, relatório, notificações e lembretes) e fica no banco; o administrador vê e restaura em Grupos › Grupos excluídos
+   (`GET /grupos-excluidos`, `POST /grupos/{id}/restaurar`).
 
 ## Virada (sem perder lançamentos)
 

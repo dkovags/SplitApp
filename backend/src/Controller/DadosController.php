@@ -50,6 +50,16 @@ final class DadosController
         return Response::vazio();
     }
 
+    public function gruposExcluidos(Request $r, Contexto $c): Response
+    {
+        return Response::json($this->cadastro->gruposExcluidos($c));
+    }
+
+    public function restaurarGrupo(Request $r, Contexto $c): Response
+    {
+        return Response::json($this->cadastro->restaurarGrupo($c, $r->rota['id']));
+    }
+
     public function removerPessoa(Request $r, Contexto $c): Response
     {
         $this->cadastro->removerPessoa($c, $r->rota['id']);

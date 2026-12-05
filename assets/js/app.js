@@ -118,7 +118,16 @@ function vGrupos(C){
   let h='<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Grupos</h1><button class="btn sm alt" data-a="importarSw">Importar do Splitwise</button><button class="btn sm" data-a="novoGrupo">Novo grupo</button></div>';
   h+=at.length?listaGrupos(C,at):'<div class="lista"><div class="vazio">Nenhum grupo ainda.</div></div>';
   if(ar.length)h+='<details><summary>Arquivados ('+ar.length+')</summary>'+listaGrupos(C,ar)+'</details>';
-  main.innerHTML=h}
+  if(REM.admin&&REM.gruposExcluidos)h+='<details id="gxBox"><summary>Grupos excluídos</summary><div id="gxLista"><p class="small mute">Carregando…</p></div></details>';
+  main.innerHTML=h;
+  // exclusão é lógica: o administrador vê os grupos excluídos e pode restaurá-los (voltam com tudo o que tinham)
+  const gx=$('#gxBox');if(gx)gx.ontoggle=async()=>{if(!gx.open)return;const el=$('#gxLista');
+    try{const l=await REM.gruposExcluidos();
+      el.innerHTML=l.length?'<div class="lista">'+l.map(g=>'<div class="item"><span class="t"><b>'+esc(g.nome)+'</b><small>excluído em '+new Date(g.excluido).toLocaleString('pt-BR',{timeZone:FUSO,dateStyle:'short',timeStyle:'short'})+(g.por?' por '+esc(g.por):'')+' · '+esc(g.moeda)+' · '+g.lancamentos+(g.lancamentos===1?' lançamento excluído':' lançamentos excluídos')+'</small></span><button class="btn sm alt" data-gx="'+g.id+'" data-n="'+esc(g.nome)+'">Restaurar</button></div>').join('')+'</div>':'<p class="small mute">Nenhum grupo excluído.</p>';
+      el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=async()=>{if(!confirm('Restaurar o grupo '+b.dataset.n+'?'))return;b.disabled=true;b.textContent='Restaurando…';
+        try{await REM.restaurarGrupo(b.dataset.gx);log('Grupo restaurado: '+b.dataset.n);preparar(await REM.recarregar());irPara('#/g/'+b.dataset.gx)}
+        catch(e){b.disabled=false;b.textContent='Restaurar';alert('Não consegui restaurar ('+(e.message||'erro')+').')}})}
+    catch(e){el.innerHTML='<p class="aviso">Não consegui carregar os grupos excluídos ('+esc(e.message||'erro')+').</p>'}}}
 function vAmigos(C){
   const ps=D.pessoas.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const gruposDe=id=>D.grupos.filter(g=>!g.arquivado&&g.membros.includes(id)).map(g=>esc(g.nome));
@@ -1218,10 +1227,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   else if(a==='aba')irPara('#/g/'+ds.g+'/'+ds.aba);
   else if(a==='exportar')exportar(ds.g);
   else if(a==='excluirGrupo'){const g=grupo(ds.g);if(!g)return;
-    // só sai grupo sem lançamentos ativos; os excluídos vão junto (no servidor também)
+    // só sai grupo sem lançamentos ativos; a exclusão é lógica (o grupo e os lançamentos excluídos ficam guardados no servidor)
     const n=D.regs.filter(r=>r.grupo===g.id&&!r.excluido).length;
     if(n){alert('O grupo '+g.nome+' tem '+n+(n===1?' lançamento':' lançamentos')+'. Exclua os lançamentos antes'+(travado(g.id)?' (o grupo está fechado: reabra primeiro)':'')+' ou use Arquivar para tirá-lo da lista.');return}
-    if(!confirm('Excluir o grupo '+g.nome+'? Isso não pode ser desfeito.'))return;
+    if(!confirm('Excluir o grupo '+g.nome+'? Ele some para todos; o administrador pode restaurá-lo depois.'))return;
     D.grupos.splice(D.grupos.indexOf(g),1);for(let i=D.regs.length-1;i>=0;i--)if(D.regs[i].grupo===g.id)D.regs.splice(i,1);
     log('Grupo excluído: '+g.nome);salvar();irPara('#/grupos')}
   else if(a==='arquivar'){const g=grupo(ds.g);g.arquivado=!g.arquivado;log('Grupo '+(g.arquivado?'arquivado':'desarquivado')+': '+g.nome,null,g.id);salvar();render()}

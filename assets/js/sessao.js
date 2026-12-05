@@ -91,6 +91,8 @@ const remoto = {
   consolidar: (gid, corpo) => api('POST', '/grupos/' + enc(gid) + '/consolidacao', corpo),
   reabrir: gid => api('DELETE', '/grupos/' + enc(gid) + '/consolidacao'),
   reenviarFechamento: gid => api('POST', '/grupos/' + enc(gid) + '/consolidacao/email'),
+  gruposExcluidos: () => api('GET', '/grupos-excluidos'),
+  restaurarGrupo: gid => api('POST', '/grupos/' + enc(gid) + '/restaurar'),
   saldos: () => api('GET', '/saldos'),
   // notificações no celular (Web Push)
   push: {
@@ -184,6 +186,7 @@ function abrirApp(db, ini, c) {
     flush: m.flush, salvar: () => m.salvar(), pendente: m.pendente, recarregar: m.recarregar,
     consolidar: m.consolidar, reabrir: m.reabrir, saldosServidor: () => db.saldos(),
     reenviarFechamento: db.reenviarFechamento ? gid => db.reenviarFechamento(gid) : null,
+    gruposExcluidos: () => db.gruposExcluidos(), restaurarGrupo: gid => db.restaurarGrupo(gid),
     salvarImagem: im => db.salvarImagem(im), lerImagem: id => db.lerImagem(id), push: ini.local ? null : (db.push || null) };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') m.flush(); else if (window.SplitAppAtualizar && !m.pendente()) window.SplitAppAtualizar() });
   window.addEventListener('beforeunload', e => { if (m.pendente()) { m.flush(); e.preventDefault() } });
@@ -203,7 +206,8 @@ function adaptadorLocal(email) {
   const envolvidos = r => r.tipo === 'desp' ? [...new Set([...Object.keys(r.pag || {}), ...Object.keys(r.part || {})])] : (r.tipo === 'pag' || r.tipo === 'saldo') ? [r.de, r.para] : [];
   return {
     async carregar() {
-      const P = Object.values(T('pessoas')), Gs = Object.values(T('grupos')), R = Object.values(T('lancamentos')), Lt = T('lotes');
+      const Gx = Object.values(T('grupos')), fora = new Set(Gx.filter(g => g.excluidoEm).map(g => g.id));
+      const P = Object.values(T('pessoas')), Gs = Gx.filter(g => !g.excluidoEm), R = Object.values(T('lancamentos')).filter(r => !fora.has(r.grupo)), Lt = T('lotes');
       const eu = (P.find(p => (p.email || '') === email) || {}).id || null;
       const veG = g => admin || g.membros.includes(eu), gv = new Set(Gs.filter(veG).map(g => g.id));
       const veR = r => r.grupo ? gv.has(r.grupo) : (admin || envolvidos(r).includes(eu));
@@ -213,7 +217,10 @@ function adaptadorLocal(email) {
         atividades: admin ? (JSON.parse(localStorage.getItem('sa3_ativ') || '[]')) : [], preferencias: JSON.parse(localStorage.getItem('sa3_prefs_' + email) || 'null') }
     },
     async gravar(rec, id, doc) { const a = T(rec); const novo = !a[id]; a[id] = Object.assign({}, a[id] || {}, doc); if (novo && rec !== 'lotes' && !a[id].criadoPor) a[id].criadoPor = uid; G(rec, a); return a[id] },
-    async apagar(rec, id) { const a = T(rec); delete a[id]; G(rec, a); return null },
+    async apagar(rec, id) { const a = T(rec); if (rec === 'grupos' && a[id]) { a[id].excluidoEm = Date.now(); a[id].excluidoPor = email } else delete a[id]; G(rec, a); return null },
+    async gruposExcluidos() { return Object.values(T('grupos')).filter(g => g.excluidoEm).sort((x, y) => y.excluidoEm - x.excluidoEm)
+      .map(g => ({ id: g.id, nome: g.nome, moeda: g.moeda, excluido: g.excluidoEm, por: g.excluidoPor || '', lancamentos: Object.values(T('lancamentos')).filter(r => r.grupo === g.id).length })) },
+    async restaurarGrupo(gid) { const a = T('grupos'); delete a[gid].excluidoEm; delete a[gid].excluidoPor; G('grupos', a); return a[gid] },
     async atividades(itens) { const a = JSON.parse(localStorage.getItem('sa3_ativ') || '[]'); localStorage.setItem('sa3_ativ', JSON.stringify(itens.slice().reverse().concat(a).slice(0, 400))) },
     async prefs(o) { localStorage.setItem('sa3_prefs_' + email, JSON.stringify(o)) },
     async salvarImagem(im) { const id = 'img' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); localStorage.setItem('sa3_img_' + id, im.dados); return id },

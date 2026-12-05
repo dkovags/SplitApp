@@ -81,7 +81,7 @@ final class PushRepository
         return $this->db->query("select a.em::text as em, a.texto, a.grupo_id, g.nome as grupo,
                 coalesce((select p.nome from splitapp.pessoas p where p.email = u.email order by p.id limit 1), u.nome, split_part(u.email, '@', 1)) as por
             from splitapp.atividades a
-            join splitapp.grupos g on g.id = a.grupo_id
+            join splitapp.grupos g on g.id = a.grupo_id and g.excluido_ms is null
             left join splitapp.usuarios u on u.id = a.usuario_id
             where a.grupo_id in (select gm.grupo_id from splitapp.grupo_membros gm where gm.pessoa_id = ?)
               and a.usuario_id is distinct from ?::uuid
