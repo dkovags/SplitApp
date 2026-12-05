@@ -874,7 +874,7 @@ function vRelatorio(gIni){
     '<div class="card" id="relForm"><div class="l2"><div><label for="rEsc">Grupo</label><select id="rEsc"><option value="todos">Todos os grupos</option>'+D.grupos.map(g=>'<option value="'+g.id+'"'+(g.id===REL.escopo?' selected':'')+'>'+esc(g.nome)+'</option>').join('')+'</select></div>'+
     '<div><label for="rPes">Pessoa</label><select id="rPes"></select></div></div>'+
     '<label for="rMoe">Moeda do relatório</label><select id="rMoe">'+opcoesMoeda(REL.moeda,moedasUsadas())+'</select>'+
-    '<label>Acertar na própria moeda</label><div class="chips" id="rProp"></div><p class="small mute" style="margin:4px 0 0">As moedas marcadas são acertadas entre quem deve e quem recebe nelas, sem conversão. As demais são convertidas e acertadas em uma moeda só, por Pix.</p>'+
+    '<div id="rPropBox"><label>Acertar na própria moeda</label><div class="chips" id="rProp"></div><p class="small mute" style="margin:4px 0 0">As moedas marcadas são acertadas entre quem deve e quem recebe nelas, sem conversão. As demais são convertidas e acertadas em uma moeda só, por Pix.</p></div>'+
     '<details id="rTarBox"><summary>Tarifas e impostos do Wise usados (dos seus prints)</summary><div id="rTar"></div></details>'+
     '<div class="acoes"><button class="btn" id="rGerar">Gerar relatório</button></div></div><div id="relRes" class="rel"></div>';
   // fechamentos ficam guardados sozinhos a cada consolidação (de todos os grupos); não há mais "guardar relatório"
@@ -886,7 +886,7 @@ function vRelatorio(gIni){
     $('#rPes').innerHTML='<option value="todos">Todas</option>'+ids.map(id=>'<option value="'+id+'"'+(id===REL.pessoa?' selected':'')+'>'+esc(nome(id))+'</option>').join('')};
   const props=()=>{const C=calc(),e=$('#rEsc').value,ms=new Set();for(const[cid,st]of Object.entries(C.ctx)){if(e!=='todos'&&cid!==e)continue;for(const p in st.liq)for(const m in st.liq[p])if(st.liq[p][m])ms.add(m)}
     const lista=[...ms].filter(m=>m!==$('#rMoe').value).sort();REL.proprias=REL.proprias.filter(m=>lista.includes(m));
-    $('#rProp').innerHTML=lista.length?lista.map(m=>'<button type="button" class="chip" data-m="'+m+'" aria-pressed="'+REL.proprias.includes(m)+'">'+m+'</button>').join(''):'<span class="small mute">Nenhuma outra moeda neste recorte.</span>'};
+    $('#rProp').innerHTML=lista.length?lista.map(m=>'<button type="button" class="chip" data-m="'+m+'" aria-pressed="'+REL.proprias.includes(m)+'">'+m+'</button>').join(''):'';$('#rPropBox').hidden=!lista.length};
   $('#rProp').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;const m=c.dataset.m;REL.proprias=REL.proprias.includes(m)?REL.proprias.filter(x=>x!==m):[...REL.proprias,m];c.setAttribute('aria-pressed',REL.proprias.includes(m))};
   const tars=()=>{const t=tarifasAtuais(),C=calc(),ms=new Set(Object.keys(t).filter(k=>k!=='*'));for(const st of Object.values(C.ctx))for(const p in st.liq)for(const m in st.liq[p])if(st.liq[p][m]&&m!=='BRL')ms.add(m);
     $('#rTar').innerHTML='<p class="small mute">Percentual sobre o valor pago em reais na compra com Pix (no print: tarifas e impostos ÷ valor enviado). Moedas em branco usam "Demais moedas".</p>'+
